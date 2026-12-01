@@ -3,8 +3,17 @@ import { afterEach, expect, test, vi } from 'vitest'
 import { App } from '../App'
 import { createQuestionGenerator } from '../lib/question-generator'
 
+vi.mock('../lib/dojoQuestions', async (importOriginal) => {
+  const original = await importOriginal<typeof import('../lib/dojoQuestions')>()
+  return {
+    ...original,
+    dojoQuestionGenerators: { arithmetic: original.dojoQuestionGenerators.arithmetic },
+  }
+})
+
 afterEach(() => {
   cleanup()
+  localStorage.clear()
   vi.useRealTimers()
   vi.restoreAllMocks()
 })
@@ -72,4 +81,34 @@ test('難易度選択画面でスコア計算と全レベルの出題範囲を�
   fireEvent.click(dialog.getByRole('button', { name: '閉じる' }))
   expect(screen.queryByRole('dialog')).toBeNull()
   expect(level.getAttribute('aria-pressed')).toBe('true')
+})
+
+test.each(['図形', '文字式', '微積分'])('%sは演算を選ばずに設定でき、出題が未登録なら開始できない', (domain) => {
+  render(<App />)
+
+  const domains = within(screen.getByRole('group', { name: '分野' }))
+  expect(domains.getByRole('button', { name: '四則演算', pressed: true })).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: '掛け算' }))
+  fireEvent.click(domains.getByRole('button', { name: domain }))
+  expect(domains.getByRole('button', { name: domain, pressed: true })).toBeTruthy()
+  expect(screen.queryByRole('group', { name: '演算' })).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: /Lv\.3/ }))
+  fireEvent.click(screen.getByRole('button', { name: '30秒' }))
+  expect(screen.getByRole('button', { name: /Lv\.3/, pressed: true })).toBeTruthy()
+  expect(screen.getByRole('button', { name: '30秒', pressed: true })).toBeTruthy()
+  expect(screen.getByRole<HTMLButtonElement>('button', { name: 'START' }).disabled).toBe(true)
+  expect(screen.getByRole('status').textContent).toContain('問題が未登録')
+
+  fireEvent.click(screen.getByRole('button', { name: 'モンスター討伐モード' }))
+  expect(screen.queryByRole('group', { name: '分野' })).toBeNull()
+  expect(screen.getByRole('button', { name: '掛け算', pressed: true })).toBeTruthy()
+  expect(screen.getByRole<HTMLButtonElement>('button', { name: 'START' }).disabled).toBe(false)
+
+  fireEvent.click(screen.getByRole('button', { name: '刹那' }))
+  expect(screen.queryByRole('group', { name: '分野' })).toBeNull()
+  expect(screen.getByRole<HTMLButtonElement>('button', { name: 'START' }).disabled).toBe(false)
+  fireEvent.click(screen.getByRole('button', { name: '計算道場' }))
+  fireEvent.click(screen.getByRole('button', { name: '四則演算' }))
+  expect(screen.getByRole('button', { name: '掛け算', pressed: true })).toBeTruthy()
+  expect(screen.getByRole<HTMLButtonElement>('button', { name: 'START' }).disabled).toBe(false)
 })

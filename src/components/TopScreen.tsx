@@ -4,6 +4,7 @@ import { setsunaDifficulties, setsunaStrongEnemy, type SetsunaDifficulty } from 
 import { SetsunaDuelRecord, SetsunaRecords } from './SetsunaScreen'
 import { DifficultyInfo } from './DifficultyInfo'
 import { durations, levels, operations, presentations, type GamePresentation, type PlayMode } from '../lib/gameMode'
+import { domains, dojoQuestionGenerators, type DojoDomain } from '../lib/dojoQuestions'
 import { SOUND_CONFIG } from '../lib/soundConfig'
 import type { ReplayRecords } from '../lib/replayRecords'
 
@@ -26,6 +27,7 @@ type TopScreenProps = {
   onRanking: () => void
 }
 
+const domainKeys = Object.keys(domains) as DojoDomain[]
 const operationKeys = Object.keys(operations) as PlayMode['operation'][]
 const levelKeys = Object.keys(levels).map(Number) as PlayMode['level'][]
 
@@ -41,6 +43,10 @@ export function TopScreen({
     best: readSetsunaBest(setsunaDifficulty),
     strongEnemy: readStrongEnemy(setsunaDifficulty),
   } : null
+  const dojo = presentation === 'calculation'
+  const domain = dojo ? mode.domain ?? 'arithmetic' : 'arithmetic'
+  const arithmetic = domain === 'arithmetic'
+  const unavailable = dojo && !dojoQuestionGenerators[domain]
   const volumePercent = Math.round(volume * max)
   return (
     <main className="top-screen">
@@ -104,22 +110,41 @@ export function TopScreen({
         </section>
       ) : (
         <>
-          <div className="operation-options" role="group" aria-label="演算">
-            {operationKeys.map((operation) => (
-              <button
-                key={operation}
-                type="button"
-                className={operation === 'mix' ? 'mix-option' : undefined}
-                aria-label={operations[operation].label}
-                aria-pressed={mode.operation === operation}
-                onClick={() => onModeChange({ ...mode, operation })}
-              >
-                {operations[operation].symbol}
-              </button>
-            ))}
-          </div>
+          {dojo && (
+            <section className="domain-setup" aria-labelledby="dojo-domain">
+              <h2 id="dojo-domain">分野</h2>
+              <div className="domain-options" role="group" aria-labelledby="dojo-domain">
+                {domainKeys.map((selection) => (
+                  <button
+                    key={selection}
+                    type="button"
+                    aria-pressed={domain === selection}
+                    onClick={() => onModeChange({ ...mode, domain: selection })}
+                  >
+                    {domains[selection]}
+                  </button>
+                ))}
+              </div>
+            </section>
+          )}
+          {arithmetic && (
+            <div className="operation-options" role="group" aria-label="演算">
+              {operationKeys.map((operation) => (
+                <button
+                  key={operation}
+                  type="button"
+                  className={operation === 'mix' ? 'mix-option' : undefined}
+                  aria-label={operations[operation].label}
+                  aria-pressed={mode.operation === operation}
+                  onClick={() => onModeChange({ ...mode, operation })}
+                >
+                  {operations[operation].symbol}
+                </button>
+              ))}
+            </div>
+          )}
 
-          <div className="level-options" role="group" aria-label="レベル">
+          <div className={arithmetic ? 'level-options' : 'level-options domain-level-options'} role="group" aria-label="レベル">
             {levelKeys.map((level) => (
               <button
                 key={level}
@@ -130,7 +155,7 @@ export function TopScreen({
                 Lv.{level}{'\u3000'}{levels[level]}
               </button>
             ))}
-            <DifficultyInfo />
+            {arithmetic && <DifficultyInfo />}
           </div>
 
           <div className="duration-options" role="group" aria-label="制限時間">
@@ -156,7 +181,9 @@ export function TopScreen({
         </>
       )}
 
-      <button type="button" className="start-button" onClick={onStart}>START</button>
+      <button type="button" className="start-button" onClick={onStart} disabled={unavailable}
+        aria-describedby={unavailable ? 'dojo-start-status' : undefined}>START</button>
+      {unavailable && <p id="dojo-start-status" role="status">この分野は問題が未登録のため開始できません。</p>}
       <p className="top-replay-records">
         <span>{`累計KO数 ${replayRecords.totalKoCount.toLocaleString('ja-JP')}`}</span>
         <span>{`最大飛距離 ${replayRecords.maxDistanceKm.toLocaleString('ja-JP')} km`}</span>

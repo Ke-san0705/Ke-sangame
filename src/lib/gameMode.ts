@@ -1,3 +1,5 @@
+import type { DojoDomain } from './dojoQuestions'
+
 export const operations = {
   add: { symbol: '＋', label: '足し算' },
   subtract: { symbol: '−', label: '引き算' },
@@ -22,7 +24,9 @@ export type GameMode = {
   duration: (typeof durations)[number]
 }
 
-export type PlayMode = GameMode | (Omit<GameMode, 'duration'> & { duration: 'survival' })
+export type PlayMode = (GameMode | (Omit<GameMode, 'duration'> & { duration: 'survival' })) & {
+  domain?: DojoDomain
+}
 
 export const defaultMode: PlayMode = { operation: 'mix', level: 1, duration: 60 }
 

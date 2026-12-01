@@ -323,3 +323,61 @@ button[aria-pressed="true"],
   min-inline-size: 0;
   margin: 0;
 }
+
+.domain-setup {
+  grid-column: 1 / -1;
+  margin-block-start: 24px;
+}
+
+.domain-setup h2 {
+  margin: 0 0 8px;
+  font-size: 1rem;
+}
+
+.domain-options {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.domain-options button {
+  min-block-size: 44px;
+  padding-inline: 4px;
+  font-size: 14px;
+}
+
+.domain-setup + .operation-options,
+.domain-level-options {
+  margin-block-start: 20px;
+}
+
+.start-button:disabled {
+  background: var(--color-card);
+  color: var(--color-text);
+  cursor: not-allowed;
+}
+
+#dojo-start-status {
+  grid-column: 1 / -1;
+  margin: 0;
+  text-align: center;
+  font-size: 14px;
+}
+
+@media (min-width: 768px) {
+  .domain-setup {
+    inline-size: 100%;
+    max-inline-size: 342px;
+    justify-self: center;
+  }
+
+  .domain-setup,
+  .domain-setup + .operation-options,
+  .domain-level-options {
+    margin-block-start: 0;
+  }
+
+  .domain-level-options {
+    grid-column: 1 / 3;
+  }
+}

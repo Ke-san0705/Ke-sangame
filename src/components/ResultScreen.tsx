@@ -29,6 +29,7 @@ export function ResultScreen({
 
   const { best, isNewRecord, pointsToBest } = personalBest
   const { title, pointsToNextRank } = getRankProgress(score)
+  const arithmetic = (mode.domain ?? 'arithmetic') === 'arithmetic'
   const bestGapUnit = mode.duration === 'survival' ? '問' : '点'
 
   return (
@@ -133,8 +134,9 @@ export function ResultScreen({
         )}
       </section>
       {mode.duration === 'survival' && <p className="result-ranking-status">サバイバルは自己ベストのみ対象です。</p>}
-      {mode.duration !== 'survival' && !playedOnline && <p className="result-ranking-status">オフラインでのプレイは自己ベストのみ対象です。</p>}
-      {mode.duration !== 'survival' && playedOnline && rankingConfigured() && (
+      {mode.duration !== 'survival' && !arithmetic && <p className="result-ranking-status">この分野は自己ベストのみ対象です。</p>}
+      {mode.duration !== 'survival' && arithmetic && !playedOnline && <p className="result-ranking-status">オフラインでのプレイは自己ベストのみ対象です。</p>}
+      {mode.duration !== 'survival' && arithmetic && playedOnline && rankingConfigured() && (
         <RankingRegistration
           mode={mode}
           correctCount={correctCount}
