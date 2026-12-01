@@ -51,10 +51,10 @@ const definitions = {
   addition: {
     symbol: '+',
     commutative: true,
-    decimalsFrom: 2,
+    decimalsFrom: 3,
     ranges: {
       1: [[1, 9], [1, 9]],
-      2: [[1, 999], [1, 99]],
+      2: [[10, 99], [10, 99]],
       3: [[1, 9999], [1, 999]],
       4: [[1000, 9999], [1000, 9999]],
       5: [[1000, 9999], [1000, 9999]],
@@ -65,10 +65,10 @@ const definitions = {
   subtraction: {
     symbol: '−',
     commutative: false,
-    decimalsFrom: 2,
+    decimalsFrom: 3,
     ranges: {
       1: [[2, 18], [1, 9]],
-      2: [[1, 999], [1, 99]],
+      2: [[10, 99], [10, 99]],
       3: [[1, 9999], [1, 999]],
       4: [[1000, 9999], [1000, 9999]],
       5: [[1000, 9999], [1000, 9999]],
@@ -168,7 +168,7 @@ function sampleExpression(operation: Operation, level: Level, random: Random, pl
     && random() < 0.25
 
   function decimalOperand(range: Range) {
-    const wholeLimit = Math.min(level === 2 ? 10 : 100, range[1])
+    const wholeLimit = Math.min(100, range[1])
     const index = draw(random, [0, wholeLimit * 9 - 1])
     return BigInt(Math.floor(index / 9) * 10 + (index % 9) + 1) * 10n
   }
@@ -180,11 +180,6 @@ function sampleExpression(operation: Operation, level: Level, random: Random, pl
         useIntegerFactor ? BigInt(draw(random, ranges[1])) * SCALE : decimalOperand(ranges[1]),
       ]
     : definition.sample(random, ranges, level)
-  if (decimal && level === 2 && operation === 'subtraction' && left < right) {
-    const smaller = left
-    left = right
-    right = smaller
-  }
 
   if (!plain && level >= 3) {
     left = signed(random, left)
