@@ -1,3 +1,4 @@
+import type { CalculusMode } from '../lib/calculus-questions'
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
 import { DEFAULT_AUTO_CONFIRM, matchesAnswerDigitCount } from '../lib/autoConfirm'
 import { isCorrectAnswer, type Level, type QuestionMode } from '../lib/question-generator'
@@ -49,6 +50,7 @@ export type GameResult = ReturnType<typeof calculateScore> & {
 
 type GameScreenProps = {
   domain?: DojoDomain
+  calculusMode?: CalculusMode
   level: Level
   mode: QuestionMode
   duration: number | 'survival'
@@ -62,7 +64,7 @@ type GameScreenProps = {
 }
 
 export function GameScreen({
-  domain = 'arithmetic', level, mode, duration, skipCountdown = false, showMonsterBattle = false, lowPower = false,
+  domain = 'arithmetic', calculusMode, level, mode, duration, skipCountdown = false, showMonsterBattle = false, lowPower = false,
   autoConfirm = DEFAULT_AUTO_CONFIRM, bestCurve, onSound, onFinish,
 }: GameScreenProps) {
   const survival = duration === 'survival'
@@ -75,7 +77,7 @@ export function GameScreen({
   const [{ generateQuestion, firstQuestion }] = useState(() => {
     const createGenerator = dojoQuestionGenerators[domain]
     if (!createGenerator) throw new Error(`No question generator for ${domain}`)
-    const generateQuestion = createGenerator(level, mode)
+    const generateQuestion = createGenerator(level, mode, calculusMode)
     return { generateQuestion, firstQuestion: generateQuestion() }
   })
   const [question, setQuestion] = useState(firstQuestion)
@@ -528,7 +530,7 @@ export function GameScreen({
         }} />
       )}
       <GameProblem
-        wrapPrompt={domain === 'geometry' || domain === 'algebra'}
+        wrapPrompt={domain !== 'arithmetic'}
         expression={question.expression}
         answer={(showPassAnswer ? question.answer : answer).replace('-', '−')}
         showPassAnswer={showPassAnswer}

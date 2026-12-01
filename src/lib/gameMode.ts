@@ -1,3 +1,4 @@
+import type { CalculusMode } from './calculus-questions'
 import type { DojoDomain } from './dojoQuestions'
 
 export const operations = {
@@ -26,6 +27,7 @@ export type GameMode = {
 
 export type PlayMode = (GameMode | (Omit<GameMode, 'duration'> & { duration: 'survival' })) & {
   domain?: DojoDomain
+  calculusMode?: CalculusMode
 }
 
 export const defaultMode: PlayMode = { operation: 'mix', level: 1, duration: 60 }

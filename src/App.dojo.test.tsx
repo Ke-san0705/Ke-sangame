@@ -91,3 +91,53 @@ test.each(['キーボード', '画面テンキー'])('微積分の Lv.1 で負�
   }
   expect(screen.getByText('正解 1')).toBeTruthy()
 })
+
+test('微積分の細分化を選ぶと出題と自己ベストが切り替わり、再戦に引き継がれる', () => {
+  vi.useFakeTimers()
+  vi.spyOn(Math, 'random').mockReturnValue(0)
+  vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(true)
+  vi.stubEnv('VITE_SUPABASE_URL', 'https://ranking.example')
+  vi.stubEnv('VITE_SUPABASE_ANON_KEY', 'public-key')
+  const legacyKey = 'ke-sangame:personal-best:calculus:1:30'
+  localStorage.setItem(legacyKey, '9999')
+  render(<App />)
+
+  const click = (name: string) => fireEvent.click(screen.getByRole('button', { name }))
+  const advance = (ms: number) => act(() => vi.advanceTimersByTime(ms))
+  expect(screen.queryByRole('group', { name: '微積分の出題範囲' })).toBeNull()
+  click('微積分')
+  expect(screen.getByRole('button', { name: 'MIX', pressed: true })).toBeTruthy()
+  expect(screen.queryByRole('group', { name: '演算' })).toBeNull()
+  for (const name of ['図形', '文字式', '四則演算', 'モンスター討伐モード', '刹那']) {
+    click(name)
+    expect(screen.queryByRole('group', { name: '微積分の出題範囲' })).toBeNull()
+  }
+  click('計算道場')
+  click('微積分')
+  click('30秒')
+  const choices = [
+    ['微分のみ', /^f\(x\) = .* の値 =$/, 'calculus:derivative'],
+    ['積分のみ', /^∫\[.* の値 =$/, 'calculus:integral'],
+  ] as const
+  for (const [label, prompt, category] of choices) {
+    click(label)
+    expect(screen.getByRole('button', { name: label, pressed: true })).toBeTruthy()
+    click('START')
+    advance(3_000)
+    expect(screen.getByText(prompt)).toBeTruthy()
+    advance(30_050)
+    expect(screen.getByText('NEW RECORD!')).toBeTruthy()
+    expect(screen.getByText('この分野は自己ベストのみ対象です。')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: '登録' })).toBeNull()
+    expect(localStorage.getItem(`ke-sangame:personal-best:${category}:1:30`)).not.toBeNull()
+    click('もう1回')
+    expect(screen.getByText(prompt)).toBeTruthy()
+    advance(30_050)
+    click('モード選択に戻る')
+  }
+  click('MIX')
+  click('START')
+  advance(33_050)
+  expect(screen.queryByText('NEW RECORD!')).toBeNull()
+  expect(localStorage.getItem(legacyKey)).toBe('9999')
+})

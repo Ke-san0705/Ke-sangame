@@ -1,8 +1,10 @@
 import type { PlayMode } from './gameMode'
 
-function personalBestKey({ domain = 'arithmetic', operation, level, duration }: PlayMode) {
+function personalBestKey({ domain = 'arithmetic', operation, level, duration, calculusMode = 'mix' }: PlayMode) {
   // Preserve the existing arithmetic records, including those from monster battles.
-  const category = domain === 'arithmetic' ? operation : domain
+  let category: string = domain === 'arithmetic' ? operation : domain
+  // Existing calculus records used the MIX distribution.
+  if (domain === 'calculus' && calculusMode !== 'mix') category += `:${calculusMode}`
   return `ke-sangame:personal-best:${category}:${level}:${duration}`
 }
 

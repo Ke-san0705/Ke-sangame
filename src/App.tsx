@@ -95,6 +95,7 @@ export function App() {
       <GameScreen
         showMonsterBattle={presentation === 'monster'}
         domain={gameMode.domain}
+        calculusMode={gameMode.calculusMode}
         level={gameMode.level}
         mode={questionModes[gameMode.operation]}
         duration={gameMode.duration}
