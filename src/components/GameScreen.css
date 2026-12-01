@@ -313,3 +313,37 @@
   white-space: normal;
   line-height: 1.4;
 }
+
+.game-problem--figure {
+  --game-expression-size: clamp(1rem, 2.6vw, 1.25rem);
+}
+
+.geometry-figure {
+  display: block;
+  inline-size: min(100%, 20rem);
+  max-block-size: min(22dvh, 11rem);
+  margin-inline: auto;
+  margin-block-end: 4px;
+  color: #83dcff;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.geometry-figure text {
+  fill: currentColor;
+  stroke: none;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.geometry-figure-dotted {
+  stroke-dasharray: 1 5;
+}
+
+.geometry-figure-center {
+  fill: currentColor;
+  stroke: none;
+}

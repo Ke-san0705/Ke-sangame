@@ -1,3 +1,4 @@
+import { GeometryFigure } from './GeometryFigure'
 import { QuestionExpression } from './QuestionExpression'
 import type { CalculusMode } from '../lib/calculus-questions'
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
@@ -533,6 +534,7 @@ export function GameScreen({
       <GameProblem
         wrapPrompt={domain !== 'arithmetic'}
         expression={question.expression}
+        figure={question.figure}
         answer={(showPassAnswer ? question.answer : answer).replace('-', '−')}
         showPassAnswer={showPassAnswer}
       />
@@ -564,8 +566,9 @@ function fitText(element: HTMLElement, availableWidth: number) {
   element.style.setProperty('--game-text-scale', String(min))
 }
 
-function GameProblem({ expression, answer, showPassAnswer, wrapPrompt }: {
+function GameProblem({ expression, figure, answer, showPassAnswer, wrapPrompt }: {
   expression: string
+  figure?: Question['figure']
   answer: string
   showPassAnswer: boolean
   wrapPrompt: boolean
@@ -610,7 +613,8 @@ function GameProblem({ expression, answer, showPassAnswer, wrapPrompt }: {
   }, [expression, answer, showPassAnswer])
 
   return (
-    <div className={wrapPrompt ? 'game-problem game-problem--wrap-prompt' : 'game-problem'}>
+    <div className={`game-problem${wrapPrompt ? ' game-problem--wrap-prompt' : ''}${figure ? ' game-problem--figure' : ''}`}>
+      {figure && <GeometryFigure figure={figure} />}
       <div className="game-problem-viewport" ref={viewport}>
         <div className="game-problem-lines" ref={lines}>
           <div className="game-problem-line">

@@ -1,5 +1,17 @@
+export type QuestionFigure =
+  | { kind: 'rectangle'; params: { length: number; width: number } | { length: number; width: null; area: number } }
+  | { kind: 'square'; params: { side: number } }
+  | { kind: 'cube'; params: { side: number } }
+  | { kind: 'triangle' | 'parallelogram'; params: { base: number; height: number } }
+  | { kind: 'trapezoid'; params: { top: number; bottom: number; height: number; prismHeight?: number } }
+  | { kind: 'circle'; params: { radius: number } }
+  | { kind: 'cuboid'; params: { length: number; width: number; height: number } | { height: null; baseArea: number; volume: number } }
+  | { kind: 'triangularPrism'; params: { base: number; height: number; prismHeight: number } }
+  | { kind: 'cylinder'; params: { radius: number; height: number } }
+
 export type Question = {
   expression: string
   /** Exact decimal representation for display and answer checking. */
   answer: string
+  figure?: QuestionFigure
 }

@@ -23,7 +23,23 @@ const cases: GeometryCase[] = [
   [5, 2, 3, /^台形の角柱 底面の上底(\d+)cm・下底(\d+)cm・高さ(\d+)cm 柱の高さ(\d+)cm 体積\(cm³\)$/, (a, b, h, length) => (a + b) * h * length / 2],
 ]
 
-test.each(cases)('Lv.%i 種別%i の問題文と正答が一致する', (level, variant, variants, prompt, calculate) => {
+const figures: [string, (...dimensions: number[]) => object][] = [
+  ['triangle', (base, height) => ({ base, height })],
+  ['rectangle', (length, width) => ({ length, width })],
+  ['square', (side) => ({ side })],
+  ['parallelogram', (base, height) => ({ base, height })],
+  ['trapezoid', (top, bottom, height) => ({ top, bottom, height })],
+  ['rectangle', (area, length) => ({ area, length, width: null })],
+  ['circle', (radius) => ({ radius })],
+  ['cuboid', (length, width, height) => ({ length, width, height })],
+  ['cube', (side) => ({ side })],
+  ['triangularPrism', (base, height, prismHeight) => ({ base, height, prismHeight })],
+  ['cylinder', (radius, height) => ({ radius, height })],
+  ['cuboid', (volume, baseArea) => ({ volume, baseArea, height: null })],
+  ['trapezoid', (top, bottom, height, prismHeight) => ({ top, bottom, height, prismHeight })],
+]
+
+test.each(cases.map((entry, index) => [...entry, figures[index]] as const))('Lv.%i 種別%i の問題文・図・正答が一致する', (level, variant, variants, prompt, calculate, [kind, params]) => {
   for (let seed = 0; seed < 100; seed++) {
     const samples = [(variant + 0.5) / variants, seed / 100]
     let state = seed
@@ -32,11 +48,12 @@ test.each(cases)('Lv.%i 種別%i の問題文と正答が一致する', (level, 
       return samples.shift() ?? state / 2 ** 32
     })
 
-    const { expression, answer } = generate()
+    const { expression, answer, figure } = generate()
     const match = expression.match(prompt)
     expect(match, expression).not.toBeNull()
     const dimensions = match!.slice(1).map(Number)
     expect(dimensions.every((value) => value > 0)).toBe(true)
+    expect(figure).toEqual({ kind, params: params(...dimensions) })
     const expected = calculate(...dimensions)
     if (!expression.includes('π')) expect(Number.isInteger(expected)).toBe(true)
     expect(answer).toMatch(/^\d+(?:\.\d{1,2})?$/)
