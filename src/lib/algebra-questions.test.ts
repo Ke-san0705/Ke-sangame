@@ -29,25 +29,25 @@ function solveQuadratic(a: number, b: number, c: number, label: string, selectio
   return label === '大きい方の解' ? larger : smaller
 }
 
-const system = /^(\d+)x \+ (\d+)y = (-?\d+)、(\d+)x − (\d+)y = (-?\d+) の ([xy])$/
+const system = /^\$(\d+)x \+ (\d+)y = (-?\d+)\$、\$(\d+)x - (\d+)y = (-?\d+)\$ の \$([xy])\$$/
 
 const cases: EquationCase[] = [
-  [1, 0, 2, /^x \+ (\d+) = (-?\d+) の x$/, ([, a, b]) => Number(b) - Number(a)],
-  [1, 1, 2, /^x − (\d+) = (-?\d+) の x$/, ([, a, b]) => Number(b) + Number(a)],
-  [2, 0, 2, /^(\d+)x = (\d+) の x$/, ([, a, b]) => Number(b) / Number(a)],
-  [2, 1, 2, /^(\d+)x \+ (\d+) = (\d+) の x$/, ([, a, b, c]) => (Number(c) - Number(b)) / Number(a)],
+  [1, 0, 2, /^\$x \+ (\d+) = (-?\d+)\$ の \$x\$$/, ([, a, b]) => Number(b) - Number(a)],
+  [1, 1, 2, /^\$x - (\d+) = (-?\d+)\$ の \$x\$$/, ([, a, b]) => Number(b) + Number(a)],
+  [2, 0, 2, /^\$(\d+)x = (\d+)\$ の \$x\$$/, ([, a, b]) => Number(b) / Number(a)],
+  [2, 1, 2, /^\$(\d+)x \+ (\d+) = (\d+)\$ の \$x\$$/, ([, a, b, c]) => (Number(c) - Number(b)) / Number(a)],
   [3, 0, 1, system, solveSystem],
-  [4, 0, 1, /^x² ([+−]) (\d+)x ([+−]) (\d+) = 0 の (大きい方の解|小さい方の解)$/, (
+  [4, 0, 1, /^\$x\^2 ([+-]) (\d+)x ([+-]) (\d+) = 0\$ の (大きい方の解|小さい方の解)$/, (
     [, bSign, b, cSign, c, label], _level, selection,
   ) => solveQuadratic(1, signed(bSign, b), signed(cSign, c), label, selection)],
-  [5, 0, 3, /^(\d+)x² ([+−]) (\d+)x = (-?\d+) の (大きい方の解|小さい方の解)$/, (
+  [5, 0, 3, /^\$(\d+)x\^2 ([+-]) (\d+)x = (-?\d+)\$ の (大きい方の解|小さい方の解)$/, (
     [, a, bSign, b, c, label], _level, selection,
   ) => {
     expect(Number(a)).toBeGreaterThan(1)
     return solveQuadratic(Number(a), signed(bSign, b), -Number(c), label, selection)
   }],
   [5, 1, 3, system, solveSystem],
-  [5, 2, 3, /^(\d+)x \+ (\d+) = (\d+)x ([+−]) (\d+) の x$/, ([, a, b, c, dSign, d]) => {
+  [5, 2, 3, /^\$(\d+)x \+ (\d+) = (\d+)x ([+-]) (\d+)\$ の \$x\$$/, ([, a, b, c, dSign, d]) => {
     expect(a).not.toBe(c)
     expect(Number(d)).toBeGreaterThan(0)
     return (signed(dSign, d) - Number(b)) / (Number(a) - Number(c))
@@ -55,7 +55,7 @@ const cases: EquationCase[] = [
 ]
 
 function signed(sign: string, magnitude: string): number {
-  return Number(magnitude) * (sign === '−' ? -1 : 1)
+  return Number(magnitude) * (sign === '-' ? -1 : 1)
 }
 
 test.each(cases)('Lv.%i 種別%i の方程式を解くと指定された正答が得られる', (level, variant, count, prompt, solve) => {

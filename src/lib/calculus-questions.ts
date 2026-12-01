@@ -41,7 +41,7 @@ function signedCoefficient(draw: Draw): number {
 function derivativeQuestion(polynomial: Polynomial, point: number, order: 1 | 2 = 1): Question {
   const derivative = differentiate(polynomial)
   return {
-    expression: `f(x) = ${format(polynomial)} の f${order === 1 ? "'" : "''"}(${point}) の値`,
+    expression: `$f(x) = ${format(polynomial)}$ の $f${order === 1 ? "'" : "''"}(${point})$ の値`,
     answer: String(evaluate(order === 1 ? derivative : differentiate(derivative), point)),
   }
 }
@@ -55,7 +55,7 @@ function integrate(polynomial: Polynomial, start: number, end: number): number {
 
 function integralQuestion(polynomial: Polynomial, start: number, end: number): Question {
   return {
-    expression: `∫[${start}→${end}] ${format(polynomial)} dx の値`,
+    expression: `$\\int_{${start}}^{${end}} (${format(polynomial)})\\,dx$ の値`,
     answer: String(integrate(polynomial, start, end)),
   }
 }
@@ -75,7 +75,7 @@ function motionQuestion(draw: Draw, measure: '速度' | '加速度'): Question {
   const point = draw(0, 4)
   const velocity = differentiate(polynomial)
   return {
-    expression: `位置 s(t) = ${format(polynomial, 't')} の t = ${point} における${measure}`,
+    expression: `位置 $s(t) = ${format(polynomial, 't')}$ の $t = ${point}$ における${measure}`,
     answer: String(evaluate(measure === '速度' ? velocity : differentiate(velocity), point)),
   }
 }
@@ -94,7 +94,7 @@ const tangentSlope: Problem = (draw) => {
   const polynomial = [draw(-4, 4), signedCoefficient(draw), signedCoefficient(draw), draw(1, 3)]
   const point = draw(-3, 3)
   return {
-    expression: `y = ${format(polynomial)} の x = ${point} における接線の傾き`,
+    expression: `$y = ${format(polynomial)}$ の $x = ${point}$ における接線の傾き`,
     answer: String(evaluate(differentiate(polynomial), point)),
   }
 }
@@ -109,7 +109,7 @@ const axisArea: Problem = (draw) => {
   const leading = -6 * draw(1, 3)
   const polynomial = [leading * start * end, -leading * (start + end), leading]
   return {
-    expression: `x = ${start} から ${end} まで、y = ${format(polynomial)} と x 軸の間の面積`,
+    expression: `$x = ${start}$ から $${end}$ まで、$y = ${format(polynomial)}$ と $x$ 軸の間の面積`,
     answer: String(integrate(polynomial, start, end)),
   }
 }
@@ -127,7 +127,7 @@ const enclosedArea: Problem = (draw) => {
     6 * scale,
   ]
   return {
-    expression: `放物線 y = ${format(parabola)} と直線 y = ${format(line)} で囲まれた面積`,
+    expression: `放物線 $y = ${format(parabola)}$ と直線 $y = ${format(line)}$ で囲まれた面積`,
     answer: String(scale * width ** 3),
   }
 }
@@ -137,7 +137,7 @@ const distance: Problem = (draw) => {
   const start = draw(0, 3)
   const end = start + draw(1, 4)
   return {
-    expression: `t = ${start} から ${end} まで、速度 v(t) = ${format(velocity, 't')} の物体が進む距離`,
+    expression: `$t = ${start}$ から $${end}$ まで、速度 $v(t) = ${format(velocity, 't')}$ の物体が進む距離`,
     answer: String(integrate(velocity, start, end)),
   }
 }

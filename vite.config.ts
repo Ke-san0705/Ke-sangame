@@ -36,6 +36,7 @@ export default defineConfig({
         ],
       },
       workbox: {
+        globPatterns: ['**/*.{js,wasm,css,html}', 'assets/KaTeX_*.woff2'],
         clientsClaim: true,
         skipWaiting: true,
         navigateFallback: 'index.html',

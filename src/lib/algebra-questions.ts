@@ -9,7 +9,7 @@ function question(expression: string, answer: number): Question {
 }
 
 function signedTerm(value: number, variable = ''): string {
-  return ` ${value < 0 ? '−' : '+'} ${Math.abs(value)}${variable}`
+  return ` ${value < 0 ? '-' : '+'} ${Math.abs(value)}${variable}`
 }
 
 function system(draw: Draw, min: number, max: number): Question {
@@ -23,7 +23,7 @@ function system(draw: Draw, min: number, max: number): Question {
 
   // Opposite signs on the y terms ensure the determinant is nonzero.
   return question(
-    `${a}x + ${b}y = ${a * x + b * y}、${c}x − ${d}y = ${c * x - d * y} の ${askForX ? 'x' : 'y'}`,
+    `$${a}x + ${b}y = ${a * x + b * y}$、$${c}x - ${d}y = ${c * x - d * y}$ の $${askForX ? 'x' : 'y'}$`,
     askForX ? x : y,
   )
 }
@@ -36,10 +36,10 @@ function quadratic(draw: Draw, advanced: boolean): Question {
   const b = -a * (first + second)
   const c = a * first * second
   const equation = advanced
-    ? `${a}x²${signedTerm(b, 'x')} = ${-c}`
-    : `x²${signedTerm(b, 'x')}${signedTerm(c)} = 0`
+    ? `${a}x^2${signedTerm(b, 'x')} = ${-c}`
+    : `x^2${signedTerm(b, 'x')}${signedTerm(c)} = 0`
   const label = askForSmaller ? '小さい方の解' : '大きい方の解'
-  return question(`${equation} の ${label}`, askForSmaller ? Math.min(first, second) : Math.max(first, second))
+  return question(`$${equation}$ の ${label}`, askForSmaller ? Math.min(first, second) : Math.max(first, second))
 }
 
 const problems: Record<Level, readonly AlgebraProblem[]> = {
@@ -47,25 +47,25 @@ const problems: Record<Level, readonly AlgebraProblem[]> = {
     (draw) => {
       const x = draw(1, 15)
       const a = draw(1, 9)
-      return question(`x + ${a} = ${x + a} の x`, x)
+      return question(`$x + ${a} = ${x + a}$ の $x$`, x)
     },
     (draw) => {
       const x = draw(1, 15)
       const a = draw(1, 9)
-      return question(`x − ${a} = ${x - a} の x`, x)
+      return question(`$x - ${a} = ${x - a}$ の $x$`, x)
     },
   ],
   2: [
     (draw) => {
       const x = draw(1, 12)
       const a = draw(2, 9)
-      return question(`${a}x = ${a * x} の x`, x)
+      return question(`$${a}x = ${a * x}$ の $x$`, x)
     },
     (draw) => {
       const x = draw(1, 12)
       const a = draw(2, 9)
       const b = draw(1, 15)
-      return question(`${a}x + ${b} = ${a * x + b} の x`, x)
+      return question(`$${a}x + ${b} = ${a * x + b}$ の $x$`, x)
     },
   ],
   3: [(draw) => system(draw, 1, 4)],
@@ -82,7 +82,7 @@ const problems: Record<Level, readonly AlgebraProblem[]> = {
       // Skip the value that would cancel the right-hand constant.
       const b = constant >= offset && offset > 0 ? constant + 1 : constant
       const d = b - offset
-      return question(`${a}x + ${b} = ${c}x${signedTerm(d)} の x`, x)
+      return question(`$${a}x + ${b} = ${c}x${signedTerm(d)}$ の $x$`, x)
     },
   ],
 }

@@ -1,3 +1,4 @@
+import { QuestionExpression } from './QuestionExpression'
 import type { GameResult } from './GameScreen'
 import { getRankProgress } from '../lib/score'
 import type { savePersonalBest } from '../lib/personalBest'
@@ -122,7 +123,7 @@ export function ResultScreen({
                   {outcome === 'pass' && <span>パス</span>}
                   {outcome === 'timeout' && <span>時間切れ</span>}
                 </div>
-                <div>{expression} = <strong>{answer.replace('-', '−')}</strong></div>
+                <div><QuestionExpression expression={expression} /> = <strong>{answer.replace('-', '−')}</strong></div>
                 {wrongAnswers.length > 0 && (
                   <div className="result-review-answers">
                     自分の誤答：{wrongAnswers.map((value) => value.replace('-', '−')).join('、')}
