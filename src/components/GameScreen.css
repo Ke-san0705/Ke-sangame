@@ -193,11 +193,11 @@
   grid-column: span 2;
 }
 
-.game-keypad:has(.game-key-minus) .game-key-0 {
+.game-keypad:has(.game-key-minus):has(.game-key-decimal) .game-key-0 {
   grid-column: span 1;
 }
 
-.game-keypad:not(:has(.game-key-decimal)) .game-key-0 {
+.game-keypad:not(:has(.game-key-decimal, .game-key-minus)) .game-key-0 {
   grid-column: span 3;
 }
 

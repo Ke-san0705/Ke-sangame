@@ -116,7 +116,7 @@ export function GameScreen({
   const finished = useRef(false)
 
   const acceptsDecimal = level >= 2
-  const acceptsNegative = level >= 3
+  const acceptsNegative = level >= 3 || domain === 'calculus'
 
   function completeAttack(id: number, replace: boolean) {
     setAttacks((current) => current.filter((attack) => replace ? attack.id > id : attack.id !== id))
