@@ -19,7 +19,7 @@ export function saveAutoConfirm(enabled: boolean) {
   }
 }
 
-export function matchesAnswerDigitCount(input: string, answer: string) {
-  if (answer.startsWith('-')) return false
+export function matchesAnswerDigitCount(input: string, answer: string, allowNegativeAnswer = false) {
+  if (!allowNegativeAnswer && answer.startsWith('-')) return false
   return input.replace(/\D/g, '').length === answer.replace(/\D/g, '').length
 }

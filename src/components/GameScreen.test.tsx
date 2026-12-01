@@ -1,6 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, expect, test, vi } from 'vitest'
 import { createQuestionGenerator } from '../lib/question-generator'
+import { createCalculusQuestionGenerator } from '../lib/calculus-questions'
 import { RELEASE } from '../lib/releaseConfig'
 import { durations, levels, type GameMode } from '../lib/gameMode'
 import { App } from '../App'
@@ -730,4 +731,36 @@ test.each([
     input('Enter')
   }
   expect(screen.getByText('正解 1')).toBeTruthy()
+})
+
+test.each([
+  { random: 0.25, answer: '-10', input: '-10', autoConfirm: true, correct: true },
+  { random: 0.25, answer: '-10', input: '-11', autoConfirm: true, correct: false },
+  { random: 0.25, answer: '-10', input: '10', autoConfirm: true, correct: false },
+  { random: 0.75, answer: '20', input: '20', autoConfirm: true, correct: true },
+  { random: 0.25, answer: '-10', input: '-10', autoConfirm: false, correct: true },
+])('微積分で $answer に $input を入力する（自動確定=$autoConfirm）', ({
+  random, answer, input, autoConfirm, correct,
+}) => {
+  vi.useFakeTimers()
+  vi.spyOn(Math, 'random').mockReturnValue(random)
+  render(<GameScreen domain="calculus" level={2} mode="addition" duration={30}
+    skipCountdown autoConfirm={autoConfirm} onFinish={vi.fn()} />)
+
+  expect(createCalculusQuestionGenerator(2)().answer).toBe(answer)
+  const keyDown = (key: string) => fireEvent.keyDown(window, { key })
+  for (const key of input.slice(0, -1)) {
+    keyDown(key)
+    expect(screen.getByText('正解 0')).toBeTruthy()
+    expect(screen.getByText('ミス 0')).toBeTruthy()
+  }
+  keyDown(input.slice(-1))
+  if (!autoConfirm) {
+    expect(screen.getByText('正解 0')).toBeTruthy()
+    expect(screen.getByText('ミス 0')).toBeTruthy()
+    keyDown('Enter')
+  }
+  expect(screen.getByText(correct ? '正解 1' : '正解 0')).toBeTruthy()
+  expect(screen.getByText(correct ? 'ミス 0' : 'ミス 1')).toBeTruthy()
+  expect(screen.getByLabelText('入力した答え').textContent).toBe('')
 })
