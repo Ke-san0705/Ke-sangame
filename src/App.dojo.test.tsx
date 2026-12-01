@@ -68,3 +68,26 @@ test('文字式を選んで開始し、方程式の解を入力できる', () =>
   expect(screen.getByText('正解 1')).toBeTruthy()
   expect(screen.getByText(prompt)).toBeTruthy()
 })
+
+test.each(['キーボード', '画面テンキー'])('微積分の Lv.1 で負の解を %s から入力できる', (input) => {
+  vi.useFakeTimers()
+  vi.spyOn(Math, 'random').mockReturnValue(0)
+  render(<App />)
+
+  const click = (name: string | RegExp) => fireEvent.click(screen.getByRole('button', { name }))
+  click('微積分')
+  click(/^Lv\.1/)
+  click('30秒')
+  click('START')
+  act(() => vi.advanceTimersByTime(3_000))
+
+  const prompt = /^f\(x\) = x\^([23]) の f'\((-?\d+)\) の値 =$/
+  const [, exponent, point] = screen.getByText(prompt).textContent!.match(prompt)!
+  const answer = Number(exponent) * Number(point) ** (Number(exponent) - 1)
+  expect(answer).toBeLessThan(0)
+  for (const key of [...String(answer), 'Enter']) {
+    if (input === 'キーボード') fireEvent.keyDown(window, { key })
+    else click(key === '-' ? '−' : key)
+  }
+  expect(screen.getByText('正解 1')).toBeTruthy()
+})
