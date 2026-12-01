@@ -1,7 +1,8 @@
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
 import { DEFAULT_AUTO_CONFIRM, matchesAnswerDigitCount } from '../lib/autoConfirm'
-import { createQuestionGenerator, isCorrectAnswer } from '../lib/question-generator'
-import type { Level, Question, QuestionMode } from '../lib/question-generator'
+import { isCorrectAnswer, type Level, type QuestionMode } from '../lib/question-generator'
+import { dojoQuestionGenerators, type DojoDomain } from '../lib/dojoQuestions'
+import type { Question } from '../lib/question'
 import { calculateCharge } from '../lib/charge'
 import type { ChargeResult } from '../lib/charge'
 import { planRelease, type ReleasePlan, type ReleaseResult } from '../lib/release'
@@ -47,6 +48,7 @@ export type GameResult = ReturnType<typeof calculateScore> & {
 }
 
 type GameScreenProps = {
+  domain?: DojoDomain
   level: Level
   mode: QuestionMode
   duration: number | 'survival'
@@ -60,7 +62,7 @@ type GameScreenProps = {
 }
 
 export function GameScreen({
-  level, mode, duration, skipCountdown = false, showMonsterBattle = false, lowPower = false,
+  domain = 'arithmetic', level, mode, duration, skipCountdown = false, showMonsterBattle = false, lowPower = false,
   autoConfirm = DEFAULT_AUTO_CONFIRM, bestCurve, onSound, onFinish,
 }: GameScreenProps) {
   const survival = duration === 'survival'
@@ -71,8 +73,10 @@ export function GameScreen({
   const lastCombatTick = useRef(0)
   const initialTimeMs = (survival ? SURVIVAL_INITIAL_SECONDS : duration) * 1000
   const [{ generateQuestion, firstQuestion }] = useState(() => {
-    const generateQuestion = createQuestionGenerator()
-    return { generateQuestion, firstQuestion: generateQuestion(level, mode) }
+    const createGenerator = dojoQuestionGenerators[domain]
+    if (!createGenerator) throw new Error(`No question generator for ${domain}`)
+    const generateQuestion = createGenerator(level, mode)
+    return { generateQuestion, firstQuestion: generateQuestion() }
   })
   const [question, setQuestion] = useState(firstQuestion)
   const [answer, setAnswer] = useState('')
@@ -230,7 +234,7 @@ export function GameScreen({
     questionStartedAt.current = now
     currentQuestionResolved.current = false
     wrongAnswers.current = []
-    const next = generateQuestion(level, mode)
+    const next = generateQuestion()
     currentQuestion.current = next
     setQuestion(next)
   }

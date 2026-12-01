@@ -1,7 +1,9 @@
 import type { PlayMode } from './gameMode'
 
-function personalBestKey({ operation, level, duration }: PlayMode) {
-  return `ke-sangame:personal-best:${operation}:${level}:${duration}`
+function personalBestKey({ domain = 'arithmetic', operation, level, duration }: PlayMode) {
+  // Preserve the existing arithmetic records, including those from monster battles.
+  const category = domain === 'arithmetic' ? operation : domain
+  return `ke-sangame:personal-best:${category}:${level}:${duration}`
 }
 
 function readPersonalBest(key: string, duration: PlayMode['duration']) {

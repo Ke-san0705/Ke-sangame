@@ -12,6 +12,7 @@ import {
 } from './lib/gameMode'
 import { createSoundEffects, readMuted, readVolume, saveMuted, saveVolume } from './lib/soundEffects'
 import { readReplayRecords, saveReplayRecords } from './lib/replayRecords'
+import { dojoQuestionGenerators } from './lib/dojoQuestions'
 import type { QuestionMode } from './lib/question-generator'
 
 const featuredRankingMode: GameMode = { operation: 'mix', level: 1, duration: 60 }
@@ -62,6 +63,7 @@ export function App() {
   }, [])
 
   const startGame = (gameMode: PlayMode, skipCountdown = false) => {
+    if (!dojoQuestionGenerators[gameMode.domain ?? 'arithmetic']) return
     if (!muted) sound.unlock()
     playedOnline.current = isOnline()
     setScreen({ name: 'game', mode: gameMode, skipCountdown, bestCurve: readPersonalBestCurve(gameMode) })
@@ -92,6 +94,7 @@ export function App() {
     return (
       <GameScreen
         showMonsterBattle={presentation === 'monster'}
+        domain={gameMode.domain}
         level={gameMode.level}
         mode={questionModes[gameMode.operation]}
         duration={gameMode.duration}
@@ -165,7 +168,10 @@ export function App() {
         if (!muted) sound.play('silence')
       }}
       onModeChange={setMode}
-      onStart={() => presentation === 'setsuna' ? startSetsuna() : startGame(mode)}
+      onStart={() => {
+        if (presentation === 'setsuna') startSetsuna()
+        else startGame(presentation === 'monster' ? { ...mode, domain: 'arithmetic' } : mode)
+      }}
       onRanking={() => setScreen({ name: 'ranking', mode: featuredRankingMode })}
     />
   )

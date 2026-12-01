@@ -1,3 +1,5 @@
+import type { Question as BaseQuestion } from './question'
+
 export type Level = 1 | 2 | 3 | 4 | 5
 
 type Random = () => number
@@ -119,12 +121,7 @@ const definitions = {
 export type Operation = keyof typeof definitions
 export type QuestionMode = Operation | 'mix'
 
-export type Question = {
-  operation: Operation
-  expression: string
-  /** Exact decimal representation for display and answer checking. */
-  answer: string
-}
+export type Question = BaseQuestion & { operation: Operation }
 
 const operations = Object.keys(definitions) as Operation[]
 
@@ -258,7 +255,7 @@ function normalizeDecimal(text: string) {
   return fraction ? `${sign}${whole}.${fraction}` : `${sign}${whole}`
 }
 
-export function isCorrectAnswer(question: Pick<Question, 'answer'>, input: string) {
+export function isCorrectAnswer(question: Pick<BaseQuestion, 'answer'>, input: string) {
   const answer = normalizeDecimal(question.answer)
   return answer !== null && normalizeDecimal(input) === answer
 }
