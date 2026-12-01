@@ -1,3 +1,4 @@
+import { createGeometryQuestionGenerator } from './geometry-questions'
 import { createQuestionGenerator, type Level, type QuestionMode } from './question-generator'
 import type { Question } from './question'
 
@@ -18,4 +19,5 @@ export const dojoQuestionGenerators: Partial<Record<DojoDomain, QuestionGenerato
     const generate = createQuestionGenerator()
     return () => generate(level, mode)
   },
+  geometry: (level) => createGeometryQuestionGenerator(level),
 }

@@ -2,20 +2,6 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, expect, test, vi } from 'vitest'
 import { App } from './App'
 
-vi.mock('./lib/dojoQuestions', async (importOriginal) => {
-  const original = await importOriginal<typeof import('./lib/dojoQuestions')>()
-  return {
-    ...original,
-    dojoQuestionGenerators: {
-      ...original.dojoQuestionGenerators,
-      geometry: (level: number) => {
-        let count = 0
-        return () => ({ expression: `図形 Lv.${level} 問${++count}`, answer: '6' })
-      },
-    },
-  }
-})
-
 afterEach(() => {
   cleanup()
   localStorage.clear()
@@ -40,10 +26,15 @@ test('ジェネレータの登録で開始でき、新分野の記録は四則�
   click('30秒')
   click('START')
   advance(3_000)
-  expect(screen.getByText('図形 Lv.2 問1 =')).toBeTruthy()
-  fireEvent.keyDown(window, { key: '6' })
+  const prompt = /^(?:平行四辺形|台形).*面積/
+  const expression = screen.getByText(prompt).textContent!
+  const dimensions = [...expression.matchAll(/(\d+)cm/g)].map((match) => Number(match[1]))
+  const [first, second, height] = dimensions
+  const answer = dimensions.length === 2 ? first * second : (first + second) * height / 2
+  for (const key of String(answer)) fireEvent.keyDown(window, { key })
   fireEvent.keyDown(window, { key: 'Enter' })
-  expect(screen.getByText('図形 Lv.2 問2 =')).toBeTruthy()
+  expect(screen.getByText('正解 1')).toBeTruthy()
+  expect(screen.getByText(prompt)).toBeTruthy()
   advance(30_050)
 
   expect(screen.getByText('NEW RECORD!')).toBeTruthy()
@@ -55,5 +46,5 @@ test('ジェネレータの登録で開始でき、新分野の記録は四則�
   expect(JSON.parse(record!).curve).toHaveLength(31)
 
   click('もう1回')
-  expect(screen.getByText('図形 Lv.2 問1 =')).toBeTruthy()
+  expect(screen.getByText(prompt)).toBeTruthy()
 })

@@ -297,3 +297,19 @@
 .game-time {
   position: relative;
 }
+
+.game-problem--wrap-prompt {
+  --game-expression-size: clamp(1.125rem, 3.5vw, 2rem);
+  --game-answer-size: clamp(1.75rem, 5vw, 3rem);
+}
+
+.game-problem--wrap-prompt .game-problem-lines {
+  display: grid;
+  inline-size: auto;
+}
+
+.game-problem--wrap-prompt .game-expression {
+  max-inline-size: 100%;
+  white-space: normal;
+  line-height: 1.4;
+}
