@@ -320,9 +320,10 @@
 
 .geometry-figure {
   display: block;
-  inline-size: min(100%, 20rem);
-  max-block-size: min(22dvh, 11rem);
-  margin-inline: auto;
+  /* Let the drawing use most of the card's inline padding on narrow screens. */
+  inline-size: min(100% + 16px, 32rem);
+  max-block-size: min(36dvh, 17rem);
+  justify-self: center;
   margin-block-end: 4px;
   color: #83dcff;
   fill: none;
@@ -341,6 +342,10 @@
 
 .geometry-figure-dotted {
   stroke-dasharray: 1 5;
+}
+
+.geometry-figure-dimension {
+  stroke-width: 1.25;
 }
 
 .geometry-figure-center {
