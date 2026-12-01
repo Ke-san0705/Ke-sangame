@@ -389,9 +389,9 @@ test('モンスター討伐モードの30秒でチャージ結果を表示し、
   expect(screen.getByText(`累計KO数 ${cumulativeKo}`)).toBeTruthy()
 })
 
-test.each(['30秒', 'サバイバル'])('計算モードの%sでチャージ画面とチャージ結果を表示しない', (duration) => {
+test.each(['30秒', 'サバイバル'])('計算道場の%sでチャージ画面とチャージ結果を表示しない', (duration) => {
   render(<App />)
-  expect(screen.getByRole('button', { name: '計算モード', pressed: true })).toBeTruthy()
+  expect(screen.getByRole('button', { name: '計算道場', pressed: true })).toBeTruthy()
   click('掛け算')
   click(duration)
   click('START')
@@ -416,11 +416,11 @@ test('選択した表示モードを次の起動時にも復元する', () => {
 
   const next = render(<App />)
   expect(screen.getByRole('button', { name: 'モンスター討伐モード', pressed: true })).toBeTruthy()
-  click('計算モード')
+  click('計算道場')
   next.unmount()
 
   render(<App />)
-  expect(screen.getByRole('button', { name: '計算モード', pressed: true })).toBeTruthy()
+  expect(screen.getByRole('button', { name: '計算道場', pressed: true })).toBeTruthy()
 })
 
 test('完走とスキップで討伐記録を一度ずつ更新する', () => {
@@ -681,7 +681,7 @@ test('刹那の段位と強敵の解放を復元し、個別再戦の勝敗・�
   expect(screen.getByText('？？？（未遭遇）')).toBeTruthy()
 })
 
-test.each(['計算モード', 'モンスター討伐モード'])('%sで設定の再読み込み後に桁数一致で自動確定する', (presentation) => {
+test.each(['計算道場', 'モンスター討伐モード'])('%sで設定の再読み込み後に桁数一致で自動確定する', (presentation) => {
   vi.mocked(Math.random).mockReturnValue(0.5)
   const { unmount } = render(<App />)
   const setting = () => screen.getByRole('button', { name: '自動で確定する' })

@@ -27,7 +27,7 @@ export type PlayMode = GameMode | (Omit<GameMode, 'duration'> & { duration: 'sur
 export const defaultMode: PlayMode = { operation: 'mix', level: 1, duration: 60 }
 
 export const presentations = {
-  calculation: '計算モード',
+  calculation: '計算道場',
   monster: 'モンスター討伐モード',
   setsuna: '刹那',
 } as const
