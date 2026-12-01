@@ -111,6 +111,48 @@ test.each(['計算道場', 'モンスター討伐モード'])('%sで任意の登
   expect(row.textContent).toContain('30秒')
 })
 
+test.each([
+  { domain: '四則演算', level: 2, expression: '32 + 32', answer: '64', category: 'add', score: 156 },
+  { domain: '図形', level: 3, expression: '長方形 面積24cm² 縦6cm 横(cm)', answer: '4', category: 'geometry', score: 204 },
+  { domain: '文字式', level: 3, expression: '2x + 2y = -12、2x − 2y = 0 の x', answer: '-3', category: 'algebra', score: 204 },
+  { domain: '微積分', level: 1, expression: "f(x) = x^2 の f'(-2) の値", answer: '-4', category: 'calculus', score: 120 },
+])('$domain は選択したレベルで出題し、回答を集計して結果を表示する', ({
+  domain, level, expression, answer, category, score,
+}) => {
+  vi.spyOn(Math, 'random').mockReturnValue(0.25)
+  const fetchRanking = vi.fn()
+  vi.stubGlobal('fetch', fetchRanking)
+  render(<App />)
+  click('計算道場')
+  click(domain)
+  if (domain === '四則演算') click('足し算')
+  fireEvent.click(screen.getByRole('button', { name: new RegExp(`^Lv\\.${level}\\s`) }))
+  click('30秒')
+  click('START')
+  advance(3_000)
+
+  expect(screen.getByText(expression + ' =')).toBeTruthy()
+  for (const key of answer) fireEvent.keyDown(window, { key })
+  fireEvent.keyDown(window, { key: 'Enter' })
+  finish()
+
+  expect(screen.getByRole('heading', { name: 'TIME UP!' })).toBeTruthy()
+  expect(screen.getByText('1 問')).toBeTruthy()
+  expect(screen.getByText(`${score} pt`)).toBeTruthy()
+  const saved = localStorage.getItem(`ke-sangame:personal-best:${category}:${level}:30`)
+  expect(JSON.parse(saved!)).toMatchObject({ score })
+  if (domain === '四則演算') {
+    expect(screen.getByRole('textbox', { name: 'ニックネーム' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: '登録' })).toBeTruthy()
+  } else {
+    expect(screen.queryByRole('textbox', { name: 'ニックネーム' })).toBeNull()
+    expect(screen.queryByRole('button', { name: '登録' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'ランキングを見る' })).toBeNull()
+    expect(screen.getByText('この分野は自己ベストのみ対象です。')).toBeTruthy()
+  }
+  expect(fetchRanking).not.toHaveBeenCalled()
+})
+
 test('プレイ中に切断して再接続した場合も自己ベストのみ保存する', () => {
   const fetchRanking = vi.fn()
   vi.stubGlobal('fetch', fetchRanking)
