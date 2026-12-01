@@ -48,7 +48,7 @@ test('トップから看板種目を表示し、ドロップダウンで条件�
   }
 })
 
-test.each(['計算モード', 'モンスター討伐モード'])('%sで任意の登録をRPCで行い、同じ条件のランキングを取得する', async (presentation) => {
+test.each(['計算道場', 'モンスター討伐モード'])('%sで任意の登録をRPCで行い、同じ条件のランキングを取得する', async (presentation) => {
   vi.spyOn(Math, 'random').mockReturnValue(0.25)
   const entries: { id: number; nickname: string; score: number }[] = []
   const fetchRanking = vi.fn(async (url: string, options: RequestInit) => {

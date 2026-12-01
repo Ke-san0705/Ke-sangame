@@ -47,7 +47,7 @@ try {
     await page.waitForFunction((previous) => document.querySelector('.game-expression')?.textContent !== previous, question)
   }
 
-  await start('計算モード')
+  await start('計算道場')
   await answer()
   await page.getByText('正解 1', { exact: true }).waitFor()
   await page.getByRole('heading', { name: 'TIME UP!' }).waitFor({ timeout: 35_000 })
