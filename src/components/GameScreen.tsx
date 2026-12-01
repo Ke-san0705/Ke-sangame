@@ -117,6 +117,7 @@ export function GameScreen({
 
   const acceptsDecimal = level >= 2
   const acceptsNegative = level >= 3 || domain === 'calculus'
+  const autoConfirmNegative = domain === 'calculus' && !showMonsterBattle
 
   function completeAttack(id: number, replace: boolean) {
     setAttacks((current) => current.filter((attack) => replace ? attack.id > id : attack.id !== id))
@@ -252,7 +253,7 @@ export function GameScreen({
       || (key === '-' && acceptsNegative && bufferedAnswer === '')
     const answer = acceptsKey ? bufferedAnswer + key : bufferedAnswer
     const submit = key === 'Enter'
-      || (autoConfirm && digit && matchesAnswerDigitCount(answer, currentQuestion.current.answer))
+      || (autoConfirm && digit && matchesAnswerDigitCount(answer, currentQuestion.current.answer, autoConfirmNegative))
     if (key === 'pass' || submit) advanceBattle(Math.min(answerTime, deadline.current))
     if (finished.current) return
 
@@ -534,7 +535,7 @@ export function GameScreen({
       />
       <GameKeypad keys={keypad} disabled={showPassAnswer || showingFinish} onKey={handleKey} />
       <div className="game-shortcuts">
-        <span>{autoConfirm && !question.answer.startsWith('-') ? '桁数が合うと確定' : 'Enter：決定'}</span>
+        <span>{autoConfirm && (autoConfirmNegative || !question.answer.startsWith('-')) ? '桁数が合うと確定' : 'Enter：決定'}</span>
         <span>Backspace：クリア</span>
         <button type="button" disabled={showPassAnswer || showingFinish} onClick={() => handleKey('pass')}>Tab：パス</button>
       </div>
