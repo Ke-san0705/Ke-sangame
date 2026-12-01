@@ -1,3 +1,4 @@
+import type { CalculusMode } from '../lib/calculus-questions'
 import { readSetsunaBest } from '../lib/setsuna'
 import { readStrongEnemy, setsunaRank } from '../lib/setsunaProgress'
 import { setsunaDifficulties, setsunaStrongEnemy, type SetsunaDifficulty } from '../lib/setsunaConfig'
@@ -28,6 +29,11 @@ type TopScreenProps = {
 }
 
 const domainKeys = Object.keys(domains) as DojoDomain[]
+const calculusOptions = [
+  ['derivative', '微分のみ'],
+  ['integral', '積分のみ'],
+  ['mix', 'MIX'],
+] as const satisfies readonly (readonly [CalculusMode, string])[]
 const operationKeys = Object.keys(operations) as PlayMode['operation'][]
 const levelKeys = Object.keys(levels).map(Number) as PlayMode['level'][]
 
@@ -139,6 +145,21 @@ export function TopScreen({
                   onClick={() => onModeChange({ ...mode, operation })}
                 >
                   {operations[operation].symbol}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {domain === 'calculus' && (
+            <div className="operation-options calculus-options" role="group" aria-label="微積分の出題範囲">
+              {calculusOptions.map(([selection, label]) => (
+                <button
+                  key={selection}
+                  type="button"
+                  aria-pressed={(mode.calculusMode ?? 'mix') === selection}
+                  onClick={() => onModeChange({ ...mode, calculusMode: selection })}
+                >
+                  {label}
                 </button>
               ))}
             </div>
