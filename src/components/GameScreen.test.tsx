@@ -112,15 +112,16 @@ test('タッチ用テンキーで負数・小数を入力し、Cでミスを増�
   })
 })
 
-test('Lv.2の小数問題にテンキーで末尾ゼロを付けて正解できる', () => {
+test('Lv.3の小数問題にテンキーで末尾ゼロを付けて正解できる', () => {
   vi.useFakeTimers()
   vi.spyOn(Math, 'random').mockReturnValue(0)
-  const { answer } = createQuestionGenerator()(2, 'addition')
-  render(<GameScreen level={2} mode="addition" duration={30} onFinish={vi.fn()} />)
+  const { answer } = createQuestionGenerator()(3, 'addition')
+  render(<GameScreen level={3} mode="addition" duration={30} onFinish={vi.fn()} />)
   act(() => vi.advanceTimersByTime(3_000))
   expect(answer).toContain('.')
-  expect(screen.queryByRole('button', { name: '−' })).toBeNull()
-  for (const key of answer + '0') fireEvent.click(screen.getByRole('button', { name: key }))
+  for (const key of answer + '0') {
+    fireEvent.click(screen.getByRole('button', { name: key === '-' ? '−' : key }))
+  }
   fireEvent.click(screen.getByRole('button', { name: 'Enter' }))
   expect(screen.getByText('正解 1')).toBeTruthy()
 })
@@ -710,13 +711,16 @@ test('討伐の被弾音と通常攻撃音を鳴らし、消音時も判定と�
 })
 
 test.each([
-  { level: 2, answer: '0.2', automatic: true },
-  { level: 3, answer: '-0.2', automatic: false },
-] as const)('自動確定ONで $answer を入力する', ({ level, answer, automatic }) => {
+  { signDraw: 0.5, answer: '0.2', automatic: true },
+  { signDraw: 0, answer: '-0.2', automatic: false },
+] as const)('自動確定ONで $answer を入力する', ({ signDraw, answer, automatic }) => {
   vi.useFakeTimers()
   vi.spyOn(Math, 'random').mockReturnValue(0)
-  expect(createQuestionGenerator()(level, 'addition').answer).toBe(answer)
-  render(<GameScreen level={level} mode="addition" duration={30} skipCountdown autoConfirm onFinish={vi.fn()} />)
+    .mockReturnValueOnce(0).mockReturnValueOnce(0).mockReturnValueOnce(0)
+    .mockReturnValueOnce(signDraw).mockReturnValueOnce(signDraw)
+  render(<GameScreen level={3} mode="addition" duration={30} skipCountdown autoConfirm onFinish={vi.fn()} />)
+  const expression = signDraw === 0 ? '(−0.1) + (−0.1)' : '0.1 + 0.1'
+  expect(screen.getByText(expression + ' =')).toBeTruthy()
   const input = (key: string) => fireEvent.keyDown(window, { key })
   for (const key of answer.slice(0, -1)) input(key)
   expect(screen.getByText('正解 0')).toBeTruthy()
