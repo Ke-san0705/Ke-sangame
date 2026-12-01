@@ -527,6 +527,7 @@ export function GameScreen({
         }} />
       )}
       <GameProblem
+        wrapPrompt={domain === 'geometry'}
         expression={question.expression}
         answer={(showPassAnswer ? question.answer : answer).replace('-', '−')}
         showPassAnswer={showPassAnswer}
@@ -559,10 +560,11 @@ function fitText(element: HTMLElement, availableWidth: number) {
   element.style.setProperty('--game-text-scale', String(min))
 }
 
-function GameProblem({ expression, answer, showPassAnswer }: {
+function GameProblem({ expression, answer, showPassAnswer, wrapPrompt }: {
   expression: string
   answer: string
   showPassAnswer: boolean
+  wrapPrompt: boolean
 }) {
   const viewport = useRef<HTMLDivElement>(null)
   const lines = useRef<HTMLDivElement>(null)
@@ -604,7 +606,7 @@ function GameProblem({ expression, answer, showPassAnswer }: {
   }, [expression, answer, showPassAnswer])
 
   return (
-    <div className="game-problem">
+    <div className={wrapPrompt ? 'game-problem game-problem--wrap-prompt' : 'game-problem'}>
       <div className="game-problem-viewport" ref={viewport}>
         <div className="game-problem-lines" ref={lines}>
           <div className="game-problem-line">
