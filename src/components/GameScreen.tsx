@@ -1,3 +1,4 @@
+import { QuestionExpression } from './QuestionExpression'
 import type { CalculusMode } from '../lib/calculus-questions'
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
 import { DEFAULT_AUTO_CONFIRM, matchesAnswerDigitCount } from '../lib/autoConfirm'
@@ -613,7 +614,7 @@ function GameProblem({ expression, answer, showPassAnswer, wrapPrompt }: {
       <div className="game-problem-viewport" ref={viewport}>
         <div className="game-problem-lines" ref={lines}>
           <div className="game-problem-line">
-            <span className="game-expression" ref={expressionText}>{expression} =</span>
+            <span className="game-expression" ref={expressionText}><QuestionExpression expression={expression} /> =</span>
           </div>
           <div className="game-problem-line">
             <span

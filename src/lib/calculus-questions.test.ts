@@ -25,6 +25,8 @@ function* samples(level: Level, kind: number, count: number, mode: CalculusMode 
   }
 }
 
+const integral = /^\$\\int_\{(-?\d+)\}\^\{(-?\d+)\} \(([^$]+)\)\\,dx\$ の値$/
+
 test.each([
   [3, 0, 3, /^-?\d+$/],
   [3, 1, 3, /^x$/],
@@ -32,7 +34,7 @@ test.each([
   [4, 0, 1, /^\d+x\^2 [+-] \d+x [+-] \d+$/],
 ] as const)('Lv.%i の定積分（種別 %i）をシンプソン則で検算する', (level, kind, count, form) => {
   for (const { expression, answer } of samples(level, kind, count)) {
-    const [, start, end, polynomial] = expression.match(/^∫\[(-?\d+)→(-?\d+)\] (.+) dx の値$/)!
+    const [, start, end, polynomial] = expression.match(integral)!
     const a = Number(start)
     const b = Number(end)
     expect(a).toBeLessThan(b)
@@ -45,11 +47,11 @@ test.each([
   }
 })
 
-const firstDerivative = /^f\(x\) = (.+) の f'\((-?\d+)\) の値$/
-const tangent = /^y = (.+) の x = (-?\d+) における接線の傾き$/
-const velocity = /^位置 s\(t\) = (.+) の t = (\d+) における速度$/
-const acceleration = /^位置 s\(t\) = (.+) の t = (\d+) における加速度$/
-const secondDerivative = /^f\(x\) = (.+) の f''\((-?\d+)\) の値$/
+const firstDerivative = /^\$f\(x\) = ([^$]+)\$ の \$f'\((-?\d+)\)\$ の値$/
+const tangent = /^\$y = ([^$]+)\$ の \$x = (-?\d+)\$ における接線の傾き$/
+const velocity = /^位置 \$s\(t\) = ([^$]+)\$ の \$t = (\d+)\$ における速度$/
+const acceleration = /^位置 \$s\(t\) = ([^$]+)\$ の \$t = (\d+)\$ における加速度$/
+const secondDerivative = /^\$f\(x\) = ([^$]+)\$ の \$f''\((-?\d+)\)\$ の値$/
 
 test.each([
   ['mix', 1, 0, 1, firstDerivative, 1],
@@ -87,9 +89,8 @@ test.each([
   }
 })
 
-const integral = /^∫\[(-?\d+)→(-?\d+)\] (.+) dx の値$/
-const axisArea = /^x = (-?\d+) から (-?\d+) まで、y = (.+) と x 軸の間の面積$/
-const distance = /^t = (\d+) から (\d+) まで、速度 v\(t\) = (.+) の物体が進む距離$/
+const axisArea = /^\$x = (-?\d+)\$ から \$(-?\d+)\$ まで、\$y = ([^$]+)\$ と \$x\$ 軸の間の面積$/
+const distance = /^\$t = (\d+)\$ から \$(\d+)\$ まで、速度 \$v\(t\) = ([^$]+)\$ の物体が進む距離$/
 
 function quadrature(a: number, b: number, f: (x: number) => number): number {
   // Boole's rule integrates polynomials of degree up to five exactly.
@@ -133,7 +134,7 @@ test.each([
 test.each([[4, 0, 1], [5, 1, 3]] as const)(
   '積分のみ Lv.%i（種別 %i）の放物線と直線の間の面積を検算する',
   (level, kind, count) => {
-    const prompt = /^放物線 y = (.+) と直線 y = (.+) で囲まれた面積$/
+    const prompt = /^放物線 \$y = ([^$]+)\$ と直線 \$y = ([^$]+)\$ で囲まれた面積$/
     for (const { expression, answer } of samples(level, kind, count, 'integral')) {
       expect(expression).toMatch(prompt)
       const [, parabola, line] = expression.match(prompt)!

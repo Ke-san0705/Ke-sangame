@@ -60,13 +60,15 @@ test('文字式を選んで開始し、方程式の解を入力できる', () =>
   click('START')
   act(() => vi.advanceTimersByTime(3_000))
 
-  const prompt = /^x ([+−]) (\d+) = (-?\d+) の x =$/
-  const [, operator, a, b] = screen.getByText(prompt).textContent!.match(prompt)!
-  const answer = Number(b) + (operator === '−' ? Number(a) : -Number(a))
+  const formulas = () => [...document.querySelectorAll('.game-expression annotation')].map((node) => node.textContent)
+  const [equation, variable] = formulas()
+  const [, operator, a, b] = equation!.match(/^x ([+-]) (\d+) = (-?\d+)$/)!
+  expect(variable).toBe('x')
+  const answer = Number(b) + (operator === '-' ? Number(a) : -Number(a))
   for (const key of String(answer)) fireEvent.keyDown(window, { key })
   fireEvent.keyDown(window, { key: 'Enter' })
   expect(screen.getByText('正解 1')).toBeTruthy()
-  expect(screen.getByText(prompt)).toBeTruthy()
+  expect(formulas()).toHaveLength(2)
 })
 
 test.each(['キーボード', '画面テンキー'])('微積分の Lv.1 で負の解を %s から入力できる', (input) => {
@@ -81,10 +83,9 @@ test.each(['キーボード', '画面テンキー'])('微積分の Lv.1 で負�
   click('START')
   act(() => vi.advanceTimersByTime(3_000))
 
-  const prompt = /^f\(x\) = x\^([23]) の f'\((-?\d+)\) の値 =$/
-  const [, exponent, point] = screen.getByText(prompt).textContent!.match(prompt)!
-  const answer = Number(exponent) * Number(point) ** (Number(exponent) - 1)
-  expect(answer).toBeLessThan(0)
+  expect([...document.querySelectorAll('.game-expression annotation')].map((node) => node.textContent))
+    .toEqual(['f(x) = x^2', "f'(-3)"])
+  const answer = -6
   for (const key of [...String(answer), 'Enter']) {
     if (input === 'キーボード') fireEvent.keyDown(window, { key })
     else click(key === '-' ? '−' : key)
@@ -116,22 +117,22 @@ test('微積分の細分化を選ぶと出題と自己ベストが切り替わ�
   click('微積分')
   click('30秒')
   const choices = [
-    ['微分のみ', /^f\(x\) = .* の値 =$/, 'calculus:derivative'],
-    ['積分のみ', /^∫\[.* の値 =$/, 'calculus:integral'],
+    ['微分のみ', /^f\(x\) = x\^2$/, 'calculus:derivative'],
+    ['積分のみ', /^\\int_/, 'calculus:integral'],
   ] as const
   for (const [label, prompt, category] of choices) {
     click(label)
     expect(screen.getByRole('button', { name: label, pressed: true })).toBeTruthy()
     click('START')
     advance(3_000)
-    expect(screen.getByText(prompt)).toBeTruthy()
+    expect(document.querySelector('.game-expression annotation')?.textContent).toMatch(prompt)
     advance(30_050)
     expect(screen.getByText('NEW RECORD!')).toBeTruthy()
     expect(screen.getByText('この分野は自己ベストのみ対象です。')).toBeTruthy()
     expect(screen.queryByRole('button', { name: '登録' })).toBeNull()
     expect(localStorage.getItem(`ke-sangame:personal-best:${category}:1:30`)).not.toBeNull()
     click('もう1回')
-    expect(screen.getByText(prompt)).toBeTruthy()
+    expect(document.querySelector('.game-expression annotation')?.textContent).toMatch(prompt)
     advance(30_050)
     click('モード選択に戻る')
   }

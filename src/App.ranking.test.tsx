@@ -114,8 +114,8 @@ test.each(['計算道場', 'モンスター討伐モード'])('%sで任意の登
 test.each([
   { domain: '四則演算', level: 2, expression: '32 + 32', answer: '64', category: 'add', score: 156 },
   { domain: '図形', level: 3, expression: '長方形 面積24cm² 縦6cm 横(cm)', answer: '4', category: 'geometry', score: 204 },
-  { domain: '文字式', level: 3, expression: '2x + 2y = -12、2x − 2y = 0 の x', answer: '-3', category: 'algebra', score: 204 },
-  { domain: '微積分', level: 1, expression: "f(x) = x^2 の f'(-2) の値", answer: '-4', category: 'calculus', score: 120 },
+  { domain: '文字式', level: 3, expression: ['2x + 2y = -12', '2x - 2y = 0', 'x'], answer: '-3', category: 'algebra', score: 204 },
+  { domain: '微積分', level: 1, expression: ["f(x) = x^2", "f'(-2)"], answer: '-4', category: 'calculus', score: 120 },
 ])('$domain は選択したレベルで出題し、回答を集計して結果を表示する', ({
   domain, level, expression, answer, category, score,
 }) => {
@@ -131,7 +131,12 @@ test.each([
   click('START')
   advance(3_000)
 
-  expect(screen.getByText(expression + ' =')).toBeTruthy()
+  if (typeof expression === 'string') {
+    expect(screen.getByText(expression + ' =')).toBeTruthy()
+  } else {
+    expect([...document.querySelectorAll('.game-expression annotation')].map((node) => node.textContent))
+      .toEqual(expression)
+  }
   for (const key of answer) fireEvent.keyDown(window, { key })
   fireEvent.keyDown(window, { key: 'Enter' })
   finish()
