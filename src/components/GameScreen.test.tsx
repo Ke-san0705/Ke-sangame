@@ -764,3 +764,22 @@ test.each([
   expect(screen.getByText(correct ? 'ミス 0' : 'ミス 1')).toBeTruthy()
   expect(screen.getByLabelText('入力した答え').textContent).toBe('')
 })
+
+test('図形の逆算問題で図と問題文を表示し、次の問題で図を更新する', () => {
+  vi.useFakeTimers()
+  const random = vi.spyOn(Math, 'random').mockReturnValue(0)
+  const { container } = render(<GameScreen domain="geometry" level={3} mode="addition" duration={30}
+    skipCountdown autoConfirm={false} onFinish={vi.fn()} />)
+
+  expect(screen.getByText('長方形 面積6cm² 縦3cm 横(cm) =')).toBeTruthy()
+  const labels = () => Array.from(container.querySelectorAll('.geometry-figure text'), (label) => label.textContent)
+  expect(labels()).toEqual(['3 cm', '？', '面積 6 cm²'])
+
+  random.mockReturnValue(0.75)
+  fireEvent.keyDown(window, { key: '2' })
+  fireEvent.keyDown(window, { key: 'Enter' })
+
+  expect(screen.getByText('正解 1')).toBeTruthy()
+  expect(screen.getByText('円 半径10cm (π=3.14) 面積(cm²) =')).toBeTruthy()
+  expect(labels()).toEqual(['10 cm'])
+})
