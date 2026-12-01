@@ -48,3 +48,23 @@ test('ジェネレータの登録で開始でき、新分野の記録は四則�
   click('もう1回')
   expect(screen.getByText(prompt)).toBeTruthy()
 })
+
+test('文字式を選んで開始し、方程式の解を入力できる', () => {
+  vi.useFakeTimers()
+  render(<App />)
+
+  const click = (name: string | RegExp) => fireEvent.click(screen.getByRole('button', { name }))
+  click('文字式')
+  click(/^Lv\.1/)
+  click('30秒')
+  click('START')
+  act(() => vi.advanceTimersByTime(3_000))
+
+  const prompt = /^x ([+−]) (\d+) = (-?\d+) の x =$/
+  const [, operator, a, b] = screen.getByText(prompt).textContent!.match(prompt)!
+  const answer = Number(b) + (operator === '−' ? Number(a) : -Number(a))
+  for (const key of String(answer)) fireEvent.keyDown(window, { key })
+  fireEvent.keyDown(window, { key: 'Enter' })
+  expect(screen.getByText('正解 1')).toBeTruthy()
+  expect(screen.getByText(prompt)).toBeTruthy()
+})

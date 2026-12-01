@@ -527,7 +527,7 @@ export function GameScreen({
         }} />
       )}
       <GameProblem
-        wrapPrompt={domain === 'geometry'}
+        wrapPrompt={domain === 'geometry' || domain === 'algebra'}
         expression={question.expression}
         answer={(showPassAnswer ? question.answer : answer).replace('-', '−')}
         showPassAnswer={showPassAnswer}
