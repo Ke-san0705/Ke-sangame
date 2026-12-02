@@ -26,6 +26,7 @@ export type GameMode = {
 
 export type PlayMode = GameMode & DojoQuestionOptions & {
   domain?: DojoDomain
+  scoreAttack?: true
 }
 
 export const defaultMode: PlayMode = { operation: 'mix', level: 1, duration: 60 }
@@ -34,6 +35,7 @@ export const presentations = {
   calculation: '計算道場',
   monster: 'モンスター討伐モード',
   setsuna: '刹那',
+  scoreAttack: 'スコアアタック',
 } as const
 
 export type GamePresentation = keyof typeof presentations
@@ -43,7 +45,7 @@ const presentationKey = 'ke-sangame:game-presentation'
 export function readGamePresentation(): GamePresentation {
   try {
     const saved = localStorage.getItem(presentationKey)
-    return saved === 'monster' || saved === 'setsuna' ? saved : 'calculation'
+    return saved === 'monster' || saved === 'setsuna' || saved === 'scoreAttack' ? saved : 'calculation'
   } catch {
     return 'calculation'
   }

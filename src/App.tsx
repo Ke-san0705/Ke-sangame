@@ -13,6 +13,7 @@ import {
 import { createSoundEffects, readMuted, readVolume, saveMuted, saveVolume } from './lib/soundEffects'
 import { readReplayRecords, saveReplayRecords } from './lib/replayRecords'
 import { dojoQuestionGenerators } from './lib/dojoQuestions'
+import { getScoreAttackDay, scoreAttackRules } from './lib/scoreAttack'
 import type { QuestionMode } from './lib/question-generator'
 
 const featuredRankingMode: GameMode = { operation: 'mix', level: 1, duration: 60 }
@@ -28,7 +29,7 @@ const questionModes = {
 type Screen =
   | { name: 'top' }
   | { name: 'setsuna'; attempt: number; rematch: boolean }
-  | { name: 'game'; mode: PlayMode; skipCountdown: boolean; bestCurve?: number[] }
+  | { name: 'game'; mode: PlayMode; skipCountdown: boolean; bestCurve?: number[]; scoreAttackDay?: string }
   | { name: 'result'; mode: PlayMode; result: GameResult; personalBest: ReturnType<typeof savePersonalBest>; replayRecords: ReturnType<typeof saveReplayRecords>; playedOnline: boolean }
   | { name: 'ranking'; mode: GameMode }
 
@@ -67,7 +68,10 @@ export function App() {
     if (!dojoQuestionGenerators[gameMode.domain ?? 'arithmetic']) return
     if (!muted) sound.unlock()
     playedOnline.current = isOnline()
-    setScreen({ name: 'game', mode: gameMode, skipCountdown, bestCurve: readPersonalBestCurve(gameMode) })
+    setScreen({
+      name: 'game', mode: gameMode, skipCountdown, bestCurve: readPersonalBestCurve(gameMode),
+      scoreAttackDay: gameMode.scoreAttack ? getScoreAttackDay() : undefined,
+    })
   }
   const goBack = () => setScreen({ name: 'top' })
 
@@ -97,6 +101,7 @@ export function App() {
       <GameScreen
         showMonsterBattle={presentation === 'monster'}
         domain={gameMode.domain}
+        scoreAttackDay={screen.scoreAttackDay}
         geometryMode={gameMode.geometryMode}
         algebraMode={gameMode.algebraMode}
         calculusMode={gameMode.calculusMode}
@@ -177,6 +182,7 @@ export function App() {
       onModeChange={setMode}
       onStart={() => {
         if (presentation === 'setsuna') startSetsuna()
+        else if (presentation === 'scoreAttack') startGame({ ...scoreAttackRules, domain: mode.domain })
         else startGame(presentation === 'monster' ? { ...mode, domain: 'arithmetic' } : mode)
       }}
       onRanking={() => setScreen({ name: 'ranking', mode: featuredRankingMode })}

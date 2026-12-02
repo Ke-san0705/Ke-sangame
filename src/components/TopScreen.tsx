@@ -7,6 +7,7 @@ import { setsunaDifficulties, setsunaStrongEnemy, type SetsunaDifficulty } from 
 import { SetsunaDuelRecord, SetsunaRecords } from './SetsunaScreen'
 import { DifficultyInfo } from './DifficultyInfo'
 import { durations, levels, operations, presentations, type GamePresentation, type PlayMode } from '../lib/gameMode'
+import { scoreAttackRules } from '../lib/scoreAttack'
 import { domains, dojoQuestionGenerators, type DojoDomain } from '../lib/dojoQuestions'
 import { SOUND_CONFIG } from '../lib/soundConfig'
 import type { ReplayRecords } from '../lib/replayRecords'
@@ -68,9 +69,11 @@ export function TopScreen({
     strongEnemy: readStrongEnemy(setsunaDifficulty, setsunaAccuracy),
   } : null
   const dojo = presentation === 'calculation'
-  const domain = dojo ? mode.domain ?? 'arithmetic' : 'arithmetic'
+  const scoreAttack = presentation === 'scoreAttack'
+  const chooseDomain = dojo || scoreAttack
+  const domain = chooseDomain ? mode.domain ?? 'arithmetic' : 'arithmetic'
   const arithmetic = domain === 'arithmetic'
-  const unavailable = dojo && !dojoQuestionGenerators[domain]
+  const unavailable = chooseDomain && !dojoQuestionGenerators[domain]
   const volumePercent = Math.round(volume * max)
   const accuracyDescription = <p id="dojo-accuracy-description">時間無制限・ミス1回（パス含む）で終了</p>
   return (
@@ -145,7 +148,7 @@ export function TopScreen({
         </section>
       ) : (
         <>
-          {dojo && (
+          {chooseDomain && (
             <section className="domain-setup" aria-labelledby="dojo-domain">
               <h2 id="dojo-domain">分野</h2>
               <div className="domain-options" role="group" aria-labelledby="dojo-domain">
@@ -162,7 +165,11 @@ export function TopScreen({
               </div>
             </section>
           )}
-          <div className={dojo ? 'dojo-settings' : 'monster-settings'}>
+          {scoreAttack ? (
+            <p id="score-attack-rules">
+              Lv.{scoreAttackRules.level}・{scoreAttackRules.duration}秒・MIX 固定（出題は日本時間0時に更新）
+            </p>
+          ) : <div className={dojo ? 'dojo-settings' : 'monster-settings'}>
             {arithmetic && (
               <div className="operation-options" role="group" aria-label="演算">
                 {operationKeys.map((operation) => (
@@ -263,12 +270,12 @@ export function TopScreen({
             </div>
             {!dojo && accuracyDescription}
             {dojo && arithmetic && <DifficultyInfo />}
-          </div>
+          </div>}
         </>
       )}
 
       <button type="button" className="start-button" onClick={onStart} disabled={unavailable}
-        aria-describedby={unavailable ? 'dojo-start-status' : undefined}>START</button>
+        aria-describedby={unavailable ? 'dojo-start-status' : scoreAttack ? 'score-attack-rules' : undefined}>START</button>
       {unavailable && <p id="dojo-start-status" role="status">この分野は問題が未登録のため開始できません。</p>}
       <p className="top-replay-records">
         <span>{`累計KO数 ${replayRecords.totalKoCount.toLocaleString('ja-JP')}`}</span>
