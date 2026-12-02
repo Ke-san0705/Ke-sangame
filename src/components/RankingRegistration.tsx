@@ -1,17 +1,13 @@
 import { useRef, useState, type FormEvent } from 'react'
-import type { GameMode } from '../lib/gameMode'
-import { nicknameError, RankingError, submitRanking } from '../lib/ranking'
+import { nicknameError, RankingError } from '../lib/ranking'
 
 type Props = {
-  mode: GameMode
-  correctCount: number
-  missCount: number
-  maxCombo: number
+  submit: (nickname: string) => Promise<void>
   online: boolean
   onViewRanking: () => void
 }
 
-export function RankingRegistration({ mode, correctCount, missCount, maxCombo, online, onViewRanking }: Props) {
+export function RankingRegistration({ submit, online, onViewRanking }: Props) {
   const [nickname, setNickname] = useState('')
   const [status, setStatus] = useState<'idle' | 'submitting' | 'submitted'>('idle')
   const [error, setError] = useState('')
@@ -32,7 +28,7 @@ export function RankingRegistration({ mode, correctCount, missCount, maxCombo, o
     setStatus('submitting')
     setError('')
     try {
-      await submitRanking(mode, name, correctCount, missCount, maxCombo)
+      await submit(name)
       setStatus('submitted')
     } catch (failure) {
       setError(failure instanceof RankingError

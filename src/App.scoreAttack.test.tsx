@@ -47,7 +47,7 @@ test('スコアアタックは固定条件で出題し、日をまたいでも�
   expect(screen.getByRole('timer')).toBeTruthy()
   advance(30_000)
   expect(screen.getByText('204 pt')).toBeTruthy()
-  expect(screen.queryByRole('button', { name: '登録' })).toBeNull()
+  expect(screen.getByRole('button', { name: '登録' })).toBeTruthy()
   const record = localStorage.getItem(arithmeticKey)
   expect(JSON.parse(record!).score).toBe(204)
   expect(localStorage.getItem(dojoKey)).toBe('9999')

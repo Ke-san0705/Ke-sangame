@@ -229,3 +229,54 @@ test('正確の自己ベストとオンラインランキングはスコアを�
   await act(async () => click('ランキングを見る'))
   expect(screen.getByRole('row', { name: /計算好き.*正確/ })).toBeTruthy()
 })
+
+test('スコアアタックは登録失敗後に再試行でき、当日のジャンル別ランキングを表示する', async () => {
+  vi.setSystemTime(new Date('2026-12-02T15:30:00Z'))
+  const entries = [{ id: 42, nickname: '計算好き', score: 0 }]
+  const fetchRanking = vi.fn<(url: string, options: RequestInit) => Promise<Response>>()
+    .mockResolvedValueOnce(new Response(null, { status: 404 }))
+    .mockImplementation(async () => Response.json(entries))
+  vi.stubGlobal('fetch', fetchRanking)
+  render(<App />)
+  click('スコアアタック')
+  click('図形')
+  click('START')
+  advance(3_000)
+  advance(60_050)
+
+  fireEvent.change(screen.getByRole('textbox', { name: 'ニックネーム' }), { target: { value: '計算好き' } })
+  await act(async () => click('登録'))
+  expect(screen.getByRole('alert')).toBeTruthy()
+  expect(screen.getByRole('button', { name: 'もう1回' })).toBeTruthy()
+  expect(JSON.parse(String(fetchRanking.mock.calls[0]?.[1].body))).toEqual({
+    p_day: '2026-12-03', p_domain: 'geometry', p_score: 0, p_nickname: '計算好き',
+    p_correct_count: 0, p_miss_count: 0, p_max_combo: 0,
+    p_device_id: localStorage.getItem('ke-sangame:ranking-device'),
+  })
+  expect(fetchRanking.mock.calls[0]?.[0]).toMatch(/\/submit_score_attack_score$/)
+
+  await act(async () => click('登録'))
+  await act(async () => click('ランキングを見る'))
+  expect(screen.getByText('2026-12-03（JST）')).toBeTruthy()
+  expect(screen.getByRole('rowheader', { name: '計算好き' })).toBeTruthy()
+  expect(fetchRanking.mock.calls[2]?.[0]).toMatch(/\/get_score_attack_rankings$/)
+  expect(JSON.parse(String(fetchRanking.mock.calls[2]?.[1].body))).toEqual({ p_day: '2026-12-03', p_domain: 'geometry' })
+
+  await act(async () => fireEvent.change(screen.getByRole('combobox', { name: 'ジャンル' }), { target: { value: 'calculus' } }))
+  expect(JSON.parse(String(fetchRanking.mock.calls[3]?.[1].body))).toEqual({ p_day: '2026-12-03', p_domain: 'calculus' })
+})
+
+test('日付をまたいだプレイの結果は翌日のランキングに送らない', async () => {
+  vi.setSystemTime(new Date('2026-12-02T14:59:30Z'))
+  const fetchRanking = vi.fn()
+  vi.stubGlobal('fetch', fetchRanking)
+  render(<App />)
+  click('スコアアタック')
+  click('START')
+  advance(3_000)
+  advance(60_050)
+  fireEvent.change(screen.getByRole('textbox', { name: 'ニックネーム' }), { target: { value: '計算好き' } })
+  await act(async () => click('登録'))
+  expect(screen.getByRole('alert').textContent).toContain('日付が変わったため')
+  expect(fetchRanking).not.toHaveBeenCalled()
+})
