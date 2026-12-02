@@ -111,11 +111,11 @@ export function TopScreen({
               通常
             </button>
             <button type="button" className="accuracy-option" aria-pressed={setsunaAccuracy}
-              aria-describedby="accuracy-description" onClick={() => onSetsunaAccuracyChange(true)}>
+              aria-describedby="setsuna-accuracy-description" onClick={() => onSetsunaAccuracyChange(true)}>
               正確
             </button>
           </div>
-          <p id="accuracy-description">時間無制限・ミス1回（パス含む）で終了</p>
+          <p id="setsuna-accuracy-description">時間無制限・ミス1回（パス含む）で終了</p>
           <SetsunaRecords best={setsuna.best} rank={setsunaRank(setsunaDifficulty, setsuna.best, setsuna.strongEnemy)} />
           <details className="setsuna-rematches">
             <summary>強敵・個別再戦</summary>
@@ -206,14 +206,14 @@ export function TopScreen({
             <button
               type="button"
               className="accuracy-option"
-              aria-describedby="accuracy-description"
+              aria-describedby="dojo-accuracy-description"
               aria-pressed={mode.duration === 'accuracy'}
               onClick={() => onModeChange({ ...mode, duration: 'accuracy' })}
             >
               正確
             </button>
           </div>
-          <p id="accuracy-description">時間無制限・ミス1回（パス含む）で終了</p>
+          <p id="dojo-accuracy-description">時間無制限・ミス1回（パス含む）で終了</p>
         </>
       )}
 
