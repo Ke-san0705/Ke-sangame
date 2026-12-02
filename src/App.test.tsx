@@ -2,7 +2,6 @@ import { act, cleanup, fireEvent, render, screen, within } from '@testing-librar
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { App } from './App'
 import { createQuestionGenerator } from './lib/question-generator'
-import { RELEASE } from './lib/releaseConfig'
 import { readReplayRecords } from './lib/replayRecords'
 import { reactionLimit } from './lib/setsuna'
 import { SETSUNA, setsunaFinishMs, setsunaStrongEnemy } from './lib/setsunaConfig'
@@ -365,7 +364,9 @@ test('スコアだけの自己ベストは維持し、タイ記録でカーブ�
 })
 
 
-test('モンスター討伐モードの30秒でチャージ結果を表示し、再戦時にリセットする', () => {
+test('討伐は撃破数だけを表示し、再戦ではパワーをリセットする', () => {
+  const oldScoreKey = 'ke-sangame:personal-best:multiply:1:30'
+  localStorage.setItem(oldScoreKey, JSON.stringify({ score: 999, curve: Array(31).fill(0) }))
   render(<App />)
   click('モンスター討伐')
   click('四則演算')
@@ -374,46 +375,22 @@ test('モンスター討伐モードの30秒でチャージ結果を表示し、
   click('START')
   advance(3_000)
   enter(first().answer)
-  expect(document.querySelector('[data-attack="slash"]')).toBeTruthy()
-  expect(screen.queryByText('CRITICAL CHARGE!')).toBeNull()
+  expect(screen.queryByText(/ベスト比/)).toBeNull()
   advance(30_000)
-  expect(screen.getByText('FINISH')).toBeTruthy()
   advance(800)
-  expect(screen.getByRole('main', { name: '解放' })).toBeTruthy()
-  const startingKo = screen.getByText(/^\d+ KO$/).textContent
-  advance(RELEASE.firstStrikeMs)
-  const firstStrikeKo = screen.getByText(/^\d+ KO$/).textContent
-  expect(parseInt(firstStrikeKo ?? '')).toBeGreaterThan(parseInt(startingKo ?? ''))
-  advance(RELEASE.aftermathMs - RELEASE.firstStrikeMs)
-  const finalKo = screen.getByText(/^\d+ KO$/).textContent
-  expect(parseInt(finalKo ?? '')).toBeGreaterThan(parseInt(firstStrikeKo ?? ''))
-  expect(document.querySelectorAll('.release-enemy')).toHaveLength(0)
-  advance(RELEASE.endMs - RELEASE.aftermathMs)
-  expect(screen.getByRole('heading', { name: 'TIME UP!' })).toBeTruthy()
-  expect(screen.getByText('チャージ量').nextElementSibling?.textContent).toBe('23')
-  expect(screen.getByText('KO数').nextElementSibling?.textContent + ' KO').toBe(finalKo)
-  expect(screen.getByText('飛距離').nextElementSibling?.textContent).toBe('2,645 km')
-  expect(screen.getAllByText('新記録')).toHaveLength(2)
+  advance(3_000)
+  expect(screen.getByRole('heading', { name: '1体撃破しました' })).toBeTruthy()
+  expect(screen.queryByText(/ pt$|称号|ランク|正確率/)).toBeNull()
+  expect(JSON.parse(localStorage.getItem(oldScoreKey) ?? '{}').score).toBe(999)
+
   click('もう1回')
-  expect(document.querySelector('[data-attack]')).toBeNull()
-  expect(screen.queryByText('CRITICAL CHARGE!')).toBeNull()
+  expect(screen.getByText('正解 0')).toBeTruthy()
+  expect(screen.getByRole('meter', { name: 'パワー' }).getAttribute('value')).toBe('0')
   advance(30_000)
-  expect(screen.getByText('FINISH')).toBeTruthy()
   advance(800)
-  expect(screen.getByRole('main', { name: '解放' })).toBeTruthy()
-  advance(RELEASE.endMs)
-  expect(screen.getByText('チャージ量').nextElementSibling?.textContent).toBe('0')
-  expect(Number(screen.getByText('KO数').nextElementSibling?.textContent)).toBeGreaterThan(0)
-  expect(screen.getByText('飛距離').nextElementSibling?.textContent).toBe('0 km')
-  expect(screen.getAllByText('新記録')).toHaveLength(1)
-  const cumulativeKo = readReplayRecords().totalKoCount
-  click('モード選択に戻る')
-  expect(screen.getByText(`累計KO数 ${cumulativeKo}`)).toBeTruthy()
-  expect(screen.getByText('最大飛距離 2,645 km')).toBeTruthy()
-  expect(screen.getByText('地球爆破 0 回')).toBeTruthy()
-  cleanup()
-  render(<App />)
-  expect(screen.getByText(`累計KO数 ${cumulativeKo}`)).toBeTruthy()
+  advance(3_000)
+  expect(screen.getByRole('heading', { name: '0体撃破しました' })).toBeTruthy()
+  expect(readReplayRecords()).toMatchObject({ bestKoCount: 1, totalKoCount: 1 })
 })
 
 test.each(['30秒', '正確'])('計算道場の%sでチャージ画面とチャージ結果を表示しない', (duration) => {
@@ -452,42 +429,35 @@ test('選択した表示モードを次の起動時にも復元する', () => {
   expect(screen.getByRole('button', { name: '計算道場' }).dataset.selected).toBe('true')
 })
 
-test('完走とスキップで討伐記録を一度ずつ更新する', () => {
-  render(<App />)
+test('正確モードの完走とスキップは撃破数を一度ずつ記録する', () => {
+  const storageKey = 'ke-sangame:replay-records'
+  localStorage.setItem(storageKey, JSON.stringify({ totalKoCount: 20, maxDistanceKm: 500, earthExplosionCount: 2 }))
+  expect(readReplayRecords()).toEqual({ totalKoCount: 20, bestKoCount: 0 })
+  const view = render(<App />)
+  expect(screen.getByText('最多撃破数 0')).toBeTruthy()
   click('モンスター討伐')
   click('四則演算')
   click('掛け算')
-  click('30秒')
+  click('正確')
   click('START')
   advance(3_000)
 
-  function clearWithUltimate(skip: boolean) {
-    const generate = createQuestionGenerator()
-    for (let index = 0; index < 18; index++) enter(generate(1, 'multiplication').answer)
-    advance(30_000)
+  for (const skip of [false, true]) {
+    enter(first().answer)
+    enter('0')
+    expect(screen.getByText('FINISH')).toBeTruthy()
     advance(800)
+    expect(screen.getByRole('status').textContent).toBe('0 K.O.')
     if (skip) click('スキップ')
-    advance(RELEASE.endMs)
+    advance(3_000)
+    expect(screen.getByRole('heading', { name: '1体撃破しました' })).toBeTruthy()
+    if (!skip) click('もう1回')
   }
-
-  clearWithUltimate(false)
-  const firstRecords = readReplayRecords()
-  const firstKo = screen.getByText('KO数').nextElementSibling?.textContent
-  const firstScore = screen.getByText(/点$/).textContent
-  expect(screen.getAllByText('新記録')).toHaveLength(3)
-  expect(screen.getByText('地球爆破').nextElementSibling?.textContent).toBe('1 回')
-  click('もう1回')
-  clearWithUltimate(true)
-  expect(screen.getByText('KO数').nextElementSibling?.textContent).toBe(firstKo)
-  expect(screen.getByText(/点$/).textContent).toBe(firstScore)
-  expect(readReplayRecords().totalKoCount).toBe(firstRecords.totalKoCount * 2)
-  expect(screen.getAllByText('新記録')).toHaveLength(2)
-  expect(within(screen.getByText('飛距離')).queryByText('新記録')).toBeNull()
-  expect(screen.getByText('地球爆破').nextElementSibling?.textContent).toBe('2 回')
-  click('モード選択に戻る')
-  expect(screen.getByText(`累計KO数 ${firstRecords.totalKoCount * 2}`)).toBeTruthy()
-  expect(screen.getByText('最大飛距離 856,980 km')).toBeTruthy()
-  expect(screen.getByText('地球爆破 2 回')).toBeTruthy()
+  expect(JSON.parse(localStorage.getItem(storageKey) ?? 'null')).toEqual({ totalKoCount: 22, bestKoCount: 1 })
+  view.unmount()
+  render(<App />)
+  expect(screen.getByText('累計KO数 22')).toBeTruthy()
+  expect(screen.getByText('最多撃破数 1')).toBeTruthy()
 })
 
 test.each(['誤答', 'パス', 'お手つき1回'])('刹那の正確で%sは即敗北になる', (reason) => {

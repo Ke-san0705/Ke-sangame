@@ -1,4 +1,3 @@
-import { RELEASE } from './lib/releaseConfig'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { App } from './App'
@@ -50,7 +49,7 @@ test('トップから看板種目を表示し、ドロップダウンで条件�
   }
 })
 
-test.each(['計算道場', 'モンスター討伐'])('%sで任意の登録をRPCで行い、同じ条件のランキングを取得する', async (presentation) => {
+test('計算道場で任意の登録をRPCで行い、同じ条件のランキングを取得する', async () => {
   vi.spyOn(Math, 'random').mockReturnValue(0.25)
   const entries: { id: number; nickname: string; score: number }[] = []
   const fetchRanking = vi.fn(async (url: string, options: RequestInit) => {
@@ -62,7 +61,7 @@ test.each(['計算道場', 'モンスター討伐'])('%sで任意の登録をRPC
   })
   vi.stubGlobal('fetch', fetchRanking)
   render(<App />)
-  click(presentation)
+  click('計算道場')
   click('四則演算')
   click('掛け算')
   click('30秒')
@@ -74,17 +73,7 @@ test.each(['計算道場', 'モンスター討伐'])('%sで任意の登録をRPC
     for (const key of answer) fireEvent.keyDown(window, { key })
     fireEvent.keyDown(window, { key: 'Enter' })
   }
-  if (presentation === 'モンスター討伐') {
-    expect(screen.getByText('11 COMBO')).toBeTruthy()
-  }
-  if (presentation === 'モンスター討伐') {
-    advance(30_000)
-    advance(800)
-    expect(screen.getByText('強化解放')).toBeTruthy()
-    advance(RELEASE.endMs)
-  } else {
-    finish()
-  }
+  finish()
   expect(screen.getByText('1,584 pt')).toBeTruthy()
 
   const nickname = screen.getByRole('textbox', { name: 'ニックネーム' })
@@ -112,6 +101,23 @@ test.each(['計算道場', 'モンスター討伐'])('%sで任意の登録をRPC
   const row = screen.getByRole('row', { name: /1 計算好き 1,584 pt/ })
   expect(row.textContent).toContain('掛け算')
   expect(row.textContent).toContain('30秒')
+})
+
+test('討伐の結果はスコアランキングに登録しない', () => {
+  const fetchRanking = vi.fn()
+  vi.stubGlobal('fetch', fetchRanking)
+  render(<App />)
+  click('モンスター討伐')
+  click('四則演算')
+  click('30秒')
+  click('START')
+  advance(3_000)
+  advance(30_000)
+  advance(800)
+  advance(3_000)
+  expect(screen.getByRole('heading', { name: '0体撃破しました' })).toBeTruthy()
+  expect(screen.queryByRole('textbox', { name: 'ニックネーム' })).toBeNull()
+  expect(fetchRanking).not.toHaveBeenCalled()
 })
 
 test.each([

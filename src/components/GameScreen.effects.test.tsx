@@ -1,180 +1,92 @@
-import { RELEASE } from '../lib/releaseConfig'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
-import gsap from 'gsap'
-import { afterEach, expect, test, vi } from 'vitest'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { createQuestionGenerator } from '../lib/question-generator'
 import { GameScreen } from './GameScreen'
 
+beforeEach(() => {
+  vi.useFakeTimers()
+  vi.spyOn(Math, 'random').mockReturnValue(0.25)
+})
+
 afterEach(() => {
   cleanup()
-  vi.unstubAllGlobals()
   vi.restoreAllMocks()
   vi.useRealTimers()
 })
 
-function motionPreference(query: string) {
-  const preference = new EventTarget()
-  return Object.assign(preference, { matches: false, media: query })
+const advance = (ms: number) => act(() => vi.advanceTimersByTime(ms))
+const submit = (answer: string) => {
+  for (const key of [...answer, 'Enter']) fireEvent.keyDown(window, { key })
 }
 
-function play({ lowPower = false, reduced = false, slow = false, takeDamage = false } = {}) {
-  vi.useFakeTimers()
-  vi.spyOn(Math, 'random').mockReturnValue(0.25)
-  const preference = motionPreference('(prefers-reduced-motion: reduce)')
-  const slowDisplay = motionPreference('(update: slow)')
-  preference.matches = reduced
-  slowDisplay.matches = slow
-  vi.spyOn(window, 'matchMedia').mockImplementation((query) =>
-    (query === preference.media ? preference : slowDisplay) as MediaQueryList,
-  )
+test('敵は手前に向かって増え続け、誤答・接触・パスでも制限時間まで続く', () => {
   const onFinish = vi.fn()
-  const timersBeforeMount = vi.getTimerCount()
-  const view = render(<GameScreen level={1} duration={30} mode="addition" skipCountdown
-    showMonsterBattle lowPower={lowPower} onFinish={onFinish} />)
-  const game = screen.getByRole('main', { name: 'ゲーム' })
-  const arena = game.querySelector('.battle-camera')!
-  const { answer } = createQuestionGenerator()(1, 'addition')
-  for (const key of [...answer, 'Enter']) fireEvent.keyDown(window, { key })
-  if (takeDamage) {
-    for (const key of ['0', 'Enter']) fireEvent.keyDown(window, { key })
-  }
-  const tweens = () => gsap.getTweensOf(arena)
-  return { ...view, preference, onFinish, timersBeforeMount, tweens, game }
-}
+  const onSound = vi.fn()
+  const { container } = render(<GameScreen level={1} duration={30} mode="addition" skipCountdown
+    showMonsterBattle onSound={onSound} onFinish={onFinish} />)
+  const enemies = () => container.querySelectorAll<HTMLImageElement>('.hunt-enemy')
+  const field = container.querySelector('.hunt-field')!
+  const problem = container.querySelector('.game-problem')
+  expect(problem).toBeTruthy()
+  expect(field.contains(problem)).toBe(false)
+  expect(container.querySelector('.hunt-hero')).toBeTruthy()
 
-test('FINISHに移ると戦闘のタイムラインと入力処理を破棄する', () => {
-  const { tweens, timersBeforeMount, unmount, onFinish } = play({ takeDamage: true })
-  expect(tweens().length).toBeGreaterThan(0)
-  const [tween] = tweens()
-  // Keep a visual effect in progress until the game clock switches screens.
-  tween.parent?.pause()
-  act(() => vi.advanceTimersByTime(30_000))
-  expect(screen.getByText('FINISH')).toBeTruthy()
-  expect(tweens()).toHaveLength(0)
-  expect(fireEvent.keyDown(window, { key: 'Tab' })).toBe(true)
-  act(() => vi.advanceTimersByTime(800))
-  expect(screen.getByRole('main', { name: '解放' })).toBeTruthy()
-  // Only the release screen's phase timeout should remain.
-  expect(vi.getTimerCount()).toBe(timersBeforeMount + 1)
-  unmount()
-  expect(vi.getTimerCount()).toBe(timersBeforeMount)
-  act(() => vi.advanceTimersByTime(60_000))
+  advance(3_000)
+  const first = enemies()[0]
+  const position = parseFloat(first.style.top)
+  advance(10_000)
+  expect(enemies().length).toBeGreaterThan(3)
+  expect(parseFloat(first.style.top)).toBeGreaterThan(position)
+
+  for (let i = 0; i < 12; i++) submit('0')
+  const enemyCount = enemies().length
+  submit(createQuestionGenerator()(1, 'addition').answer)
+  expect(enemies()).toHaveLength(enemyCount)
+  expect(screen.getByText('正解 1')).toBeTruthy()
+  expect(screen.getByRole('meter', { name: 'パワー' }).getAttribute('value')).toBe('23')
+  expect(screen.queryByRole('meter', { name: 'HP' })).toBeNull()
+  expect(onSound).toHaveBeenCalledWith('correct', 1)
+  expect(onSound).toHaveBeenCalledWith('incorrect')
+  expect(onSound).not.toHaveBeenCalledWith('damage')
+  fireEvent.click(screen.getByRole('button', { name: 'pass' }))
+  advance(16_999)
+  expect(screen.getByRole('timer').textContent).toBe('1')
   expect(onFinish).not.toHaveBeenCalled()
-})
-
-test.each([{ lowPower: true }, { reduced: true }, { slow: true }])('演出を抑制しても正解を判定する (%j)', (options) => {
-  const { tweens, onFinish } = play(options)
-  expect(tweens()).toHaveLength(0)
-  expect(screen.queryByText('CRITICAL CHARGE!')).toBeNull()
-
-  act(() => vi.advanceTimersByTime(30_000))
+  advance(1)
   expect(screen.getByText('FINISH')).toBeTruthy()
-  act(() => vi.advanceTimersByTime(800))
-  act(() => vi.advanceTimersByTime((RELEASE.aftermathMs + RELEASE.firstStrikeMs) / 2))
-  const release = screen.getByRole('main', { name: '解放' })
-  expect(release.getAttribute('data-phase')).toBe('blast')
-  expect(release.querySelector('.release-beam')).toBeNull()
-  expect(release.querySelector('.release-ring')).toBeTruthy()
-  expect(release.getAttribute('data-reduced')).toBe('true')
-  expect(release.querySelectorAll('.release-spark')).toHaveLength(0)
-  fireEvent.click(screen.getByRole('button', { name: 'スキップ' }))
-  expect(onFinish).toHaveBeenCalledOnce()
-  expect(onFinish.mock.calls[0][0]).toMatchObject({ correctCount: 1, charge: { power: 23 } })
 })
 
-test('実行中に視差効果を減らす設定に切り替えると演出を破棄する', () => {
-  const { preference, tweens } = play({ takeDamage: true })
-  expect(tweens().length).toBeGreaterThan(0)
-  preference.matches = true
-  act(() => preference.dispatchEvent(new Event('change')))
-  expect(tweens()).toHaveLength(0)
-})
-
-test('matchMedia がない環境でもゲームを開始できる', () => {
-  vi.stubGlobal('matchMedia', undefined)
-  render(<GameScreen level={1} duration={30} mode="addition" skipCountdown showMonsterBattle onFinish={vi.fn()} />)
-  expect(screen.getByRole('timer').textContent).toBe('30')
-})
-
-test('HUD・問題・入力欄はカメラの外に固定する', () => {
-  const { game, tweens } = play({ takeDamage: true })
-  const camera = game.querySelector('.battle-camera')!
-  expect(tweens()).toHaveLength(1)
-  for (const selector of ['.battle-hud', '.game-expression', '.game-answer', '.game-keypad']) {
-    const element = game.querySelector(selector)
-    expect(element).toBeTruthy()
-    expect(camera.contains(element)).toBe(false)
-    expect(gsap.getTweensOf(element).length).toBe(0)
-  }
-  expect(screen.getByRole('meter', { name: 'HP' }).textContent).toBe('')
-  expect(screen.getByText('討伐数')).toBeTruthy()
-})
-
-test('連続正解で攻撃が進化し、重ねるエフェクトは上限内に収まる', () => {
-  const { game } = play()
+test('一括攻撃はKOを0から増やし、撃破結果を一度だけ返す', () => {
+  const onFinish = vi.fn()
+  render(<GameScreen level={1} duration={30} mode="addition" skipCountdown
+    showMonsterBattle onFinish={onFinish} />)
   const generate = createQuestionGenerator()
-  generate(1, 'addition')
-  for (let i = 1; i < 52; i++) {
-    const { answer } = generate(1, 'addition')
-    for (const key of [...answer, 'Enter']) fireEvent.keyDown(window, { key })
-  }
-  expect(screen.getByText('52 COMBO')).toBeTruthy()
-  const attacks = Array.from(game.querySelectorAll('[data-attack]'))
-  expect(attacks.length).toBeGreaterThan(0)
-  expect(attacks.length).toBeLessThanOrEqual(3)
-  expect(new Set(attacks.map((attack) => attack.getAttribute('data-attack')))).toEqual(new Set(['strongShockwave']))
+  for (let i = 0; i < 6; i++) submit(generate(1, 'addition').answer)
+  advance(30_000)
+  advance(800)
+  expect(screen.getByRole('status').textContent).toBe('0 K.O.')
+  advance(650)
+  expect(screen.getByRole('status').textContent).toBe('1 K.O.')
+  advance(700)
+  expect(parseInt(screen.getByRole('status').textContent ?? '')).toBeGreaterThan(1)
+  const skip = screen.getByRole('button', { name: 'スキップ' })
+  fireEvent.click(skip)
+  fireEvent.click(skip)
+  advance(10_000)
+  expect(onFinish).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ huntKoCount: 9 }))
 })
 
-
-test('10コンボでもHPは回復せず、通常攻撃だけを表示する', () => {
-  const { game } = play()
-  const generate = createQuestionGenerator()
-  generate(1, 'addition')
-  for (const key of ['0', 'Enter']) fireEvent.keyDown(window, { key })
-  generate(1, 'addition')
-  const hp = screen.getByRole('meter', { name: 'HP' })
-  expect(hp.getAttribute('value')).toBe('90')
-
-  for (let combo = 1; combo <= 10; combo++) {
-    const { answer } = generate(1, 'addition')
-    for (const key of [...answer, 'Enter']) fireEvent.keyDown(window, { key })
-    if (combo < 10) expect(hp.getAttribute('value')).toBe('90')
-  }
-
-  expect(hp.getAttribute('value')).toBe('90')
-  expect(screen.getByText('10 COMBO')).toBeTruthy()
-  expect(screen.queryByText('+10 HP')).toBeNull()
-  expect(game.querySelector('[data-attack="shockwave"]')).toBeTruthy()
-  fireEvent.keyDown(window, { key: 'Enter' })
-  expect(game.querySelectorAll('[data-attack="comboSpecial"]')).toHaveLength(0)
-})
-
-test('解放の連撃で粒子数が上限を超えず、静寂に入ると消える', () => {
-  play()
-  act(() => vi.advanceTimersByTime(30_000))
-  act(() => vi.advanceTimersByTime(800))
-  const scene = screen.getByRole('main', { name: '解放' })
-  const interval = (RELEASE.aftermathMs - RELEASE.firstStrikeMs) / RELEASE.tiers[0].waves
-  expect(scene.querySelectorAll('.release-spark')).toHaveLength(0)
-  act(() => vi.advanceTimersByTime(RELEASE.firstStrikeMs))
-  expect(scene.querySelectorAll('.release-spark')).toHaveLength(RELEASE.tiers[0].sparks)
-  act(() => vi.advanceTimersByTime(interval))
-  expect(scene.querySelector('.release-ring')).toBeTruthy()
-  expect(scene.querySelectorAll('.release-spark')).toHaveLength(RELEASE.tiers[0].sparks)
-  act(() => vi.advanceTimersByTime(interval * (RELEASE.tiers[0].waves - 1)))
-  expect(scene.querySelectorAll('.release-spark')).toHaveLength(0)
-})
-
-test('敵が消えた後に次の敵が同じ描画スロットを使う', () => {
-  const { game } = play()
-  act(() => vi.advanceTimersByTime(2_500))
-  const sprite = game.querySelector('.battle-enemy')!
-  expect(sprite.getAttribute('data-enemy')).toBe('slime')
-  act(() => vi.advanceTimersByTime(2_000))
-  const generate = createQuestionGenerator()
-  generate(1, 'addition')
-  const { answer } = generate(1, 'addition')
-  for (const key of [...answer, 'Enter']) fireEvent.keyDown(window, { key })
-  expect(sprite.getAttribute('data-enemy')).toBe('goblin')
-  expect(game.querySelector('.battle-enemy')).toBe(sprite)
+test('演出を抑えた設定でも撃破を数え、アンマウント後は結果を返さない', () => {
+  const onFinish = vi.fn()
+  const { unmount } = render(<GameScreen level={1} duration="accuracy" mode="addition" skipCountdown
+    showMonsterBattle lowPower onFinish={onFinish} />)
+  submit(createQuestionGenerator()(1, 'addition').answer)
+  submit('0')
+  advance(800)
+  expect(screen.getByRole('main', { name: '一括攻撃' }).dataset.reduced).toBe('true')
+  advance(650)
+  expect(screen.getByRole('status').textContent).toBe('1 K.O.')
+  unmount()
+  advance(10_000)
+  expect(onFinish).not.toHaveBeenCalled()
 })

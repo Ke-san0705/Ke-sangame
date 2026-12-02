@@ -1,0 +1,200 @@
+.hunt-screen,
+.hunt-finale {
+  position: relative;
+  isolation: isolate;
+  min-block-size: 100dvh;
+  color: #172839;
+}
+
+.game-screen.hunt-screen {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(15rem, 1fr) auto;
+}
+
+.hunt-field {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background: #334954 url('/stages/grassland.jpg') center / cover no-repeat;
+}
+
+.hunt-screen > .hunt-field {
+  grid-area: 1 / 1 / 3 / 2;
+}
+
+.hunt-field[data-filtered="true"]::after {
+  content: "";
+  position: absolute;
+  z-index: 102;
+  inset: 0;
+  background: rgb(255 255 255 / 56%);
+}
+
+.hunt-hero,
+.hunt-enemy {
+  position: absolute;
+  translate: -50% -100%;
+  object-fit: contain;
+}
+
+.hunt-hero {
+  z-index: 101;
+  left: 50%;
+  top: 94%;
+  inline-size: clamp(6rem, 20vmin, 13rem);
+  filter: drop-shadow(0 8px 4px #1823308c);
+}
+
+.hunt-enemy {
+  inline-size: clamp(2.25rem, 10vmin, 6rem);
+  transform-origin: bottom center;
+  transition: top 100ms linear, left 100ms linear, scale 100ms linear;
+}
+
+.hunt-hud {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem clamp(0.75rem, 4vw, 2.5rem);
+  padding: 0.75rem;
+  background: rgb(255 255 255 / 86%);
+  font-variant-numeric: tabular-nums;
+}
+
+.hunt-stat {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  column-gap: 0.5rem;
+}
+
+.hunt-stat strong {
+  font-size: 1.25rem;
+}
+
+.hunt-stat [data-time="low"] {
+  color: #ad1730;
+}
+
+.hunt-power meter {
+  inline-size: clamp(3.5rem, 12vw, 8rem);
+}
+
+.hunt-screen .game-problem {
+  align-self: center;
+  box-sizing: border-box;
+  inline-size: min(calc(100% - 2rem), 46rem);
+  min-block-size: clamp(7rem, 22dvh, 12rem);
+  margin-inline: auto;
+  background: rgb(255 255 255 / 90%);
+  box-shadow: 0 6px 24px #17283930;
+}
+
+.hunt-screen .game-answer {
+  border-color: #14576b;
+  color: #14576b;
+}
+
+.hunt-screen .game-keypad {
+  grid-auto-rows: clamp(36px, 7dvh, 58px);
+  padding-block: 0.5rem max(0.75rem, env(safe-area-inset-bottom));
+}
+
+.hunt-screen .game-shortcuts {
+  color: #172839;
+  border-radius: 1rem;
+  justify-self: center;
+  padding: 0.5rem 1rem;
+  background: rgb(255 255 255 / 86%);
+}
+
+.hunt-finale {
+  box-sizing: border-box;
+  display: grid;
+  grid-template-rows: 1fr auto;
+  justify-items: center;
+  overflow: hidden;
+  padding: 1rem;
+}
+
+.hunt-ko {
+  align-self: center;
+  z-index: 1;
+  margin: 0;
+  color: #fff5b3;
+  font-size: clamp(3rem, 14vw, 10rem);
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 4px 0 #7e2616, 0 8px 20px #101a29;
+}
+
+.hunt-skip {
+  z-index: 1;
+  justify-self: end;
+  border: 1px solid #fff9;
+  border-radius: 0.75rem;
+  padding: 0.55rem 1rem;
+  background: #172839;
+  color: #fff;
+  font: inherit;
+  cursor: pointer;
+}
+
+.hunt-shockwave {
+  position: absolute;
+  z-index: 100;
+  inset: 4% -12% 0;
+  transform-origin: 50% 90%;
+  border: 1.2rem solid #fff6b2;
+  border-radius: 50%;
+  box-shadow: inset 0 0 4rem #ffb23b, 0 0 4rem #fff07b;
+  animation: hunt-wave 1.4s ease-out both;
+}
+
+.hunt-enemy[data-defeated="true"] {
+  animation: hunt-knockback 280ms ease-out both;
+}
+
+@keyframes hunt-wave {
+  from { transform: scale(0.12, 0.08); opacity: 1; }
+  65% { opacity: 0.85; }
+  to { transform: scale(1.25, 1.1); opacity: 0; }
+}
+
+@keyframes hunt-knockback {
+  to { transform: translateY(-5rem) rotate(28deg); opacity: 0; }
+}
+
+.hunt-finale[data-reduced="false"][data-phase="gather"] .hunt-hero {
+  animation: hunt-gather 600ms ease-in both;
+}
+
+.hunt-finale[data-reduced="false"][data-phase="strike"] .hunt-hero {
+  animation: hunt-strike 350ms ease-out both;
+}
+
+@keyframes hunt-gather {
+  to { filter: drop-shadow(0 0 1.75rem #fff082); }
+}
+
+@keyframes hunt-strike {
+  30% { transform: translateY(-0.65rem) scale(1.13); }
+}
+
+@media (prefers-reduced-motion: reduce), (update: slow) {
+  .hunt-enemy { transition: none; }
+}
+
+.hunt-finale[data-reduced="true"] .hunt-shockwave {
+  display: none;
+}
+
+.hunt-finale[data-reduced="true"] .hunt-enemy[data-defeated="true"] {
+  animation: none;
+  visibility: hidden;
+}
