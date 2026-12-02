@@ -1,9 +1,10 @@
 import type { PlayMode } from './gameMode'
 
-function personalBestKey({ domain = 'arithmetic', operation, level, duration, algebraMode = 'mix', calculusMode = 'mix' }: PlayMode) {
+function personalBestKey({ domain = 'arithmetic', operation, level, duration, geometryMode = 'mix', algebraMode = 'mix', calculusMode = 'mix' }: PlayMode) {
   // Preserve the existing arithmetic records, including those from monster battles.
   let category: string = domain === 'arithmetic' ? operation : domain
   // Keep the legacy category for MIX in each subdivided domain.
+  if (domain === 'geometry' && geometryMode !== 'mix') category += `:${geometryMode}`
   if (domain === 'algebra' && algebraMode !== 'mix') category += `:${algebraMode}`
   if (domain === 'calculus' && calculusMode !== 'mix') category += `:${calculusMode}`
   return `ke-sangame:personal-best:${category}:${level}:${duration}`

@@ -60,7 +60,7 @@ type GameScreenProps = DojoQuestionOptions & {
 }
 
 export function GameScreen({
-  domain = 'arithmetic', algebraMode, calculusMode, level, mode, duration, skipCountdown = false, showMonsterBattle = false, lowPower = false,
+  domain = 'arithmetic', geometryMode, algebraMode, calculusMode, level, mode, duration, skipCountdown = false, showMonsterBattle = false, lowPower = false,
   autoConfirm = DEFAULT_AUTO_CONFIRM, bestCurve, onSound, onFinish,
 }: GameScreenProps) {
   const accuracyMode = duration === 'accuracy'
@@ -72,7 +72,7 @@ export function GameScreen({
   const [{ generateQuestion, firstQuestion }] = useState(() => {
     const createGenerator = dojoQuestionGenerators[domain]
     if (!createGenerator) throw new Error(`No question generator for ${domain}`)
-    const generateQuestion = createGenerator(level, mode, { algebraMode, calculusMode })
+    const generateQuestion = createGenerator(level, mode, { geometryMode, algebraMode, calculusMode })
     return { generateQuestion, firstQuestion: generateQuestion() }
   })
   const [question, setQuestion] = useState(firstQuestion)
