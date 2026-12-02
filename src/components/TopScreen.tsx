@@ -72,6 +72,7 @@ export function TopScreen({
   const arithmetic = domain === 'arithmetic'
   const unavailable = dojo && !dojoQuestionGenerators[domain]
   const volumePercent = Math.round(volume * max)
+  const accuracyDescription = <p id="dojo-accuracy-description">時間無制限・ミス1回（パス含む）で終了</p>
   return (
     <main className="top-screen">
       <header className="top-header">
@@ -161,104 +162,108 @@ export function TopScreen({
               </div>
             </section>
           )}
-          {arithmetic && (
-            <div className="operation-options" role="group" aria-label="演算">
-              {operationKeys.map((operation) => (
+          <div className={dojo ? 'dojo-settings' : 'monster-settings'}>
+            {arithmetic && (
+              <div className="operation-options" role="group" aria-label="演算">
+                {operationKeys.map((operation) => (
+                  <button
+                    key={operation}
+                    type="button"
+                    className={operation === 'mix' ? 'mix-option' : undefined}
+                    aria-label={operations[operation].label}
+                    aria-pressed={mode.operation === operation}
+                    onClick={() => onModeChange({ ...mode, operation })}
+                  >
+                    {operations[operation].symbol}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {domain === 'geometry' && (
+              <div className="operation-options domain-operation-options" role="group" aria-label="図形の出題範囲">
+                {geometryOptions.map(([selection, label]) => (
+                  <button
+                    key={selection}
+                    type="button"
+                    aria-pressed={(mode.geometryMode ?? 'mix') === selection}
+                    onClick={() => onModeChange({ ...mode, geometryMode: selection })}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {domain === 'algebra' && (
+              <div className="operation-options domain-operation-options" role="group" aria-label="文字式の出題範囲">
+                {algebraOptions.map(([selection, label]) => (
+                  <button
+                    key={selection}
+                    type="button"
+                    aria-pressed={(mode.algebraMode ?? 'mix') === selection}
+                    onClick={() => onModeChange({ ...mode, algebraMode: selection })}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {domain === 'calculus' && (
+              <div className="operation-options domain-operation-options" role="group" aria-label="微積分の出題範囲">
+                {calculusOptions.map(([selection, label]) => (
+                  <button
+                    key={selection}
+                    type="button"
+                    aria-pressed={(mode.calculusMode ?? 'mix') === selection}
+                    onClick={() => onModeChange({ ...mode, calculusMode: selection })}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            <div className="level-options" role="group" aria-label="レベル">
+              {levelKeys.map((level) => (
                 <button
-                  key={operation}
+                  key={level}
                   type="button"
-                  className={operation === 'mix' ? 'mix-option' : undefined}
-                  aria-label={operations[operation].label}
-                  aria-pressed={mode.operation === operation}
-                  onClick={() => onModeChange({ ...mode, operation })}
+                  aria-pressed={mode.level === level}
+                  onClick={() => onModeChange({ ...mode, level })}
                 >
-                  {operations[operation].symbol}
+                  Lv.{level}{'\u3000'}{levels[level]}
                 </button>
               ))}
+              {!dojo && <DifficultyInfo />}
             </div>
-          )}
 
-          {domain === 'geometry' && (
-            <div className="operation-options geometry-options" role="group" aria-label="図形の出題範囲">
-              {geometryOptions.map(([selection, label]) => (
+            <div className="duration-options" role="group" aria-label="制限時間">
+              {durations.map((duration) => (
                 <button
-                  key={selection}
+                  key={duration}
                   type="button"
-                  aria-pressed={(mode.geometryMode ?? 'mix') === selection}
-                  onClick={() => onModeChange({ ...mode, geometryMode: selection })}
+                  aria-pressed={mode.duration === duration}
+                  onClick={() => onModeChange({ ...mode, duration })}
                 >
-                  {label}
+                  {duration}秒
                 </button>
               ))}
-            </div>
-          )}
-
-          {domain === 'algebra' && (
-            <div className="operation-options algebra-options" role="group" aria-label="文字式の出題範囲">
-              {algebraOptions.map(([selection, label]) => (
-                <button
-                  key={selection}
-                  type="button"
-                  aria-pressed={(mode.algebraMode ?? 'mix') === selection}
-                  onClick={() => onModeChange({ ...mode, algebraMode: selection })}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-          )}
-
-          {domain === 'calculus' && (
-            <div className="operation-options calculus-options" role="group" aria-label="微積分の出題範囲">
-              {calculusOptions.map(([selection, label]) => (
-                <button
-                  key={selection}
-                  type="button"
-                  aria-pressed={(mode.calculusMode ?? 'mix') === selection}
-                  onClick={() => onModeChange({ ...mode, calculusMode: selection })}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-          )}
-
-          <div className={arithmetic ? 'level-options' : 'level-options domain-level-options'} role="group" aria-label="レベル">
-            {levelKeys.map((level) => (
               <button
-                key={level}
                 type="button"
-                aria-pressed={mode.level === level}
-                onClick={() => onModeChange({ ...mode, level })}
+                className="accuracy-option"
+                aria-describedby="dojo-accuracy-description"
+                aria-pressed={mode.duration === 'accuracy'}
+                onClick={() => onModeChange({ ...mode, duration: 'accuracy' })}
               >
-                Lv.{level}{'\u3000'}{levels[level]}
+                正確
               </button>
-            ))}
-            {arithmetic && <DifficultyInfo />}
+              {dojo && accuracyDescription}
+            </div>
+            {!dojo && accuracyDescription}
+            {dojo && arithmetic && <DifficultyInfo />}
           </div>
-
-          <div className="duration-options" role="group" aria-label="制限時間">
-            {durations.map((duration) => (
-              <button
-                key={duration}
-                type="button"
-                aria-pressed={mode.duration === duration}
-                onClick={() => onModeChange({ ...mode, duration })}
-              >
-                {duration}秒
-              </button>
-            ))}
-            <button
-              type="button"
-              className="accuracy-option"
-              aria-describedby="dojo-accuracy-description"
-              aria-pressed={mode.duration === 'accuracy'}
-              onClick={() => onModeChange({ ...mode, duration: 'accuracy' })}
-            >
-              正確
-            </button>
-          </div>
-          <p id="dojo-accuracy-description">時間無制限・ミス1回（パス含む）で終了</p>
         </>
       )}
 
