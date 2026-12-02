@@ -59,6 +59,7 @@ const calculusOptions = [
 const operationKeys = Object.keys(operations) as PlayMode['operation'][]
 const levelKeys = Object.keys(levels).map(Number) as PlayMode['level'][]
 
+const monsterDomains = ['arithmetic'] as const
 const setsunaDifficultyKeys = Object.keys(setsunaDifficulties) as SetsunaDifficulty[]
 const modeCards = [
   { mode: 'calculation', symbol: '＋', description: '分野と難易度を選んで計算を練習' },
@@ -81,12 +82,12 @@ export function TopScreen({
     best: readSetsunaBest(setsunaDifficulty, setsunaAccuracy),
     strongEnemy: readStrongEnemy(setsunaDifficulty, setsunaAccuracy),
   } : null
-  const dojo = presentation === 'calculation'
+  const monster = presentation === 'monster'
   const scoreAttack = presentation === 'scoreAttack'
-  const chooseDomain = dojo || scoreAttack
-  const domain = chooseDomain ? mode.domain ?? 'arithmetic' : 'arithmetic'
+  const domain = monster ? 'arithmetic' : mode.domain ?? 'arithmetic'
+  const availableDomains = monster ? monsterDomains : undefined
   const arithmetic = domain === 'arithmetic'
-  const unavailable = chooseDomain && !dojoQuestionGenerators[domain]
+  const unavailable = !setsuna && !dojoQuestionGenerators[domain]
   const volumePercent = Math.round(volume * max)
   const accuracyDescription = <p id="dojo-accuracy-description">時間無制限・ミス1回（パス含む）で終了</p>
   const startButton = (
@@ -118,7 +119,7 @@ export function TopScreen({
         <h1>計算無双</h1>
         {showSettings && (
           <div className="mode-settings-header">
-            <button type="button" onClick={onBack}>{chooseDomain ? '1つ戻る' : 'モード選択に戻る'}</button>
+            <button type="button" onClick={onBack}>{setsuna ? 'モード選択に戻る' : '1つ戻る'}</button>
             <h2 key={chooseGenre ? 'genre' : presentation} ref={focusSettingsHeading} tabIndex={-1}>{presentations[presentation]}</h2>
           </div>
         )}
@@ -182,7 +183,7 @@ export function TopScreen({
           </details>
         </section>
       ) : chooseGenre || scoreAttack ? (
-        <GenreSelection domain={domain} onSelect={onDomainChange}>
+        <GenreSelection availableDomains={availableDomains} domain={domain} onSelect={onDomainChange}>
           {scoreAttack && (
             <>
               <p id="score-attack-rules">
@@ -194,15 +195,13 @@ export function TopScreen({
           )}
         </GenreSelection>
       ) : (
-        <div className={dojo ? 'genre-layout' : 'monster-settings'}>
-          {dojo && <DomainList selected={domain} onSelect={onDomainChange} />}
-          <div className={dojo ? 'dojo-settings' : 'monster-settings'}>
-            {dojo && (
-              <header className="dojo-settings-heading">
-                <h3>難易度設定</h3>
-                <DifficultyInfo mode={{ ...mode, domain }} />
-              </header>
-            )}
+        <div className="genre-layout">
+          <DomainList availableDomains={availableDomains} selected={domain} onSelect={onDomainChange} />
+          <div className="dojo-settings">
+            <header className="dojo-settings-heading">
+              <h3>難易度設定</h3>
+              <DifficultyInfo mode={{ ...mode, domain }} />
+            </header>
             {arithmetic && (
               <div className="operation-options" role="group" aria-label="演算">
                 {operationKeys.map((operation) => (
@@ -276,7 +275,6 @@ export function TopScreen({
                   Lv.{level}{'\u3000'}{levels[level]}
                 </button>
               ))}
-              {!dojo && <DifficultyInfo />}
             </div>
 
             <div className="duration-options" role="group" aria-label="制限時間">
@@ -299,15 +297,14 @@ export function TopScreen({
               >
                 正確
               </button>
-              {dojo && accuracyDescription}
+              {accuracyDescription}
             </div>
-            {!dojo && accuracyDescription}
-            {dojo && startButton}
+            {startButton}
           </div>
         </div>
       ))}
 
-      {showSettings && !chooseDomain && startButton}
+      {setsuna && startButton}
       <p className="top-replay-records">
         <span>{`累計KO数 ${replayRecords.totalKoCount.toLocaleString('ja-JP')}`}</span>
         <span>{`最大飛距離 ${replayRecords.maxDistanceKm.toLocaleString('ja-JP')} km`}</span>

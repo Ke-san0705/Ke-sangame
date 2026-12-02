@@ -121,8 +121,12 @@ test('微積分の細分化を選ぶと出題と自己ベストが切り替わ�
   click('1つ戻る')
   for (const name of ['モンスター討伐', '刹那の見切り']) {
     click(name)
+    if (name === 'モンスター討伐') click('四則演算')
     expect(screen.queryByRole('group', { name: '微積分の出題範囲' })).toBeNull()
-    click('モード選択に戻る')
+    if (name === 'モンスター討伐') {
+      click('1つ戻る')
+      click('1つ戻る')
+    } else click('モード選択に戻る')
   }
   click('計算道場')
   click('微積分')
@@ -179,8 +183,12 @@ test('文字式の出題範囲と自己ベストが切り替わり、MIX は従�
   click('1つ戻る')
   for (const name of ['モンスター討伐', '刹那の見切り']) {
     click(name)
+    if (name === 'モンスター討伐') click('四則演算')
     expect(screen.queryByRole('group', { name: scope })).toBeNull()
-    click('モード選択に戻る')
+    if (name === 'モンスター討伐') {
+      click('1つ戻る')
+      click('1つ戻る')
+    } else click('モード選択に戻る')
   }
   click('計算道場')
   click('文字式')
@@ -241,8 +249,12 @@ test('図形の出題範囲と自己ベストが切り替わり、MIX は従来�
   click('1つ戻る')
   for (const name of ['モンスター討伐', '刹那の見切り']) {
     click(name)
+    if (name === 'モンスター討伐') click('四則演算')
     expect(screen.queryByRole('group', { name: scope })).toBeNull()
-    click('モード選択に戻る')
+    if (name === 'モンスター討伐') {
+      click('1つ戻る')
+      click('1つ戻る')
+    } else click('モード選択に戻る')
   }
   click('計算道場')
   click('図形')

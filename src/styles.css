@@ -440,10 +440,6 @@ button[aria-pressed="true"],
   font-size: 14px;
 }
 
-.monster-settings {
-  display: contents;
-}
-
 .dojo-settings {
   display: grid;
   gap: 12px;

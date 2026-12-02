@@ -63,7 +63,7 @@ test.each(['計算道場', 'モンスター討伐'])('%sで任意の登録をRPC
   vi.stubGlobal('fetch', fetchRanking)
   render(<App />)
   click(presentation)
-  if (presentation === '計算道場') click('四則演算')
+  click('四則演算')
   click('掛け算')
   click('30秒')
   click('START')
