@@ -34,12 +34,12 @@ test('トップの4枚のカードから各モードの設定を開ける', () =
     expect(card.getAttribute('aria-describedby')).toBeTruthy()
     fireEvent.click(card)
     expect(screen.getByRole('heading', { level: 2, name })).toBeTruthy()
-    if (name === '計算道場') {
+    if (name === '計算道場' || name === 'モンスター討伐') {
       expect(screen.queryByRole('button', { name: 'START' })).toBeNull()
     } else {
       expect(screen.getByRole('button', { name: 'START' })).toBeTruthy()
     }
-    const back = ['計算道場', 'スコアアタック'].includes(name) ? '1つ戻る' : 'モード選択に戻る'
+    const back = name === '刹那の見切り' ? 'モード選択に戻る' : '1つ戻る'
     fireEvent.click(screen.getByRole('button', { name: back }))
   }
 })
@@ -134,11 +134,13 @@ test.each(['図形', '文字式', '微積分'])('%sは演算を選ばずに設�
   fireEvent.click(screen.getByRole('button', { name: '1つ戻る' }))
   fireEvent.click(screen.getByRole('button', { name: '1つ戻る' }))
   fireEvent.click(screen.getByRole('button', { name: 'モンスター討伐' }))
-  expect(screen.queryByRole('group', { name: '分野' })).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: '四則演算' }))
+  expect(screen.getByRole('button', { name: '四則演算', pressed: true })).toBeTruthy()
   expect(screen.getByRole('button', { name: '掛け算', pressed: true })).toBeTruthy()
   expect(screen.getByRole<HTMLButtonElement>('button', { name: 'START' }).disabled).toBe(false)
 
-  fireEvent.click(screen.getByRole('button', { name: 'モード選択に戻る' }))
+  fireEvent.click(screen.getByRole('button', { name: '1つ戻る' }))
+  fireEvent.click(screen.getByRole('button', { name: '1つ戻る' }))
   fireEvent.click(screen.getByRole('button', { name: '刹那の見切り' }))
   expect(screen.queryByRole('group', { name: '分野' })).toBeNull()
   expect(screen.getByRole<HTMLButtonElement>('button', { name: 'START' }).disabled).toBe(false)
@@ -221,4 +223,49 @@ test('スコアアタックでもタッチでプレビューしてから分野�
   expect(geometry.getAttribute('aria-pressed')).toBe('true')
   expect(screen.getByText(/Lv\.3・60秒・MIX 固定/)).toBeTruthy()
   expect(screen.queryByRole('group', { name: 'レベル' })).toBeNull()
+})
+
+test.each(['mouse', 'touch'])('モンスター討伐は %s でプレビューから難易度設定へ進み、一段ずつ戻れる', (pointerType) => {
+  render(<App />)
+  const button = (name: string | RegExp) => screen.getByRole('button', { name })
+  const click = (name: string | RegExp) => fireEvent.click(button(name))
+
+  click('計算道場')
+  click('図形')
+  click('1つ戻る')
+  click('1つ戻る')
+  click('モンスター討伐')
+
+  const list = within(screen.getByRole('group', { name: '分野' }))
+  expect(list.getAllByRole('button')).toHaveLength(1)
+  const arithmetic = list.getByRole('button', { name: '四則演算' })
+  fireEvent.pointerEnter(arithmetic, { pointerType })
+  expect(screen.getByText('12 ＋ 7 はいくつ？')).toBeTruthy()
+  expect(screen.queryByRole('button', { name: 'START' })).toBeNull()
+  if (pointerType === 'touch') {
+    fireEvent.pointerDown(arithmetic, { pointerType })
+    fireEvent.click(arithmetic, { detail: 1 })
+    expect(screen.getByText('同じ分野をもう一度タップして選択')).toBeTruthy()
+    expect(screen.queryByRole('group', { name: 'レベル' })).toBeNull()
+    fireEvent.pointerDown(arithmetic, { pointerType })
+  }
+  fireEvent.click(arithmetic, { detail: 1 })
+
+  expect(screen.getByRole('button', { name: '四則演算', pressed: true })).toBeTruthy()
+  expect(screen.getByRole('group', { name: '演算' })).toBeTruthy()
+  click(/^Lv\.3/)
+  click('正確')
+  click('遊び方・出題範囲')
+  expect(screen.getByRole('dialog', { name: '遊び方・出題範囲' })).toBeTruthy()
+  expect(screen.getByRole('heading', { name: /^四則演算 Lv\.3/ })).toBeTruthy()
+  click('閉じる')
+
+  click('1つ戻る')
+  click('四則演算')
+  expect(screen.getByRole('button', { name: /^Lv\.3/, pressed: true })).toBeTruthy()
+  expect(screen.getByRole('button', { name: '正確', pressed: true })).toBeTruthy()
+  click('1つ戻る')
+  click('1つ戻る')
+  click('計算道場')
+  expect(screen.getByRole('button', { name: '図形', pressed: true })).toBeTruthy()
 })

@@ -11,13 +11,14 @@ const previews = {
 } satisfies Record<DojoDomain, { description: string; example: string }>
 
 type DomainListProps = {
+  availableDomains?: readonly DojoDomain[]
   selected: DojoDomain
   preview?: DojoDomain
   onPreview?: (domain: DojoDomain) => void
   onSelect: (domain: DojoDomain, touch: boolean) => void
 }
 
-export function DomainList({ selected, preview, onPreview, onSelect }: DomainListProps) {
+export function DomainList({ availableDomains = domainKeys, selected, preview, onPreview, onSelect }: DomainListProps) {
   // Some browsers still dispatch click as MouseEvent after a touch pointer event.
   const touchPointer = useRef(false)
 
@@ -33,7 +34,7 @@ export function DomainList({ selected, preview, onPreview, onSelect }: DomainLis
     <section className="domain-setup" aria-labelledby="dojo-domain">
       <h3 id="dojo-domain">分野</h3>
       <div className="domain-options" role="group" aria-labelledby="dojo-domain">
-        {domainKeys.map((domain) => (
+        {availableDomains.map((domain) => (
           <button
             key={domain}
             type="button"
@@ -58,12 +59,13 @@ export function DomainList({ selected, preview, onPreview, onSelect }: DomainLis
 }
 
 type GenreSelectionProps = {
+  availableDomains?: readonly DojoDomain[]
   domain: DojoDomain
   onSelect: (domain: DojoDomain) => void
   children?: ReactNode
 }
 
-export function GenreSelection({ domain, onSelect, children }: GenreSelectionProps) {
+export function GenreSelection({ availableDomains, domain, onSelect, children }: GenreSelectionProps) {
   const [preview, setPreview] = useState<DojoDomain | null>(null)
   const [tapped, setTapped] = useState<DojoDomain | null>(null)
   const visibleDomain = preview ?? domain
@@ -72,6 +74,7 @@ export function GenreSelection({ domain, onSelect, children }: GenreSelectionPro
   return (
     <div className="genre-layout">
       <DomainList
+        availableDomains={availableDomains}
         selected={domain}
         preview={visibleDomain}
         onPreview={(selection) => {

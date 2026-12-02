@@ -368,6 +368,7 @@ test('スコアだけの自己ベストは維持し、タイ記録でカーブ�
 test('モンスター討伐モードの30秒でチャージ結果を表示し、再戦時にリセットする', () => {
   render(<App />)
   click('モンスター討伐')
+  click('四則演算')
   click('掛け算')
   click('30秒')
   click('START')
@@ -454,6 +455,7 @@ test('選択した表示モードを次の起動時にも復元する', () => {
 test('完走とスキップで討伐記録を一度ずつ更新する', () => {
   render(<App />)
   click('モンスター討伐')
+  click('四則演算')
   click('掛け算')
   click('30秒')
   click('START')
@@ -772,7 +774,7 @@ test.each(['計算道場', 'モンスター討伐'])('%sで設定の再読み込
   render(<App />)
   expect(setting().getAttribute('aria-pressed')).toBe('true')
   click(presentation)
-  if (presentation === '計算道場') click('四則演算')
+  click('四則演算')
   click('掛け算')
   const { answer, expression } = first()
   expect(answer.length).toBeGreaterThan(1)

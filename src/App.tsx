@@ -73,6 +73,7 @@ export function App() {
       scoreAttackDay: gameMode.scoreAttack ? getScoreAttackDay() : undefined,
     })
   }
+  const hasGenreStep = presentation === 'calculation' || presentation === 'monster'
   const goBack = () => setScreen({ name: 'top' })
 
   const startSetsuna = (attempt = 0, rematch = false) => {
@@ -158,11 +159,11 @@ export function App() {
       showSettings={screen.name !== 'top'}
       chooseGenre={screen.name === 'genre'}
       onBack={() => {
-        if (screen.name === 'setup' && presentation === 'calculation') setScreen({ name: 'genre' })
+        if (screen.name === 'setup' && hasGenreStep) setScreen({ name: 'genre' })
         else goBack()
       }}
       onDomainChange={(domain) => {
-        setMode({ ...mode, domain })
+        if (presentation !== 'monster') setMode({ ...mode, domain })
         if (screen.name === 'genre') setScreen({ name: 'setup' })
       }}
       setsunaDifficulty={setsunaDifficulty}
@@ -173,7 +174,7 @@ export function App() {
       onPresentationChange={(selection) => {
         setPresentation(selection)
         saveGamePresentation(selection)
-        setScreen({ name: selection === 'calculation' ? 'genre' : 'setup' })
+        setScreen({ name: selection === 'calculation' || selection === 'monster' ? 'genre' : 'setup' })
       }}
       volume={volume}
       onVolumeChange={(value) => {
