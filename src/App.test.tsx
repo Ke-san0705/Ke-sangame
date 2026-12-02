@@ -389,7 +389,7 @@ test('モンスター討伐モードの30秒でチャージ結果を表示し、
   expect(screen.getByText(`累計KO数 ${cumulativeKo}`)).toBeTruthy()
 })
 
-test.each(['30秒', 'サバイバル'])('計算道場の%sでチャージ画面とチャージ結果を表示しない', (duration) => {
+test.each(['30秒', '正確'])('計算道場の%sでチャージ画面とチャージ結果を表示しない', (duration) => {
   render(<App />)
   expect(screen.getByRole('button', { name: '計算道場', pressed: true })).toBeTruthy()
   click('掛け算')
@@ -400,8 +400,9 @@ test.each(['30秒', 'サバイバル'])('計算道場の%sでチャージ画面�
   expect(screen.getByText('正解 1')).toBeTruthy()
   expect(screen.queryAllByRole('img')).toHaveLength(0)
   expect(screen.queryByText('チャージ量')).toBeNull()
-  advance(30_050)
-  expect(screen.getByRole('heading', { name: 'TIME UP!' })).toBeTruthy()
+  if (duration === '正確') click('pass')
+  else advance(30_050)
+  expect(screen.getByRole('heading', { name: duration === '正確' ? 'ミスで終了' : 'TIME UP!' })).toBeTruthy()
   expect(screen.queryByText('チャージ量')).toBeNull()
   expect(screen.queryByText('KO数')).toBeNull()
   expect(screen.queryByText('飛距離')).toBeNull()
@@ -458,6 +459,54 @@ test('完走とスキップで討伐記録を一度ずつ更新する', () => {
   expect(screen.getByText(`累計KO数 ${firstRecords.totalKoCount * 2}`)).toBeTruthy()
   expect(screen.getByText('最大飛距離 856,980 km')).toBeTruthy()
   expect(screen.getByText('地球爆破 2 回')).toBeTruthy()
+})
+
+test.each(['誤答', 'パス', 'お手つき1回'])('刹那の正確で%sは即敗北になる', (reason) => {
+  render(<App />)
+  click('刹那')
+  click('正確')
+  click('START')
+
+  if (reason === 'お手つき1回') {
+    fireEvent.keyDown(window, { key: 'Enter' })
+  } else {
+    advance(2125)
+    expect(screen.getByText('2 ＋ 2')).toBeTruthy()
+    advance(180_000)
+    expect(screen.queryByText('敗北')).toBeNull()
+    if (reason === 'パス') {
+      const pass = screen.getByRole('button', { name: 'パス' })
+      expect(fireEvent.keyDown(pass, { key: 'Tab' })).toBe(true)
+      expect(fireEvent.keyDown(pass, { key: 'Enter' })).toBe(true)
+      fireEvent.click(pass)
+    } else enter('0')
+  }
+
+  expect(screen.getByText('敗北')).toBeTruthy()
+  expect(screen.getByText(reason)).toBeTruthy()
+  expect(screen.getByText('0人抜き')).toBeTruthy()
+  expect(screen.getByRole<HTMLButtonElement>('button', { name: 'もう一度' }).disabled).toBe(false)
+})
+
+test('刹那の正確はCPUの制限時間を過ぎても正解で続き、専用の自己ベストを保存する', () => {
+  const clock = vi.spyOn(performance, 'now').mockReturnValue(0)
+  render(<App />)
+  click('刹那')
+  click('正確')
+  click('START')
+
+  advance(2125)
+  clock.mockReturnValue(reactionLimit(0) + 1)
+  advance(reactionLimit(0) + 1)
+  enter('4')
+  expect(screen.getByText('勝利')).toBeTruthy()
+  advance(setsunaFinishMs)
+  advance(SETSUNA.betweenRoundsMs)
+  expect(screen.getByText('第2戦')).toBeTruthy()
+  click('モード選択')
+  expect(screen.getByText('1人')).toBeTruthy()
+  click('通常')
+  expect(screen.getByText('0人')).toBeTruthy()
 })
 
 test('刹那は6人抜きの先まで自動進行し、敗北後も自己ベストを保存する', () => {

@@ -23,13 +23,13 @@ describe('敵の出現と接近', () => {
   })
 
   it.each([
-    [0, false, 0, 1], [19, false, 0, 1], [20, false, 0, 1.5],
-    [39, false, 0, 1.5], [40, false, 0, 2], [60, false, 0, 2],
-    [60, true, 0, 2.5], [80, true, 0, 3], [120, true, 50, 6],
-  ])('経過 %i 秒、サバイバル %s、コンボ %i の倍率は %s', (elapsedSeconds, survival, combo, multiplier) => {
+    [0, 0, 1], [19, 0, 1], [20, 0, 1.5],
+    [39, 0, 1.5], [40, 0, 2], [60, 0, 2],
+    [80, 0, 2], [120, 50, 6],
+  ])('経過 %i 秒、コンボ %i の倍率は %s', (elapsedSeconds, combo, multiplier) => {
     const { baseRate, rateGrowth } = ENEMY_DIFFICULTY[1]
     const seconds = 0.01
-    const result = advanceEnemies({ ...initial, elapsedSeconds }, seconds, 1, combo, { survival })
+    const result = advanceEnemies({ ...initial, elapsedSeconds }, seconds, 1, combo)
     expect(result.spawnProgress).toBeCloseTo((baseRate + rateGrowth * (elapsedSeconds + seconds / 2)) * seconds * multiplier)
   })
 

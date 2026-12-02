@@ -39,11 +39,14 @@ type SetsunaBest = { fastestMs: number | null; defeated: number }
 
 const bestKey = 'ke-sangame:setsuna-best'
 
-export function readSetsunaBest(difficulty = defaultSetsunaDifficulty): SetsunaBest {
+const setsunaBestKey = (difficulty: SetsunaDifficulty, accuracyMode: boolean) =>
+  `${bestKey}:${difficulty}${accuracyMode ? ':accuracy' : ''}`
+
+export function readSetsunaBest(difficulty = defaultSetsunaDifficulty, accuracyMode = false): SetsunaBest {
   try {
-    const saved = localStorage.getItem(`${bestKey}:${difficulty}`)
+    const saved = localStorage.getItem(setsunaBestKey(difficulty, accuracyMode))
     // Earlier releases used one shared record. Keep it under the default difficulty.
-    const legacy = difficulty === defaultSetsunaDifficulty ? localStorage.getItem(bestKey) : null
+    const legacy = !accuracyMode && difficulty === defaultSetsunaDifficulty ? localStorage.getItem(bestKey) : null
     const best: Partial<SetsunaBest> | null = JSON.parse(saved ?? legacy ?? 'null')
     const fastestMs = best?.fastestMs
     const defeated = best?.defeated
@@ -57,14 +60,14 @@ export function readSetsunaBest(difficulty = defaultSetsunaDifficulty): SetsunaB
   }
 }
 
-export function saveSetsunaBest(reactionMs: number | null, defeated: number, difficulty = defaultSetsunaDifficulty): SetsunaBest {
-  const previous = readSetsunaBest(difficulty)
+export function saveSetsunaBest(reactionMs: number | null, defeated: number, difficulty = defaultSetsunaDifficulty, accuracyMode = false): SetsunaBest {
+  const previous = readSetsunaBest(difficulty, accuracyMode)
   const best = {
     fastestMs: reactionMs === null ? previous.fastestMs : Math.min(reactionMs, previous.fastestMs ?? Infinity),
     defeated: Math.max(defeated, previous.defeated),
   }
   try {
-    localStorage.setItem(`${bestKey}:${difficulty}`, JSON.stringify(best))
+    localStorage.setItem(setsunaBestKey(difficulty, accuracyMode), JSON.stringify(best))
   } catch {
     // The result can still show the record when storage is unavailable.
   }

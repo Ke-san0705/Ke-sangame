@@ -198,64 +198,34 @@ test('未設定でもランキング画面から戻ってリプレイできる',
   expect(fetchRanking).not.toHaveBeenCalled()
 })
 
-test('サバイバルは選択したレベルで遊べ、時間を延長して正解数の自己ベストだけを保存する', () => {
+test('正確の自己ベストとオンラインランキングはスコアを独立した種目に記録する', async () => {
   vi.spyOn(Math, 'random').mockReturnValue(0.25)
-  const fetchRanking = vi.fn()
+  const fetchRanking = vi.fn<(url: string, options: RequestInit) => Promise<Response>>(async () =>
+    Response.json([{ id: 42, nickname: '計算好き', score: 80 }]),
+  )
   vi.stubGlobal('fetch', fetchRanking)
-  const { unmount } = render(<App />)
-  const selectSurvival = () => {
-    click('掛け算')
-    click('Lv.2\u3000中級')
-    click('サバイバル')
-    click('START')
-    advance(3_000)
-  }
-  selectSurvival()
-  const timer = () => screen.getByRole('timer').textContent
-  expect(timer()).toBe('20')
-  const generate = createQuestionGenerator()
-  const first = generate(2, 'multiplication')
-  expect(screen.getByText(first.expression + ' =')).toBeTruthy()
-  fireEvent.keyDown(window, { key: '0' })
-  fireEvent.keyDown(window, { key: 'Enter' })
-  expect(timer()).toBe('20')
-  click('pass')
-  expect(timer()).toBe('20')
-  expect(screen.getByText('ミス 2')).toBeTruthy()
-  advance(1_000)
-
-  for (let count = 1; count <= 60; count += 1) {
-    const { answer } = generate(2, 'multiplication')
-    for (const key of answer) fireEvent.keyDown(window, { key })
-    fireEvent.keyDown(window, { key: 'Enter' })
-    if (count === 1) expect(timer()).toBe('21')
-    if (count === 29) expect(timer()).toBe('77')
-    if (count === 30) expect(timer()).toBe('78')
-    if (count === 59 || count === 60) expect(timer()).toBe('107')
-  }
-
-  advance(106_999)
-  expect(timer()).toBe('1')
-  advance(51)
-  expect(screen.getByRole('heading', { name: 'TIME UP!' })).toBeTruthy()
-  expect(screen.getByText('自己ベスト').nextElementSibling?.textContent).toBe('60 問')
-  expect(screen.getByText('NEW RECORD!')).toBeTruthy()
-  expect(screen.queryByRole('textbox', { name: 'ニックネーム' })).toBeNull()
-  expect(screen.getByText('サバイバルは自己ベストのみ対象です。')).toBeTruthy()
-  expect(screen.getByText('自分の誤答：0')).toBeTruthy()
-  expect(screen.getByText('パス')).toBeTruthy()
-  expect(screen.getByText('時間切れ')).toBeTruthy()
-  click('もう1回')
-  expect(timer()).toBe('20')
-  expect(screen.getByText(first.expression + ' =')).toBeTruthy()
-  expect(screen.getByText('正解 0')).toBeTruthy()
-  expect(fetchRanking).not.toHaveBeenCalled()
-  unmount()
-
+  const bestKey = 'ke-sangame:personal-best:multiply:1'
+  localStorage.setItem(bestKey + ':survival', '100')
   render(<App />)
-  selectSurvival()
-  advance(20_050)
-  expect(screen.getByText('自己ベスト').nextElementSibling?.textContent).toBe('60 問')
-  expect(screen.queryByText('NEW RECORD!')).toBeNull()
-  expect(screen.getByText('自己ベストまであと60問')).toBeTruthy()
+  click('掛け算')
+  click('正確')
+  expect(screen.getByText('時間無制限・ミス1回（パス含む）で終了')).toBeTruthy()
+  click('START')
+  advance(3_000)
+  const { answer } = createQuestionGenerator()(1, 'multiplication')
+  for (const key of answer) fireEvent.keyDown(window, { key })
+  fireEvent.keyDown(window, { key: 'Enter' })
+  click('pass')
+
+  expect(screen.getByRole('heading', { name: 'ミスで終了' })).toBeTruthy()
+  expect(screen.getByText('80 pt')).toBeTruthy()
+  expect(localStorage.getItem(bestKey + ':accuracy')).toBe('80')
+  expect(localStorage.getItem(bestKey + ':survival')).toBe('100')
+  fireEvent.change(screen.getByRole('textbox', { name: 'ニックネーム' }), { target: { value: '計算好き' } })
+  await act(async () => click('登録'))
+  expect(JSON.parse(String(fetchRanking.mock.calls[0]?.[1]?.body))).toMatchObject({
+    p_duration_seconds: 0, p_correct_count: 1, p_miss_count: 1, p_max_combo: 1,
+  })
+  await act(async () => click('ランキングを見る'))
+  expect(screen.getByRole('row', { name: /計算好き.*正確/ })).toBeTruthy()
 })

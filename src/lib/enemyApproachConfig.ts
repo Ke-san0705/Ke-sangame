@@ -28,14 +28,10 @@ export const ENEMY_DIFFICULTY: Record<Level, { baseRate: number; rateGrowth: num
 }
 
 export const ENEMY_DENSITY = {
-  timed: [
+  phases: [
     { fromSeconds: 0, multiplier: 1 },
     { fromSeconds: 20, multiplier: 1.5 },
     { fromSeconds: 40, multiplier: 2 },
-  ],
-  survival: [
-    { fromSeconds: 60, multiplier: 2.5 },
-    { fromSeconds: 80, multiplier: 3 },
   ],
   combinedMultiplierCap: 6,
   lowPowerCapReduction: 2,

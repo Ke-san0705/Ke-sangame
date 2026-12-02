@@ -51,6 +51,7 @@ export function App() {
   useEffect(() => sound.dispose, [sound])
 
   const [presentation, setPresentation] = useState(readGamePresentation)
+  const [setsunaAccuracy, setSetsunaAccuracy] = useState(false)
   const [setsunaDifficulty, setSetsunaDifficulty] = useState(defaultSetsunaDifficulty)
   const [mode, setMode] = useState<PlayMode>(defaultMode)
   const [screen, setScreen] = useState<Screen>({ name: 'top' })
@@ -80,6 +81,7 @@ export function App() {
       <SetsunaScreen
         key={screen.attempt}
         difficulty={setsunaDifficulty}
+        accuracyMode={setsunaAccuracy}
         onBack={goBack}
         rematch={screen.rematch}
         onReplay={() => startSetsuna(screen.attempt + 1, screen.rematch)}
@@ -105,7 +107,7 @@ export function App() {
         onSound={muted ? undefined : sound.play}
         onFinish={(result) => {
           const personalBest = savePersonalBest(
-            gameMode, gameMode.duration === 'survival' ? result.correctCount : result.score, result.paceCurve,
+            gameMode, result.score, result.paceCurve,
           )
           const replayRecords = presentation === 'monster' && result.release
             ? saveReplayRecords(result.release)
@@ -145,6 +147,8 @@ export function App() {
       replayRecords={readReplayRecords()}
       presentation={presentation}
       setsunaDifficulty={setsunaDifficulty}
+      setsunaAccuracy={setsunaAccuracy}
+      onSetsunaAccuracyChange={setSetsunaAccuracy}
       onSetsunaDifficultyChange={setSetsunaDifficulty}
       onSetsunaRematch={() => startSetsuna(0, true)}
       onPresentationChange={(selection) => {

@@ -11,19 +11,20 @@ import { GameKeypad, gameKey } from './GameKeypad'
 import './SetsunaScreen.css'
 
 const keys = ['7', '8', '9', 'C', '4', '5', '6', '1', '2', '3', 'Enter', '0']
-const lossLabels = { wrong: '誤答', slow: 'CPUに先を越された', falseStart: `お手つき${SETSUNA.maxFalseStarts}回` }
+const lossLabels = { pass: 'パス', wrong: '誤答', slow: 'CPUに先を越された', falseStart: `お手つき${SETSUNA.maxFalseStarts}回` }
 
 type RoundResult = { outcome: 'win' | keyof typeof lossLabels; reactionMs: number | null }
 type SetsunaScreenProps = {
   difficulty: SetsunaDifficulty
   rematch?: boolean
+  accuracyMode?: boolean
   autoConfirm?: boolean
   onBack: () => void
   onReplay: () => void
   onSound?: (cue: SoundCue) => void
 }
 
-export function SetsunaScreen({ difficulty, rematch = false, autoConfirm = DEFAULT_AUTO_CONFIRM, onBack, onReplay, onSound }: SetsunaScreenProps) {
+export function SetsunaScreen({ difficulty, rematch = false, accuracyMode = false, autoConfirm = DEFAULT_AUTO_CONFIRM, onBack, onReplay, onSound }: SetsunaScreenProps) {
   const [defeated, setDefeated] = useState(0)
   const [strongEnemy, setStrongEnemy] = useState(rematch)
   const [ready, setReady] = useState(rematch)
@@ -33,15 +34,15 @@ export function SetsunaScreen({ difficulty, rematch = false, autoConfirm = DEFAU
   const [earlyCount, setEarlyCount] = useState(0)
   const [answer, setAnswer] = useState('')
   const [result, setResult] = useState<RoundResult | null>(null)
-  const [best, setBest] = useState(() => readSetsunaBest(difficulty))
-  const [strongRecord, setStrongRecord] = useState(() => readStrongEnemy(difficulty))
+  const [best, setBest] = useState(() => readSetsunaBest(difficulty, accuracyMode))
+  const [strongRecord, setStrongRecord] = useState(() => readStrongEnemy(difficulty, accuracyMode))
   const [finishPlaying, setFinishPlaying] = useState(false)
   const [paused, setPaused] = useState(false)
   const reducedEffects = useReducedEffects()
   const playing = finishPlaying && !reducedEffects
   const waiting = !ready && !signal && result === null
   const won = result?.outcome === 'win'
-  const cpuLimit = strongEnemy ? setsunaStrongEnemy.reactionMs : reactionLimit(defeated)
+  const cpuLimit = accuracyMode ? Infinity : strongEnemy ? setsunaStrongEnemy.reactionMs : reactionLimit(defeated)
   const roundStart = useRef(0)
   const signalTime = useRef<number | null>(null)
   const earlyInputs = useRef(0)
@@ -81,22 +82,22 @@ export function SetsunaScreen({ difficulty, rematch = false, autoConfirm = DEFAU
     if (settled.current) return
     settled.current = true
     setResult({ outcome, reactionMs })
-    setFinishPlaying(!reducedEffects)
+    setFinishPlaying(!reducedEffects && (!accuracyMode || outcome === 'win'))
     if (strongEnemy) {
-      setStrongRecord(saveStrongEnemy(difficulty, { mode: rematch ? 'rematch' : 'encounter', reactionMs }))
+      setStrongRecord(saveStrongEnemy(difficulty, { mode: rematch ? 'rematch' : 'encounter', reactionMs }, accuracyMode))
     } else if (outcome === 'win') {
-      setBest(saveSetsunaBest(reactionMs, defeated + 1, difficulty))
+      setBest(saveSetsunaBest(reactionMs, defeated + 1, difficulty, accuracyMode))
     }
     onSound?.('silence')
   }
 
   const cpuWins = useEffectEvent(() => settle('slow'))
   useEffect(() => {
-    if (!signal || result || signalTime.current === null) return
+    if (accuracyMode || !signal || result || signalTime.current === null) return
     const remainingMs = signalTime.current + cpuLimit - performance.now()
     const timer = window.setTimeout(cpuWins, Math.max(0, Math.ceil(remainingMs)))
     return () => window.clearTimeout(timer)
-  }, [signal, result, cpuLimit])
+  }, [accuracyMode, signal, result, cpuLimit])
 
   useEffect(() => {
     if (!playing) return
@@ -136,7 +137,7 @@ export function SetsunaScreen({ difficulty, rematch = false, autoConfirm = DEFAU
     const encounter = !strongEnemy && rollsStrongEnemy(nextDefeated, missedRolls.current)
     if (encounter) {
       missedRolls.current = 0
-      setStrongRecord(saveStrongEnemy(difficulty))
+      setStrongRecord(saveStrongEnemy(difficulty, undefined, accuracyMode))
     } else if (!strongEnemy && nextDefeated >= setsunaStrongEnemy.afterWins) {
       missedRolls.current++
     }
@@ -155,6 +156,10 @@ export function SetsunaScreen({ difficulty, rematch = false, autoConfirm = DEFAU
 
   function handleKey(key: string, eventTime = performance.now()) {
     if (ready || settled.current || eventTime < roundStart.current) return
+    if (key === 'pass') {
+      if (accuracyMode) settle('pass')
+      return
+    }
     const elapsed = signalTime.current === null ? -1 : eventTime - signalTime.current
     if (key === 'C' || key === 'Backspace') {
       answerBuffer.current = key === 'C' ? '' : answerBuffer.current.slice(0, -1)
@@ -164,6 +169,10 @@ export function SetsunaScreen({ difficulty, rematch = false, autoConfirm = DEFAU
     const digit = /^\d$/.test(key)
     if (elapsed < 0) {
       if (!(autoConfirm ? digit : key === 'Enter')) return
+      if (accuracyMode) {
+        settle('falseStart')
+        return
+      }
       const outcome = judgeDuel(null, duel.answer, elapsed, cpuLimit, earlyInputs.current)
       if (outcome === 'early') {
         earlyInputs.current += 1
@@ -197,6 +206,7 @@ export function SetsunaScreen({ difficulty, rematch = false, autoConfirm = DEFAU
     }
     const key = gameKey(event)
     if (ready || !key || !keys.includes(key)) return
+    if (key === 'Enter' && event.target instanceof Element && event.target.closest('.setsuna-pass')) return
     if (key === 'Enter' && !event.repeat && (settled.current || !answerBuffer.current)
       && event.target instanceof Element
       && event.target.closest('button:not(.game-key)')) return
@@ -227,7 +237,7 @@ export function SetsunaScreen({ difficulty, rematch = false, autoConfirm = DEFAU
               {result.reactionMs !== null && (
                 <span className="setsuna-reaction">{formatReaction(result.reactionMs)}</span>
               )}
-              {result.outcome !== 'win' && <span>{lossLabels[result.outcome]}</span>}
+              {result.outcome !== 'win' && <span>{accuracyMode && result.outcome === 'falseStart' ? 'お手つき1回' : lossLabels[result.outcome]}</span>}
               {paused && <span>一時停止中</span>}
             </>
           ) : ready ? (
@@ -271,6 +281,9 @@ export function SetsunaScreen({ difficulty, rematch = false, autoConfirm = DEFAU
         ) : (
           <>
             <GameKeypad keys={keys} onKey={handleKey} />
+            {accuracyMode && (
+              <button type="button" className="setsuna-pass" onClick={() => handleKey('pass')}>パス</button>
+            )}
             <p className="setsuna-key-hint">{autoConfirm ? '数字キーで入力・桁数が合うと確定' : '数字キーで入力・Enterで確定'}</p>
           </>
         )}

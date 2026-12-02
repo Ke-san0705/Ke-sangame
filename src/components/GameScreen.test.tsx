@@ -174,7 +174,6 @@ test.each([
 test.each([
   { duration: 30, showMonsterBattle: false, keypad: false, beforeDeadline: true },
   { duration: 30, showMonsterBattle: true, keypad: true, beforeDeadline: true },
-  { duration: 'survival', showMonsterBattle: false, keypad: true, beforeDeadline: true },
   { duration: 30, showMonsterBattle: false, keypad: true, beforeDeadline: false },
 ] as const)('タイマーがゼロを表示した後に届いた確定（%o）', ({
   duration, showMonsterBattle, keypad, beforeDeadline,
@@ -183,7 +182,7 @@ test.each([
   vi.spyOn(Math, 'random').mockReturnValue(0.25)
   const { answer } = createQuestionGenerator()(1, 'addition')
   const onFinish = vi.fn()
-  const durationMs = duration === 'survival' ? 20_000 : duration * 1000
+  const durationMs = duration * 1000
   render(<GameScreen level={1} mode="addition" duration={duration} skipCountdown
     showMonsterBattle={showMonsterBattle} onFinish={onFinish} />)
   const deadline = performance.now() + durationMs
@@ -219,11 +218,6 @@ test.each([
   }
 
   act(() => vi.advanceTimersByTime(90))
-  if (duration === 'survival' && beforeDeadline) {
-    expect(onFinish).not.toHaveBeenCalled()
-    expect(screen.getByRole('timer').textContent).toBe('2')
-    act(() => vi.advanceTimersByTime(2_000))
-  }
   if (showMonsterBattle) {
     act(() => vi.advanceTimersByTime(800))
     finishReleaseWithoutInput()
@@ -231,7 +225,7 @@ test.each([
   const accepted = beforeDeadline && !showMonsterBattle
   expect(onFinish).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
     correctCount: accepted ? 1 : 0,
-    reviewQuestions: accepted && duration !== 'survival'
+    reviewQuestions: accepted
       ? []
       : [expect.objectContaining({ outcome: 'timeout' })],
   }))
@@ -288,7 +282,7 @@ test.each(['不正解', 'パス'])('%sで連続正解が途切れ、セッショ
   }))
 })
 
-test.each([30, 60, 'survival'] as const)('残り10秒で警告色になり、5秒から毎秒鳴る（%s）', (duration) => {
+test.each([30, 60] as const)('残り10秒で警告色になり、5秒から毎秒鳴る（%s）', (duration) => {
   vi.useFakeTimers()
   const onSound = vi.fn()
   const { container } = render(
@@ -296,7 +290,7 @@ test.each([30, 60, 'survival'] as const)('残り10秒で警告色になり、5�
   )
   const timer = screen.getByRole('timer', { name: '残り時間' })
   const fill = container.querySelector<HTMLElement>('.game-timer-fill')
-  const initialSeconds = duration === 'survival' ? 20 : duration
+  const initialSeconds = duration
   expect(fill?.style.width).toBe('100%')
   act(() => vi.advanceTimersByTime((initialSeconds - 11) * 1_000))
   expect(timer.textContent).toBe('11')
@@ -445,25 +439,40 @@ test('正解数を重ねても戦闘領域にチャージ色やオーラが出�
   }
 })
 
-test('討伐サバイバルでは制限時間がなく、HPゼロで解放せずに終了する', () => {
+test.each([
+  { showMonsterBattle: false, pass: false },
+  { showMonsterBattle: false, pass: true },
+  { showMonsterBattle: true, pass: false },
+  { showMonsterBattle: true, pass: true },
+])('正確は長時間続けられ、誤答またはパス1回で終了する（%o）', ({ showMonsterBattle, pass }) => {
   vi.useFakeTimers()
   vi.spyOn(Math, 'random').mockReturnValue(0.25)
   const onFinish = vi.fn()
-  render(<GameScreen level={1} mode="addition" duration="survival" skipCountdown showMonsterBattle onFinish={onFinish} />)
-  const hp = () => Number(screen.getByRole('meter').getAttribute('value'))
-  expect(hp()).toBe(100)
+  render(<GameScreen level={1} mode="addition" duration="accuracy" skipCountdown
+    showMonsterBattle={showMonsterBattle} onFinish={onFinish} />)
   expect(screen.queryByRole('timer')).toBeNull()
-  act(() => vi.advanceTimersByTime(21_000))
-  expect(hp()).toBeLessThan(100)
+  act(() => vi.advanceTimersByTime(180_000))
   expect(onFinish).not.toHaveBeenCalled()
 
-  for (let i = 0; i < 10; i++) {
+  const { answer } = createQuestionGenerator()(1, 'addition')
+  for (const key of answer) fireEvent.keyDown(window, { key })
+  fireEvent.keyDown(window, { key: 'Enter' })
+  expect(onFinish).not.toHaveBeenCalled()
+
+  if (pass) {
+    fireEvent.click(screen.getByRole('button', { name: 'pass' }))
+  } else {
     fireEvent.keyDown(window, { key: '0' })
     fireEvent.keyDown(window, { key: 'Enter' })
   }
-  expect(hp()).toBe(0)
-  expect(screen.queryByRole('main', { name: '解放' })).toBeNull()
-  expect(onFinish).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ battleOutcome: 'defeat' }))
+  expect(onFinish).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
+    correctCount: 1,
+    missCount: 1,
+    score: 80,
+    paceCurve: undefined,
+    ...(showMonsterBattle && { battleOutcome: 'defeat' }),
+    reviewQuestions: [expect.objectContaining({ outcome: pass ? 'pass' : 'miss' })],
+  }))
 })
 
 test('パス中も敵が進み、次の正解で討伐コンボを引き継ぐ', () => {

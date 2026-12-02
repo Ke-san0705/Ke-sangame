@@ -28,14 +28,13 @@ export function ResultScreen({
     maxCombo, charge, release,
   } = result
 
-  const { best, isNewRecord, pointsToBest } = personalBest
+  const { isNewRecord, pointsToBest } = personalBest
   const { title, pointsToNextRank } = getRankProgress(score)
   const arithmetic = (mode.domain ?? 'arithmetic') === 'arithmetic'
-  const bestGapUnit = mode.duration === 'survival' ? '問' : '点'
 
   return (
     <main className="result-screen">
-      <h1>{result.battleOutcome === 'defeat' ? '敗北' : 'TIME UP!'}</h1>
+      <h1>{result.battleOutcome === 'defeat' ? '敗北' : mode.duration === 'accuracy' ? 'ミスで終了' : 'TIME UP!'}</h1>
       <div className="result-rank">
         <span>ランク</span>
         <strong>{title}</strong>
@@ -45,7 +44,7 @@ export function ResultScreen({
         {isNewRecord && <strong className="result-record">NEW RECORD!</strong>}
         {pointsToBest === 0 && <p>自己ベストとタイ記録</p>}
         {pointsToBest !== null && pointsToBest > 0 && (
-          <p>自己ベストまであと{pointsToBest.toLocaleString('ja-JP')}{bestGapUnit}</p>
+          <p>自己ベストまであと{pointsToBest.toLocaleString('ja-JP')}点</p>
         )}
         <p>{pointsToNextRank === null
           ? '最高の称号に到達！'
@@ -53,12 +52,6 @@ export function ResultScreen({
       </div>
       <button type="button" className="result-replay" onClick={onReplay}>もう1回</button>
       <dl className="result-stats">
-        {mode.duration === 'survival' && (
-          <div>
-            <dt>自己ベスト</dt>
-            <dd>{best} 問</dd>
-          </div>
-        )}
         <div>
           <dt>正解数</dt>
           <dd>{correctCount} 問</dd>
@@ -134,10 +127,9 @@ export function ResultScreen({
           </ul>
         )}
       </section>
-      {mode.duration === 'survival' && <p className="result-ranking-status">サバイバルは自己ベストのみ対象です。</p>}
-      {mode.duration !== 'survival' && !arithmetic && <p className="result-ranking-status">この分野は自己ベストのみ対象です。</p>}
-      {mode.duration !== 'survival' && arithmetic && !playedOnline && <p className="result-ranking-status">オフラインでのプレイは自己ベストのみ対象です。</p>}
-      {mode.duration !== 'survival' && arithmetic && playedOnline && rankingConfigured() && (
+      {!arithmetic && <p className="result-ranking-status">この分野は自己ベストのみ対象です。</p>}
+      {arithmetic && !playedOnline && <p className="result-ranking-status">オフラインでのプレイは自己ベストのみ対象です。</p>}
+      {arithmetic && playedOnline && rankingConfigured() && (
         <RankingRegistration
           mode={mode}
           correctCount={correctCount}

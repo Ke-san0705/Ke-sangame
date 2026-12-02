@@ -12,7 +12,7 @@ function readPersonalBest(key: string, duration: PlayMode['duration']) {
   const saved = window.localStorage.getItem(key)
   const legacyScore = saved?.trim() ? Number(saved) : NaN
   if (Number.isSafeInteger(legacyScore)) return { score: legacyScore }
-  if (!saved || duration === 'survival') return
+  if (!saved || duration === 'accuracy') return
 
   try {
     const record = JSON.parse(saved) as { score?: unknown; curve?: unknown } | null
@@ -29,7 +29,7 @@ function readPersonalBest(key: string, duration: PlayMode['duration']) {
 }
 
 export function readPersonalBestCurve(mode: PlayMode): number[] | undefined {
-  if (mode.duration === 'survival') return
+  if (mode.duration === 'accuracy') return
   try {
     return readPersonalBest(personalBestKey(mode), mode.duration)?.curve
   } catch {

@@ -10,7 +10,8 @@ export function rollsStrongEnemy(defeated: number, missedRolls: number, random =
 type DuelRecord = { wins: number; losses: number; fastestMs: number | null }
 type StrongEnemyRecord = { unlocked: boolean; encounter: DuelRecord; rematch: DuelRecord }
 
-const strongEnemyKey = (difficulty: SetsunaDifficulty) => `ke-sangame:setsuna-strong-enemy:${difficulty}`
+const strongEnemyKey = (difficulty: SetsunaDifficulty, accuracyMode: boolean) =>
+  `ke-sangame:setsuna-strong-enemy:${difficulty}${accuracyMode ? ':accuracy' : ''}`
 
 function readDuelRecord(record?: Partial<DuelRecord>): DuelRecord {
   const { wins, losses, fastestMs } = record ?? {}
@@ -21,10 +22,10 @@ function readDuelRecord(record?: Partial<DuelRecord>): DuelRecord {
   }
 }
 
-export function readStrongEnemy(difficulty: SetsunaDifficulty): StrongEnemyRecord {
+export function readStrongEnemy(difficulty: SetsunaDifficulty, accuracyMode = false): StrongEnemyRecord {
   let record: Partial<StrongEnemyRecord> | null = null
   try {
-    record = JSON.parse(localStorage.getItem(strongEnemyKey(difficulty)) ?? 'null')
+    record = JSON.parse(localStorage.getItem(strongEnemyKey(difficulty, accuracyMode)) ?? 'null')
   } catch {
     // Missing or unreadable storage starts with an empty record.
   }
@@ -38,8 +39,9 @@ export function readStrongEnemy(difficulty: SetsunaDifficulty): StrongEnemyRecor
 export function saveStrongEnemy(
   difficulty: SetsunaDifficulty,
   result?: { mode: 'encounter' | 'rematch'; reactionMs: number | null },
+  accuracyMode = false,
 ) {
-  const record = readStrongEnemy(difficulty)
+  const record = readStrongEnemy(difficulty, accuracyMode)
   record.unlocked = true
   if (result) {
     const duel = record[result.mode]
@@ -50,7 +52,7 @@ export function saveStrongEnemy(
     }
   }
   try {
-    localStorage.setItem(strongEnemyKey(difficulty), JSON.stringify(record))
+    localStorage.setItem(strongEnemyKey(difficulty, accuracyMode), JSON.stringify(record))
   } catch {
     // Keep the current result available on screen if storage is unavailable.
   }
