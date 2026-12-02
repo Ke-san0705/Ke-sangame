@@ -25,9 +25,11 @@ test('スコアアタックは固定条件で出題し、日をまたいでも�
   const advance = (ms: number) => act(() => vi.advanceTimersByTime(ms))
   const prompt = () => document.querySelector('.game-expression')?.textContent
 
+  click('計算道場')
   click('足し算')
   click(/^Lv\.5/)
   click('30秒')
+  click('モード選択に戻る')
   click('スコアアタック')
   expect(screen.getByText(/Lv\.3・60秒・MIX 固定/)).toBeTruthy()
   expect(screen.queryByRole('group', { name: '演算' })).toBeNull()
@@ -62,6 +64,7 @@ test('スコアアタックは固定条件で出題し、日をまたいでも�
   expect(screen.getByText('自己ベストまであと204点')).toBeTruthy()
 
   click('モード選択に戻る')
+  click('スコアアタック')
   click('図形')
   click('START')
   advance(3_000)

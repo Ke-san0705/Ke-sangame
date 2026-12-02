@@ -21,6 +21,7 @@ test('ジェネレータの登録で開始でき、新分野の記録は四則�
 
   const click = (name: string | RegExp) => fireEvent.click(screen.getByRole('button', { name }))
   const advance = (ms: number) => act(() => vi.advanceTimersByTime(ms))
+  click('計算道場')
   click('図形')
   click(/^Lv\.2/)
   click('30秒')
@@ -54,6 +55,7 @@ test('文字式を選んで開始し、方程式の解を入力できる', () =>
   render(<App />)
 
   const click = (name: string | RegExp) => fireEvent.click(screen.getByRole('button', { name }))
+  click('計算道場')
   click('文字式')
   click(/^Lv\.1/)
   click('30秒')
@@ -77,6 +79,7 @@ test.each(['キーボード', '画面テンキー'])('微積分の Lv.1 で負�
   render(<App />)
 
   const click = (name: string | RegExp) => fireEvent.click(screen.getByRole('button', { name }))
+  click('計算道場')
   click('微積分')
   click(/^Lv\.1/)
   click('30秒')
@@ -105,14 +108,21 @@ test('微積分の細分化を選ぶと出題と自己ベストが切り替わ�
 
   const click = (name: string) => fireEvent.click(screen.getByRole('button', { name }))
   const advance = (ms: number) => act(() => vi.advanceTimersByTime(ms))
+  click('計算道場')
   expect(screen.queryByRole('group', { name: '微積分の出題範囲' })).toBeNull()
   click('微積分')
   expect(screen.getByRole('button', { name: 'MIX', pressed: true })).toBeTruthy()
   expect(screen.queryByRole('group', { name: '演算' })).toBeNull()
-  for (const name of ['図形', '文字式', '四則演算', 'モンスター討伐モード', '刹那']) {
+  for (const name of ['図形', '文字式', '四則演算']) {
     click(name)
     expect(screen.queryByRole('group', { name: '微積分の出題範囲' })).toBeNull()
   }
+  for (const name of ['モンスター討伐', '刹那の見切り']) {
+    click('モード選択に戻る')
+    click(name)
+    expect(screen.queryByRole('group', { name: '微積分の出題範囲' })).toBeNull()
+  }
+  click('モード選択に戻る')
   click('計算道場')
   click('微積分')
   click('30秒')
@@ -135,6 +145,7 @@ test('微積分の細分化を選ぶと出題と自己ベストが切り替わ�
     expect(document.querySelector('.game-expression annotation')?.textContent).toMatch(prompt)
     advance(30_050)
     click('モード選択に戻る')
+    click('計算道場')
   }
   click('MIX')
   click('START')
@@ -156,11 +167,18 @@ test('文字式の出題範囲と自己ベストが切り替わり、MIX は従�
 
   const click = (name: string | RegExp) => fireEvent.click(screen.getByRole('button', { name }))
   const advance = (ms: number) => act(() => vi.advanceTimersByTime(ms))
+  click('計算道場')
   const scope = '文字式の出題範囲'
-  for (const name of ['図形', '微積分', '四則演算', 'モンスター討伐モード', '刹那']) {
+  for (const name of ['図形', '微積分', '四則演算']) {
     click(name)
     expect(screen.queryByRole('group', { name: scope })).toBeNull()
   }
+  for (const name of ['モンスター討伐', '刹那の見切り']) {
+    click('モード選択に戻る')
+    click(name)
+    expect(screen.queryByRole('group', { name: scope })).toBeNull()
+  }
+  click('モード選択に戻る')
   click('計算道場')
   click('文字式')
   expect(screen.getByRole('group', { name: scope })).toBeTruthy()
@@ -187,6 +205,7 @@ test('文字式の出題範囲と自己ベストが切り替わり、MIX は従�
     expect(document.querySelector('.game-expression annotation')?.textContent).toMatch(prompt)
     advance(30_050)
     click('モード選択に戻る')
+    click('計算道場')
   }
   click('MIX')
   click('START')
@@ -208,11 +227,18 @@ test('図形の出題範囲と自己ベストが切り替わり、MIX は従来�
 
   const click = (name: string | RegExp) => fireEvent.click(screen.getByRole('button', { name }))
   const advance = (ms: number) => act(() => vi.advanceTimersByTime(ms))
+  click('計算道場')
   const scope = '図形の出題範囲'
-  for (const name of ['文字式', '微積分', '四則演算', 'モンスター討伐モード', '刹那']) {
+  for (const name of ['文字式', '微積分', '四則演算']) {
     click(name)
     expect(screen.queryByRole('group', { name: scope })).toBeNull()
   }
+  for (const name of ['モンスター討伐', '刹那の見切り']) {
+    click('モード選択に戻る')
+    click(name)
+    expect(screen.queryByRole('group', { name: scope })).toBeNull()
+  }
+  click('モード選択に戻る')
   click('計算道場')
   click('図形')
   expect(screen.getByRole('group', { name: scope })).toBeTruthy()
@@ -239,6 +265,7 @@ test('図形の出題範囲と自己ベストが切り替わり、MIX は従来�
     expect(document.querySelector('.game-expression')?.textContent).toMatch(prompt)
     advance(30_050)
     click('モード選択に戻る')
+    click('計算道場')
   }
   click('MIX')
   click('START')
@@ -252,6 +279,7 @@ test.each(['キーボード', '画面テンキー'])('2次方程式の Lv.2 で�
   vi.spyOn(Math, 'random').mockReturnValue(0)
   render(<App />)
   const click = (name: string | RegExp) => fireEvent.click(screen.getByRole('button', { name }))
+  click('計算道場')
   click('文字式')
   click('2次方程式')
   click(/^Lv\.2/)

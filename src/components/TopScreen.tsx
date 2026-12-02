@@ -16,6 +16,8 @@ type TopScreenProps = {
   mode: PlayMode
   replayRecords: ReplayRecords
   presentation: GamePresentation
+  showSettings: boolean
+  onBack: () => void
   setsunaDifficulty: SetsunaDifficulty
   setsunaAccuracy: boolean
   onSetsunaAccuracyChange: (enabled: boolean) => void
@@ -56,15 +58,24 @@ const operationKeys = Object.keys(operations) as PlayMode['operation'][]
 const levelKeys = Object.keys(levels).map(Number) as PlayMode['level'][]
 
 const setsunaDifficultyKeys = Object.keys(setsunaDifficulties) as SetsunaDifficulty[]
-const presentationKeys = Object.keys(presentations) as GamePresentation[]
+const modeCards = [
+  { mode: 'calculation', symbol: '＋', description: '分野と難易度を選んで計算を練習' },
+  { mode: 'monster', symbol: '⚔', description: '計算に正解してモンスターを討伐' },
+  { mode: 'setsuna', symbol: '⚡︎', description: '合図を待ち、相手より速く解答' },
+  { mode: 'scoreAttack', symbol: '★', description: '毎日変わる問題で60秒のスコア勝負' },
+] as const satisfies readonly { mode: GamePresentation; symbol: string; description: string }[]
+
+function focusSettingsHeading(heading: HTMLHeadingElement | null) {
+  heading?.focus()
+}
 
 export function TopScreen({
-  mode, replayRecords, presentation, onPresentationChange, setsunaDifficulty, onSetsunaDifficultyChange,
+  mode, replayRecords, presentation, showSettings, onBack, onPresentationChange, setsunaDifficulty, onSetsunaDifficultyChange,
   setsunaAccuracy, onSetsunaAccuracyChange,
   autoConfirm, onAutoConfirmChange, volume, onVolumeChange, muted, onToggleMute, onModeChange, onStart, onRanking, onSetsunaRematch,
 }: TopScreenProps) {
   const { min, max, step } = SOUND_CONFIG.volumeControl
-  const setsuna = presentation === 'setsuna' ? {
+  const setsuna = showSettings && presentation === 'setsuna' ? {
     best: readSetsunaBest(setsunaDifficulty, setsunaAccuracy),
     strongEnemy: readStrongEnemy(setsunaDifficulty, setsunaAccuracy),
   } : null
@@ -96,21 +107,36 @@ export function TopScreen({
           自動で確定する<span aria-hidden="true">{autoConfirm ? ' ON' : ' OFF'}</span>
         </button>
         <h1>計算無双</h1>
-        <div className="presentation-options" role="group" aria-label="ゲームモード">
-          {presentationKeys.map((selection) => (
+        {showSettings && (
+          <div className="mode-settings-header">
+            <button type="button" onClick={onBack}>モード選択に戻る</button>
+            <h2 ref={focusSettingsHeading} tabIndex={-1}>{presentations[presentation]}</h2>
+          </div>
+        )}
+      </header>
+
+      {!showSettings && (
+        <div className="mode-cards" role="group" aria-label="ゲームモード">
+          {modeCards.map(({ mode: selection, symbol, description }) => (
             <button
               key={selection}
               type="button"
-              aria-pressed={presentation === selection}
+              className="mode-card"
+              data-mode={selection}
+              data-selected={presentation === selection}
+              aria-labelledby={`mode-name-${selection}`}
+              aria-describedby={`mode-description-${selection}`}
               onClick={() => onPresentationChange(selection)}
             >
-              {presentations[selection]}
+              <span className="mode-card-symbol" aria-hidden="true">{symbol}</span>
+              <span className="mode-card-name" id={`mode-name-${selection}`}>{presentations[selection]}</span>
+              <span className="mode-card-description" id={`mode-description-${selection}`}>{description}</span>
             </button>
           ))}
         </div>
-      </header>
+      )}
 
-      {setsuna ? (
+      {showSettings && (setsuna ? (
         <section className="setsuna-setup" aria-labelledby="setsuna-difficulty">
           <h2 id="setsuna-difficulty">計算難易度</h2>
           <div className="level-options" role="group" aria-labelledby="setsuna-difficulty">
@@ -272,11 +298,15 @@ export function TopScreen({
             {dojo && arithmetic && <DifficultyInfo />}
           </div>}
         </>
-      )}
+      ))}
 
-      <button type="button" className="start-button" onClick={onStart} disabled={unavailable}
-        aria-describedby={unavailable ? 'dojo-start-status' : scoreAttack ? 'score-attack-rules' : undefined}>START</button>
-      {unavailable && <p id="dojo-start-status" role="status">この分野は問題が未登録のため開始できません。</p>}
+      {showSettings && (
+        <>
+          <button type="button" className="start-button" onClick={onStart} disabled={unavailable}
+            aria-describedby={unavailable ? 'dojo-start-status' : scoreAttack ? 'score-attack-rules' : undefined}>START</button>
+          {unavailable && <p id="dojo-start-status" role="status">この分野は問題が未登録のため開始できません。</p>}
+        </>
+      )}
       <p className="top-replay-records">
         <span>{`累計KO数 ${replayRecords.totalKoCount.toLocaleString('ja-JP')}`}</span>
         <span>{`最大飛距離 ${replayRecords.maxDistanceKm.toLocaleString('ja-JP')} km`}</span>

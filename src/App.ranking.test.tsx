@@ -31,6 +31,7 @@ test('トップから看板種目を表示し、ドロップダウンで条件�
   })
   vi.stubGlobal('fetch', fetchRanking)
   render(<App />)
+  click('計算道場')
   click('掛け算')
   click('30秒')
 
@@ -48,7 +49,7 @@ test('トップから看板種目を表示し、ドロップダウンで条件�
   }
 })
 
-test.each(['計算道場', 'モンスター討伐モード'])('%sで任意の登録をRPCで行い、同じ条件のランキングを取得する', async (presentation) => {
+test.each(['計算道場', 'モンスター討伐'])('%sで任意の登録をRPCで行い、同じ条件のランキングを取得する', async (presentation) => {
   vi.spyOn(Math, 'random').mockReturnValue(0.25)
   const entries: { id: number; nickname: string; score: number }[] = []
   const fetchRanking = vi.fn(async (url: string, options: RequestInit) => {
@@ -71,10 +72,10 @@ test.each(['計算道場', 'モンスター討伐モード'])('%sで任意の登
     for (const key of answer) fireEvent.keyDown(window, { key })
     fireEvent.keyDown(window, { key: 'Enter' })
   }
-  if (presentation === 'モンスター討伐モード') {
+  if (presentation === 'モンスター討伐') {
     expect(screen.getByText('11 COMBO')).toBeTruthy()
   }
-  if (presentation === 'モンスター討伐モード') {
+  if (presentation === 'モンスター討伐') {
     advance(30_000)
     advance(800)
     expect(screen.getByText('強化解放')).toBeTruthy()
@@ -163,6 +164,7 @@ test('プレイ中に切断して再接続した場合も自己ベストのみ�
   vi.stubGlobal('fetch', fetchRanking)
   const online = vi.spyOn(navigator, 'onLine', 'get')
   render(<App />)
+  click('計算道場')
   click('30秒')
   click('START')
   advance(3_000)
@@ -187,6 +189,7 @@ test('未設定でもランキング画面から戻ってリプレイできる',
   click('ランキング')
   expect(screen.getByText('ランキングは利用できません。')).toBeTruthy()
   click('モード選択に戻る')
+  click('計算道場')
   click('30秒')
   click('START')
   advance(3_000)
@@ -207,6 +210,7 @@ test('正確の自己ベストとオンラインランキングはスコアを�
   const bestKey = 'ke-sangame:personal-best:multiply:1'
   localStorage.setItem(bestKey + ':survival', '100')
   render(<App />)
+  click('計算道場')
   click('掛け算')
   click('正確')
   expect(screen.getByText('時間無制限・ミス1回（パス含む）で終了')).toBeTruthy()
