@@ -65,6 +65,7 @@ function Shape({ figure }: { figure: QuestionFigure }) {
         <path d="M61 125 L145 30 L239 125 Z" />
         <Altitude x={145} top={30} bottom={125} value={figure.params.height} />
         <Label x={150} y={143}>{cm(figure.params.base)}</Label>
+        {'area' in figure.params && <Label x={228} y={49}>{`面積 ${figure.params.area} cm²`}</Label>}
       </>
     case 'parallelogram':
       return <>
@@ -97,6 +98,7 @@ function Shape({ figure }: { figure: QuestionFigure }) {
         <path d="M150 80 H207" />
         <circle className="geometry-figure-center" cx="150" cy="80" r="2.5" />
         <Label x={177} y={66}>{cm(figure.params.radius)}</Label>
+        {'area' in figure.params && <Label x={150} y={150}>{`面積 ${figure.params.area} cm²`}</Label>}
       </>
     case 'cuboid':
     case 'cube':
@@ -109,6 +111,7 @@ function Shape({ figure }: { figure: QuestionFigure }) {
         <Dimension path="M60 24 h6 m-3 0 V90 m-3 0 h6" x={32} y={57} value={height} />
         <Dimension path="M73 138 v6 m0 -3 H223 m0 -3 v6" x={148} y={153} value={base} />
         <Dimension path="M230 90 h6 m-3 0 V134 m-3 0 h6" x={266} y={112} value={prismHeight} />
+        {'volume' in figure.params && <Label x={230} y={25}>{`体積 ${figure.params.volume} cm³`}</Label>}
       </>
     }
     case 'cylinder': {
@@ -120,6 +123,7 @@ function Shape({ figure }: { figure: QuestionFigure }) {
         <circle className="geometry-figure-center" cx="150" cy="56" r="2.5" />
         <Dimension path="M150 23 v6 m0 -3 H217 m0 -3 v6" x={184} y={13} value={radius} />
         <Dimension path="M224 56 h6 m-3 0 V117 m-3 0 h6" x={262} y={86.5} value={height} />
+        {'volume' in figure.params && <Label x={150} y={146}>{`体積 ${figure.params.volume} cm³`}</Label>}
       </>
     }
   }

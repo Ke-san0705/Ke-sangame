@@ -1,3 +1,4 @@
+import type { GeometryMode } from '../lib/geometry-questions'
 import type { AlgebraMode } from '../lib/algebra-questions'
 import type { CalculusMode } from '../lib/calculus-questions'
 import { readSetsunaBest } from '../lib/setsuna'
@@ -32,6 +33,13 @@ type TopScreenProps = {
 }
 
 const domainKeys = Object.keys(domains) as DojoDomain[]
+const geometryOptions = [
+  ['triangle', '三角形'],
+  ['quadrilateral', '四角形'],
+  ['circle', '円'],
+  ['mix', 'MIX'],
+] as const satisfies readonly (readonly [GeometryMode, string])[]
+
 const algebraOptions = [
   ['linear', '1次方程式'],
   ['quadratic', '2次方程式'],
@@ -165,6 +173,21 @@ export function TopScreen({
                   onClick={() => onModeChange({ ...mode, operation })}
                 >
                   {operations[operation].symbol}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {domain === 'geometry' && (
+            <div className="operation-options geometry-options" role="group" aria-label="図形の出題範囲">
+              {geometryOptions.map(([selection, label]) => (
+                <button
+                  key={selection}
+                  type="button"
+                  aria-pressed={(mode.geometryMode ?? 'mix') === selection}
+                  onClick={() => onModeChange({ ...mode, geometryMode: selection })}
+                >
+                  {label}
                 </button>
               ))}
             </div>

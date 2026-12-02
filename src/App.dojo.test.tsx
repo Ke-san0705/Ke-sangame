@@ -195,6 +195,58 @@ test('文字式の出題範囲と自己ベストが切り替わり、MIX は従�
   expect(localStorage.getItem(legacyKey)).toBe(legacy)
 })
 
+test('図形の出題範囲と自己ベストが切り替わり、MIX は従来の記録を使う', () => {
+  vi.useFakeTimers()
+  vi.spyOn(Math, 'random').mockReturnValue(0)
+  vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(true)
+  vi.stubEnv('VITE_SUPABASE_URL', 'https://ranking.example')
+  vi.stubEnv('VITE_SUPABASE_ANON_KEY', 'public-key')
+  const legacyKey = 'ke-sangame:personal-best:geometry:1:30'
+  const legacy = JSON.stringify({ score: 9999, curve: Array(31).fill(1) })
+  localStorage.setItem(legacyKey, legacy)
+  render(<App />)
+
+  const click = (name: string | RegExp) => fireEvent.click(screen.getByRole('button', { name }))
+  const advance = (ms: number) => act(() => vi.advanceTimersByTime(ms))
+  const scope = '図形の出題範囲'
+  for (const name of ['文字式', '微積分', '四則演算', 'モンスター討伐モード', '刹那']) {
+    click(name)
+    expect(screen.queryByRole('group', { name: scope })).toBeNull()
+  }
+  click('計算道場')
+  click('図形')
+  expect(screen.getByRole('group', { name: scope })).toBeTruthy()
+  expect(screen.getByRole('button', { name: 'MIX', pressed: true })).toBeTruthy()
+  click('30秒')
+
+  const choices = [
+    ['三角形', /^三角形 .*面積/, 'triangle'],
+    ['四角形', /^長方形 .*面積/, 'quadrilateral'],
+    ['円', /^円 .*面積/, 'circle'],
+  ] as const
+  for (const [label, prompt, category] of choices) {
+    click(label)
+    expect(screen.getByRole('button', { name: label, pressed: true })).toBeTruthy()
+    click('START')
+    advance(3_000)
+    expect(document.querySelector('.game-expression')?.textContent).toMatch(prompt)
+    advance(30_050)
+    expect(screen.getByText('NEW RECORD!')).toBeTruthy()
+    expect(screen.getByText('この分野は自己ベストのみ対象です。')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: '登録' })).toBeNull()
+    expect(localStorage.getItem(`ke-sangame:personal-best:geometry:${category}:1:30`)).not.toBeNull()
+    click('もう1回')
+    expect(document.querySelector('.game-expression')?.textContent).toMatch(prompt)
+    advance(30_050)
+    click('モード選択に戻る')
+  }
+  click('MIX')
+  click('START')
+  advance(33_050)
+  expect(screen.queryByText('NEW RECORD!')).toBeNull()
+  expect(localStorage.getItem(legacyKey)).toBe(legacy)
+})
+
 test.each(['キーボード', '画面テンキー'])('2次方程式の Lv.2 で負の解を %s から入力できる', (input) => {
   vi.useFakeTimers()
   vi.spyOn(Math, 'random').mockReturnValue(0)
