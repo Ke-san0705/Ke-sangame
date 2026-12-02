@@ -430,7 +430,9 @@ test('選択した表示モードを次の起動時にも復元する', () => {
 })
 
 test('正確モードの完走とスキップは撃破数を一度ずつ記録する', () => {
-  localStorage.setItem('ke-sangame:replay-records', JSON.stringify({ totalKoCount: 20, maxDistanceKm: 500 }))
+  const storageKey = 'ke-sangame:replay-records'
+  localStorage.setItem(storageKey, JSON.stringify({ totalKoCount: 20, maxDistanceKm: 500, earthExplosionCount: 2 }))
+  expect(readReplayRecords()).toEqual({ totalKoCount: 20, bestKoCount: 0 })
   const view = render(<App />)
   expect(screen.getByText('最多撃破数 0')).toBeTruthy()
   click('モンスター討伐')
@@ -451,7 +453,7 @@ test('正確モードの完走とスキップは撃破数を一度ずつ記録�
     expect(screen.getByRole('heading', { name: '1体撃破しました' })).toBeTruthy()
     if (!skip) click('もう1回')
   }
-  expect(readReplayRecords()).toMatchObject({ totalKoCount: 22, bestKoCount: 1, maxDistanceKm: 500 })
+  expect(JSON.parse(localStorage.getItem(storageKey) ?? 'null')).toEqual({ totalKoCount: 22, bestKoCount: 1 })
   view.unmount()
   render(<App />)
   expect(screen.getByText('累計KO数 22')).toBeTruthy()
