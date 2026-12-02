@@ -5,6 +5,7 @@ import { createDuel, formatReaction, judgeDuel, reactionLimit, readSetsunaBest, 
 import { SETSUNA, setsunaFinishMs, setsunaStrongEnemy, type SetsunaDifficulty } from '../lib/setsunaConfig'
 import { readStrongEnemy, rollsStrongEnemy, saveStrongEnemy, setsunaRank } from '../lib/setsunaProgress'
 import type { SoundCue } from '../lib/soundEffects'
+import { presentations } from '../lib/gameMode'
 import { useReducedEffects } from '../lib/useEffectTimeline'
 import { SetsunaArena } from './SetsunaArena'
 import { GameKeypad, gameKey } from './GameKeypad'
@@ -225,7 +226,7 @@ export function SetsunaScreen({ difficulty, rematch = false, accuracyMode = fals
     <main className="setsuna-screen battle-screen" data-outcome={result ? (won ? 'win' : 'loss') : undefined}>
       <header className="setsuna-header">
         <button type="button" onClick={onBack}>モード選択</button>
-        <h1>刹那</h1>
+        <h1>{presentations.setsuna}</h1>
         <span>{rematch ? '個別再戦' : strongEnemy ? '強敵戦' : `第${defeated + 1}戦`}</span>
       </header>
       <SetsunaArena key={`${defeated}:${strongEnemy}`} strongEnemy={strongEnemy} waiting={waiting} winner={result ? (won ? 'player' : 'opponent') : null} playing={playing} />

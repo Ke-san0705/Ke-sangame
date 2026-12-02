@@ -31,6 +31,7 @@ const first = () => createQuestionGenerator()(1, 'multiplication')
 
 test('結果に正確率・回答時間・スコア・称号を表示し、同じ条件で再戦する', () => {
   render(<App />)
+  click('計算道場')
   click('掛け算')
   click('30秒')
   click('START')
@@ -91,6 +92,7 @@ test('結果に正確率・回答時間・スコア・称号を表示し、同�
 
 test('再読み込み後も条件別の自己ベストを保持し、初回と上回ったときだけ通知する', () => {
   const { unmount } = render(<App />)
+  click('計算道場')
   click('掛け算')
   click('30秒')
   click('START')
@@ -100,6 +102,7 @@ test('再読み込み後も条件別の自己ベストを保持し、初回と�
   unmount()
 
   render(<App />)
+  click('計算道場')
   click('掛け算')
   click('30秒')
   click('START')
@@ -121,6 +124,7 @@ test('再読み込み後も条件別の自己ベストを保持し、初回と�
   expect(screen.getByText('自己ベストまであと120点')).toBeTruthy()
 
   click('モード選択に戻る')
+  click('計算道場')
   expect(screen.getByRole('button', { name: '掛け算' }).getAttribute('aria-pressed')).toBe('true')
   click('60秒')
   click('START')
@@ -162,6 +166,7 @@ function finishAudio(play: ReturnType<typeof stubAudio>) {
 test('正解・不正解・残り5秒からのカウントダウン・時間切れで効果音を鳴らす', () => {
   const play = stubAudio()
   render(<App />)
+  click('計算道場')
   click('掛け算')
   click('30秒')
   click('START')
@@ -196,6 +201,7 @@ test('連続正解で正解音が高くなり、誤答とパスで元の音階�
     return generate(1, 'multiplication').answer
   }
   render(<App />)
+  click('計算道場')
   click('掛け算')
   click('30秒')
   click('START')
@@ -232,6 +238,7 @@ test('ミュートを再戦と再読み込み後も保持し、解除できる',
   expect(screen.getByRole('button', { name: 'ミュート', pressed: false }).textContent).toBe('ミュート OFF')
   click('ミュート')
   expect(screen.getByRole('button', { name: 'ミュート', pressed: true }).textContent).toBe('ミュート ON')
+  click('計算道場')
   click('30秒')
   click('START')
   advance(3_000)
@@ -248,6 +255,7 @@ test('ミュートを再戦と再読み込み後も保持し、解除できる',
   expect(screen.getByRole('button', { name: 'ミュート', pressed: true }).textContent).toBe('ミュート ON')
   click('ミュート')
   expect(screen.getByRole('button', { name: 'ミュート', pressed: false }).textContent).toBe('ミュート OFF')
+  click('計算道場')
   click('START')
   advance(3_000)
   enter('0')
@@ -256,6 +264,7 @@ test('ミュートを再戦と再読み込み後も保持し、解除できる',
 
 test('締切と同時に正解して復習リストが空の場合は案内を表示する', () => {
   render(<App />)
+  click('計算道場')
   click('掛け算')
   click('30秒')
   click('START')
@@ -274,6 +283,7 @@ test('同じ条件で自己ベストの経過秒ごとの正解数と比較し�
   const firstAnswer = generate(1, 'multiplication').answer
   const secondAnswer = generate(1, 'multiplication').answer
   const { unmount } = render(<App />)
+  click('計算道場')
   click('掛け算')
   click('30秒')
   click('START')
@@ -296,6 +306,7 @@ test('同じ条件で自己ベストの経過秒ごとの正解数と比較し�
   unmount()
 
   render(<App />)
+  click('計算道場')
   click('掛け算')
   click('30秒')
   click('START')
@@ -311,6 +322,7 @@ test('同じ条件で自己ベストの経過秒ごとの正解数と比較し�
   expect(screen.getByText('ベスト比 −2問')).toBeTruthy()
   advance(28_050)
   click('モード選択に戻る')
+  click('計算道場')
   click('60秒')
   click('START')
   advance(5_000)
@@ -320,6 +332,7 @@ test('同じ条件で自己ベストの経過秒ごとの正解数と比較し�
 test('スコアだけの自己ベストは維持し、タイ記録でカーブを補完する', () => {
   localStorage.setItem('ke-sangame:personal-best:multiply:1:30', '120')
   render(<App />)
+  click('計算道場')
   click('掛け算')
   click('30秒')
   click('START')
@@ -341,8 +354,8 @@ test('スコアだけの自己ベストは維持し、タイ記録でカーブ�
 
 test('モンスター討伐モードの30秒でチャージ結果を表示し、再戦時にリセットする', () => {
   render(<App />)
+  click('モンスター討伐')
   click('掛け算')
-  click('モンスター討伐モード')
   click('30秒')
   click('START')
   advance(3_000)
@@ -391,7 +404,7 @@ test('モンスター討伐モードの30秒でチャージ結果を表示し、
 
 test.each(['30秒', '正確'])('計算道場の%sでチャージ画面とチャージ結果を表示しない', (duration) => {
   render(<App />)
-  expect(screen.getByRole('button', { name: '計算道場', pressed: true })).toBeTruthy()
+  click('計算道場')
   click('掛け算')
   click(duration)
   click('START')
@@ -412,22 +425,22 @@ test.each(['30秒', '正確'])('計算道場の%sでチャージ画面とチャ�
 
 test('選択した表示モードを次の起動時にも復元する', () => {
   const { unmount } = render(<App />)
-  click('モンスター討伐モード')
+  click('モンスター討伐')
   unmount()
 
   const next = render(<App />)
-  expect(screen.getByRole('button', { name: 'モンスター討伐モード', pressed: true })).toBeTruthy()
+  expect(screen.getByRole('button', { name: 'モンスター討伐' }).dataset.selected).toBe('true')
   click('計算道場')
   next.unmount()
 
   render(<App />)
-  expect(screen.getByRole('button', { name: '計算道場', pressed: true })).toBeTruthy()
+  expect(screen.getByRole('button', { name: '計算道場' }).dataset.selected).toBe('true')
 })
 
 test('完走とスキップで討伐記録を一度ずつ更新する', () => {
   render(<App />)
+  click('モンスター討伐')
   click('掛け算')
-  click('モンスター討伐モード')
   click('30秒')
   click('START')
   advance(3_000)
@@ -463,7 +476,7 @@ test('完走とスキップで討伐記録を一度ずつ更新する', () => {
 
 test.each(['誤答', 'パス', 'お手つき1回'])('刹那の正確で%sは即敗北になる', (reason) => {
   render(<App />)
-  click('刹那')
+  click('刹那の見切り')
   click('正確')
   click('START')
 
@@ -491,7 +504,7 @@ test.each(['誤答', 'パス', 'お手つき1回'])('刹那の正確で%sは即�
 test('刹那の正確はCPUの制限時間を過ぎても正解で続き、専用の自己ベストを保存する', () => {
   const clock = vi.spyOn(performance, 'now').mockReturnValue(0)
   render(<App />)
-  click('刹那')
+  click('刹那の見切り')
   click('正確')
   click('START')
 
@@ -504,6 +517,7 @@ test('刹那の正確はCPUの制限時間を過ぎても正解で続き、専�
   advance(SETSUNA.betweenRoundsMs)
   expect(screen.getByText('第2戦')).toBeTruthy()
   click('モード選択')
+  click('刹那の見切り')
   expect(screen.getByText('1人')).toBeTruthy()
   click('通常')
   expect(screen.getByText('0人')).toBeTruthy()
@@ -512,7 +526,7 @@ test('刹那の正確はCPUの制限時間を過ぎても正解で続き、専�
 test('刹那は6人抜きの先まで自動進行し、敗北後も自己ベストを保存する', () => {
   const clock = vi.spyOn(performance, 'now').mockReturnValue(0)
   render(<App />)
-  click('刹那')
+  click('刹那の見切り')
   expect(screen.queryByRole('group', { name: '演算' })).toBeNull()
   click('初級')
   click('START')
@@ -544,13 +558,14 @@ test('刹那は6人抜きの先まで自動進行し、敗北後も自己ベス�
   expect(screen.getByText('0.010秒')).toBeTruthy()
   expect(screen.queryByText(/ランキング/)).toBeNull()
   click('モード選択')
+  click('刹那の見切り')
   expect(screen.getByText('6人')).toBeTruthy()
 })
 
 test('刹那では長押しを除き、合図前の2回の入力で敗北する', () => {
   render(<App />)
   click('自動で確定する')
-  click('刹那')
+  click('刹那の見切り')
   click('START')
   fireEvent.keyDown(window, { key: '4' })
   expect(screen.getByText('お手つき 1 / 2')).toBeTruthy()
@@ -584,7 +599,7 @@ test('音量を変更し、ミュートの切り替えと再読み込み後も�
 test('刹那は合図と問題を同時表示し、決着後の対戦間だけ一時停止できる', () => {
   const clock = vi.spyOn(performance, 'now').mockReturnValue(1000)
   render(<App />)
-  click('刹那')
+  click('刹那の見切り')
   click('START')
   advance(2124)
   expect(screen.queryByText('！')).toBeNull()
@@ -617,7 +632,7 @@ test('刹那は合図と問題を同時表示し、決着後の対戦間だけ�
 
 test('刹那では連戦中のお手つきは累積するが、次戦の回答欄は空になる', () => {
   render(<App />)
-  click('刹那')
+  click('刹那の見切り')
   click('START')
   click('Enter')
   advance(2125)
@@ -634,7 +649,7 @@ test('刹那では連戦中のお手つきは累積するが、次戦の回答�
 test('刹那は開始前に選んだ難易度を連戦の2桁問題に反映する', () => {
   const clock = vi.spyOn(performance, 'now').mockReturnValue(1000)
   render(<App />)
-  click('刹那')
+  click('刹那の見切り')
   click('上級')
   click('START')
   for (let round = 0; round < 2; round++) {
@@ -658,7 +673,7 @@ test('刹那は開始前に選んだ難易度を連戦の2桁問題に反映す�
 test.each(['誤答', 'お手つき2回', 'CPUに先を越された'])('刹那の%sでは敵剣士が一閃する', (reason) => {
   const clock = vi.spyOn(performance, 'now').mockReturnValue(1000)
   render(<App />)
-  click('刹那')
+  click('刹那の見切り')
   click('START')
   if (reason === 'お手つき2回') {
     click('Enter')
@@ -681,7 +696,7 @@ test('刹那の段位と強敵の解放を復元し、個別再戦の勝敗・�
   const clock = vi.spyOn(performance, 'now').mockReturnValue(1000)
   vi.mocked(Math.random).mockReturnValue(0)
   const { unmount } = render(<App />)
-  click('刹那')
+  click('刹那の見切り')
   fireEvent.click(screen.getByText('強敵・個別再戦'))
   expect(screen.getByText('？？？（未遭遇）')).toBeTruthy()
   expect(screen.queryByRole('button', { name: '剣豪に再戦' })).toBeNull()
@@ -699,6 +714,7 @@ test('刹那の段位と強敵の解放を復元し、個別再戦の勝敗・�
   unmount()
 
   const resumed = render(<App />)
+  click('刹那の見切り')
   expect(screen.getByText('三段')).toBeTruthy()
   expect(screen.getByText('10人')).toBeTruthy()
   fireEvent.click(screen.getByText('強敵・個別再戦'))
@@ -719,6 +735,7 @@ test('刹那の段位と強敵の解放を復元し、個別再戦の勝敗・�
   resumed.unmount()
 
   render(<App />)
+  click('刹那の見切り')
   expect(screen.getByText('無双')).toBeTruthy()
   expect(screen.getByText('10人')).toBeTruthy()
   expect(screen.getByText('0.150秒')).toBeTruthy()
@@ -730,7 +747,7 @@ test('刹那の段位と強敵の解放を復元し、個別再戦の勝敗・�
   expect(screen.getByText('？？？（未遭遇）')).toBeTruthy()
 })
 
-test.each(['計算道場', 'モンスター討伐モード'])('%sで設定の再読み込み後に桁数一致で自動確定する', (presentation) => {
+test.each(['計算道場', 'モンスター討伐'])('%sで設定の再読み込み後に桁数一致で自動確定する', (presentation) => {
   vi.mocked(Math.random).mockReturnValue(0.5)
   const { unmount } = render(<App />)
   const setting = () => screen.getByRole('button', { name: '自動で確定する' })
@@ -761,7 +778,7 @@ test.each([true, false])('刹那の自動確定が %s のときに対応する�
   vi.mocked(Math.random).mockReturnValue(0)
   render(<App />)
   if (autoConfirm) click('自動で確定する')
-  click('刹那')
+  click('刹那の見切り')
   click('START')
   fireEvent.keyDown(window, { key: autoConfirm ? 'Enter' : '0' })
   expect(screen.getByText('合図を待て')).toBeTruthy()

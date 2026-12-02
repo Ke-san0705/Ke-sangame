@@ -51,6 +51,7 @@ test('STARTからキーボードで回答し、時間切れで結果へ進む', 
   vi.spyOn(Math, 'random').mockReturnValue(0.25)
   const first = createQuestionGenerator()(1, 'mix')
   render(<App />)
+  fireEvent.click(screen.getByRole('button', { name: '計算道場' }))
   fireEvent.click(screen.getByRole('button', { name: 'ミックス' }))
   fireEvent.click(screen.getByRole('button', { name: 'START' }))
   expect(screen.getByRole('status').textContent).toBe('3')
