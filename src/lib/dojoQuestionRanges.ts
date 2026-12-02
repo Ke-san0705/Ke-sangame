@@ -1,0 +1,53 @@
+import type { AlgebraMode } from './algebra-questions'
+import type { CalculusMode } from './calculus-questions'
+import type { GameMode, PlayMode } from './gameMode'
+import type { GeometryMode } from './geometry-questions'
+
+type Ranges = readonly [string, string, string, string, string]
+
+const arithmetic = {
+  add: ['1桁＋1桁', '2桁＋2桁', '4桁＋3桁まで', '4桁＋4桁', '4桁＋4桁'],
+  subtract: ['18以下の数 − 1桁（答えは0〜9）', '2桁−2桁（答えは0以上）', '4桁−3桁まで', '4桁−4桁', '4桁−4桁'],
+  multiply: ['九九', '2桁×1桁、または2桁×（11・10の倍数）', '2桁×2桁まで', '2桁×3桁まで', '3桁×3桁まで'],
+  divide: ['九九の逆', '2〜3桁÷1桁', '4桁÷2桁まで', '4桁÷2桁まで', '4桁÷3桁まで'],
+} satisfies Record<Exclude<GameMode['operation'], 'mix'>, Ranges>
+
+const geometry = {
+  triangle: ['三角形の面積', '三角形の高さ', '三角柱の体積', '三角柱の高さ', '三角形の面積・高さ、三角柱の体積・高さ'],
+  quadrilateral: ['長方形・正方形の面積', '平行四辺形・台形の面積', '長方形の横の長さ', '直方体・立方体の体積', '直方体の高さ、台形柱の体積'],
+  circle: ['円の面積', '円の半径', '円柱の体積', '円柱の高さ', '円の面積・半径、円柱の体積・高さ'],
+  mix: ['三角形・長方形・正方形の面積', '平行四辺形・台形の面積', '長方形の横の長さ、円の面積', '直方体・立方体・三角柱の体積', '円柱・台形柱の体積、直方体の高さ'],
+} satisfies Record<GeometryMode, Ranges>
+
+const algebra = {
+  linear: ['足し引きの1次方程式', '係数や定数項のある1次方程式', '両辺に文字がある1次方程式', '両辺に文字があり、解が負の1次方程式', 'Lv.1〜4の1次方程式から出題'],
+  quadratic: ['正の整数解を持つ2次方程式', '正と負の整数解を持つ2次方程式', '小数の解を持つ2次方程式', '最高次の係数が1以外で、正と負の整数解を持つ2次方程式', 'Lv.1〜4の2次方程式から出題'],
+  system: ['小さな係数の連立方程式', '係数が1〜4の連立方程式', '係数が5〜12の連立方程式', '負の解を含む連立方程式', 'Lv.1〜4の連立方程式から出題'],
+  mix: ['足し引きの1次方程式', '係数や定数項のある1次方程式', '連立方程式', '2次方程式', '2次方程式・連立方程式・両辺に文字がある1次方程式'],
+} satisfies Record<AlgebraMode, Ranges>
+
+const calculus = {
+  derivative: ['単項式の微分', '2次多項式の微分', '接線の傾き', '位置の式から速度・加速度を求める', '接線の傾き、速度、2階微分'],
+  integral: ['単項式の定積分', '2次多項式の定積分', '曲線とx軸で囲まれた面積', '放物線と直線で囲まれた面積', '曲線で囲まれた面積、速度から移動距離を求める'],
+  mix: ['2乗・3乗の微分', '2次多項式の微分', '定数・1次・2次の単項式の定積分', '2次多項式の定積分', '接線の傾き、速度・加速度'],
+} satisfies Record<CalculusMode, Ranges>
+
+export function dojoQuestionRange(mode: PlayMode): string {
+  const index = mode.level - 1
+  switch (mode.domain) {
+    case 'geometry': return geometry[mode.geometryMode ?? 'mix'][index]
+    case 'algebra': return algebra[mode.algebraMode ?? 'mix'][index]
+    case 'calculus': return calculus[mode.calculusMode ?? 'mix'][index]
+  }
+  const { operation, level } = mode
+  const ranges = operation === 'mix'
+    ? Object.values(arithmetic).map((range) => range[index])
+    : [arithmetic[operation][index]]
+  const extras = []
+  if (level >= 3) {
+    extras.push(operation === 'divide' ? '負の数も出題' : '小数・負の数も出題')
+  }
+  if (level >= 4 && operation === 'mix') extras.push('括弧付きの足し算・引き算も出題')
+  if (operation === 'mix' || operation === 'divide') extras.push('割り算は割り切れる問題')
+  return [ranges.join('、'), ...extras].join('。') + '。'
+}

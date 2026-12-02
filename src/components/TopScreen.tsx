@@ -6,6 +6,7 @@ import { readStrongEnemy, setsunaRank } from '../lib/setsunaProgress'
 import { setsunaDifficulties, setsunaStrongEnemy, type SetsunaDifficulty } from '../lib/setsunaConfig'
 import { SetsunaDuelRecord, SetsunaRecords } from './SetsunaScreen'
 import { DifficultyInfo } from './DifficultyInfo'
+import { DomainList, GenreSelection } from './GenreSelection'
 import { durations, levels, operations, presentations, type GamePresentation, type PlayMode } from '../lib/gameMode'
 import { scoreAttackRules } from '../lib/scoreAttack'
 import { domains, dojoQuestionGenerators, type DojoDomain } from '../lib/dojoQuestions'
@@ -17,6 +18,8 @@ type TopScreenProps = {
   replayRecords: ReplayRecords
   presentation: GamePresentation
   showSettings: boolean
+  chooseGenre: boolean
+  onDomainChange: (domain: DojoDomain) => void
   onBack: () => void
   setsunaDifficulty: SetsunaDifficulty
   setsunaAccuracy: boolean
@@ -35,7 +38,6 @@ type TopScreenProps = {
   onRanking: () => void
 }
 
-const domainKeys = Object.keys(domains) as DojoDomain[]
 const geometryOptions = [
   ['triangle', '三角形'],
   ['quadrilateral', '四角形'],
@@ -70,7 +72,7 @@ function focusSettingsHeading(heading: HTMLHeadingElement | null) {
 }
 
 export function TopScreen({
-  mode, replayRecords, presentation, showSettings, onBack, onPresentationChange, setsunaDifficulty, onSetsunaDifficultyChange,
+  mode, replayRecords, presentation, showSettings, chooseGenre, onDomainChange, onBack, onPresentationChange, setsunaDifficulty, onSetsunaDifficultyChange,
   setsunaAccuracy, onSetsunaAccuracyChange,
   autoConfirm, onAutoConfirmChange, volume, onVolumeChange, muted, onToggleMute, onModeChange, onStart, onRanking, onSetsunaRematch,
 }: TopScreenProps) {
@@ -87,6 +89,13 @@ export function TopScreen({
   const unavailable = chooseDomain && !dojoQuestionGenerators[domain]
   const volumePercent = Math.round(volume * max)
   const accuracyDescription = <p id="dojo-accuracy-description">時間無制限・ミス1回（パス含む）で終了</p>
+  const startButton = (
+    <>
+      <button type="button" className="start-button" onClick={onStart} disabled={unavailable}
+        aria-describedby={unavailable ? 'dojo-start-status' : scoreAttack ? 'score-attack-rules' : undefined}>START</button>
+      {unavailable && <p id="dojo-start-status" role="status">この分野は問題が未登録のため開始できません。</p>}
+    </>
+  )
   return (
     <main className="top-screen">
       <header className="top-header">
@@ -109,8 +118,8 @@ export function TopScreen({
         <h1>計算無双</h1>
         {showSettings && (
           <div className="mode-settings-header">
-            <button type="button" onClick={onBack}>モード選択に戻る</button>
-            <h2 ref={focusSettingsHeading} tabIndex={-1}>{presentations[presentation]}</h2>
+            <button type="button" onClick={onBack}>{chooseDomain ? '1つ戻る' : 'モード選択に戻る'}</button>
+            <h2 key={chooseGenre ? 'genre' : presentation} ref={focusSettingsHeading} tabIndex={-1}>{presentations[presentation]}</h2>
           </div>
         )}
       </header>
@@ -172,30 +181,28 @@ export function TopScreen({
             ) : <p>？？？（未遭遇）</p>}
           </details>
         </section>
-      ) : (
-        <>
-          {chooseDomain && (
-            <section className="domain-setup" aria-labelledby="dojo-domain">
-              <h2 id="dojo-domain">分野</h2>
-              <div className="domain-options" role="group" aria-labelledby="dojo-domain">
-                {domainKeys.map((selection) => (
-                  <button
-                    key={selection}
-                    type="button"
-                    aria-pressed={domain === selection}
-                    onClick={() => onModeChange({ ...mode, domain: selection })}
-                  >
-                    {domains[selection]}
-                  </button>
-                ))}
-              </div>
-            </section>
+      ) : chooseGenre || scoreAttack ? (
+        <GenreSelection domain={domain} onSelect={onDomainChange}>
+          {scoreAttack && (
+            <>
+              <p id="score-attack-rules">
+                選択中の分野 {domains[domain]}<br />
+                Lv.{scoreAttackRules.level}・{scoreAttackRules.duration}秒・MIX 固定（出題は日本時間0時に更新）
+              </p>
+              {startButton}
+            </>
           )}
-          {scoreAttack ? (
-            <p id="score-attack-rules">
-              Lv.{scoreAttackRules.level}・{scoreAttackRules.duration}秒・MIX 固定（出題は日本時間0時に更新）
-            </p>
-          ) : <div className={dojo ? 'dojo-settings' : 'monster-settings'}>
+        </GenreSelection>
+      ) : (
+        <div className={dojo ? 'genre-layout' : 'monster-settings'}>
+          {dojo && <DomainList selected={domain} onSelect={onDomainChange} />}
+          <div className={dojo ? 'dojo-settings' : 'monster-settings'}>
+            {dojo && (
+              <header className="dojo-settings-heading">
+                <h3>難易度設定</h3>
+                <DifficultyInfo mode={{ ...mode, domain }} />
+              </header>
+            )}
             {arithmetic && (
               <div className="operation-options" role="group" aria-label="演算">
                 {operationKeys.map((operation) => (
@@ -295,18 +302,12 @@ export function TopScreen({
               {dojo && accuracyDescription}
             </div>
             {!dojo && accuracyDescription}
-            {dojo && arithmetic && <DifficultyInfo />}
-          </div>}
-        </>
+            {dojo && startButton}
+          </div>
+        </div>
       ))}
 
-      {showSettings && (
-        <>
-          <button type="button" className="start-button" onClick={onStart} disabled={unavailable}
-            aria-describedby={unavailable ? 'dojo-start-status' : scoreAttack ? 'score-attack-rules' : undefined}>START</button>
-          {unavailable && <p id="dojo-start-status" role="status">この分野は問題が未登録のため開始できません。</p>}
-        </>
-      )}
+      {showSettings && !chooseDomain && startButton}
       <p className="top-replay-records">
         <span>{`累計KO数 ${replayRecords.totalKoCount.toLocaleString('ja-JP')}`}</span>
         <span>{`最大飛距離 ${replayRecords.maxDistanceKm.toLocaleString('ja-JP')} km`}</span>

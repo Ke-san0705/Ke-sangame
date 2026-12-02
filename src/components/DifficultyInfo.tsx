@@ -1,5 +1,7 @@
 import { useRef } from 'react'
-import { levels } from '../lib/gameMode'
+import { levels, type PlayMode } from '../lib/gameMode'
+import { domains } from '../lib/dojoQuestions'
+import { dojoQuestionRange } from '../lib/dojoQuestionRanges'
 import type { Level } from '../lib/question-generator'
 import { basePointsByLevel, missPenalty } from '../lib/score'
 
@@ -17,7 +19,8 @@ const questionRanges = {
 
 const rangeLabels = ['足し算', '引き算', '掛け算', '割り算', '追加要素']
 
-export function DifficultyInfo() {
+export function DifficultyInfo({ mode }: { mode?: PlayMode }) {
+  const dialogTitle = mode ? '遊び方・出題範囲' : title
   const dialog = useRef<HTMLDialogElement>(null)
 
   return (
@@ -26,15 +29,23 @@ export function DifficultyInfo() {
         type="button"
         className="difficulty-info-button"
         aria-haspopup="dialog"
+        aria-label={dialogTitle}
         onClick={() => dialog.current?.showModal()}
       >
-        {title}
+        {mode ? '？' : title}
       </button>
       <dialog ref={dialog} className="difficulty-info" aria-labelledby="difficulty-info-title">
         <header>
-          <h2 id="difficulty-info-title">{title}</h2>
+          <h2 id="difficulty-info-title">{dialogTitle}</h2>
           <button type="button" onClick={() => dialog.current?.close()}>閉じる</button>
         </header>
+
+        {mode && (
+          <section>
+            <h3>{domains[mode.domain ?? 'arithmetic']} Lv.{mode.level} {levels[mode.level]}</h3>
+            <p>{dojoQuestionRange(mode)}</p>
+          </section>
+        )}
 
         <h3>スコア計算</h3>
         <p>正解数 × 基本点 × 正確率係数 × コンボ係数を四捨五入し、ミス減点を引きます。</p>
@@ -49,21 +60,25 @@ export function DifficultyInfo() {
           <dd>不正解・パス1回につき{missPenalty}点減点。正確率は正解数を「正解数＋不正解数＋パス数」で割った割合です。</dd>
         </dl>
 
-        <h3>レベル別の出題範囲</h3>
-        <p>割り算はすべて割り切れる問題です。</p>
-        {levelKeys.map((level) => (
-          <section key={level}>
-            <h4>Lv.{level} {levels[level]}</h4>
-            <dl>
-              {questionRanges[level].map((range, index) => (
-                <div key={rangeLabels[index]}>
-                  <dt>{rangeLabels[index]}</dt>
-                  <dd>{range}</dd>
-                </div>
-              ))}
-            </dl>
-          </section>
-        ))}
+        {!mode && (
+          <>
+            <h3>レベル別の出題範囲</h3>
+            <p>割り算はすべて割り切れる問題です。</p>
+            {levelKeys.map((level) => (
+              <section key={level}>
+                <h4>Lv.{level} {levels[level]}</h4>
+                <dl>
+                  {questionRanges[level].map((range, index) => (
+                    <div key={rangeLabels[index]}>
+                      <dt>{rangeLabels[index]}</dt>
+                      <dd>{range}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </section>
+            ))}
+          </>
+        )}
       </dialog>
     </>
   )
