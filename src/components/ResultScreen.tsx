@@ -4,7 +4,8 @@ import { getRankProgress } from '../lib/score'
 import type { savePersonalBest } from '../lib/personalBest'
 import type { GameMode, PlayMode } from '../lib/gameMode'
 import type { saveReplayRecords } from '../lib/replayRecords'
-import { rankingConfigured } from '../lib/ranking'
+import type { DojoDomain } from '../lib/dojoQuestions'
+import { rankingConfigured, submitRanking, submitScoreAttackScore } from '../lib/ranking'
 import { RankingRegistration } from './RankingRegistration'
 import './ResultScreen.css'
 
@@ -13,15 +14,16 @@ type ResultScreenProps = {
   personalBest: ReturnType<typeof savePersonalBest>
   replayRecords: ReturnType<typeof saveReplayRecords>
   mode: PlayMode
+  scoreAttackDay?: string
   playedOnline: boolean
   online: boolean
-  onViewRanking: (mode: GameMode) => void
+  onViewRanking: (mode: GameMode, scoreAttackDomain?: DojoDomain) => void
   onReplay: () => void
   onBack: () => void
 }
 
 export function ResultScreen({
-  result, personalBest, replayRecords, mode, playedOnline, online, onViewRanking, onReplay, onBack,
+  result, personalBest, replayRecords, mode, scoreAttackDay, playedOnline, online, onViewRanking, onReplay, onBack,
 }: ResultScreenProps) {
   const {
     correctCount, missCount, accuracy, score, averageAnswerSeconds, reviewQuestions,
@@ -30,7 +32,9 @@ export function ResultScreen({
 
   const { isNewRecord, pointsToBest } = personalBest
   const { title, pointsToNextRank } = getRankProgress(score)
-  const rankingEligible = !mode.scoreAttack && (mode.domain ?? 'arithmetic') === 'arithmetic'
+  const domain = mode.domain ?? 'arithmetic'
+  const scoreAttack = scoreAttackDay ? { day: scoreAttackDay, domain } : undefined
+  const rankingEligible = scoreAttack !== undefined || domain === 'arithmetic'
 
   return (
     <main className="result-screen">
@@ -129,18 +133,17 @@ export function ResultScreen({
       </section>
       {!rankingEligible && (
         <p className="result-ranking-status">
-          {mode.scoreAttack ? 'スコアアタックでは分野ごとの自己ベストを記録します。' : 'この分野は自己ベストのみ対象です。'}
+          この分野は自己ベストのみ対象です。
         </p>
       )}
       {rankingEligible && !playedOnline && <p className="result-ranking-status">オフラインでのプレイは自己ベストのみ対象です。</p>}
       {rankingEligible && playedOnline && rankingConfigured() && (
         <RankingRegistration
-          mode={mode}
-          correctCount={correctCount}
-          missCount={missCount}
-          maxCombo={maxCombo}
+          submit={(nickname) => scoreAttack
+            ? submitScoreAttackScore(scoreAttack, nickname, score, correctCount, missCount, maxCombo)
+            : submitRanking(mode, nickname, correctCount, missCount, maxCombo)}
           online={online}
-          onViewRanking={() => onViewRanking(mode)}
+          onViewRanking={() => onViewRanking(mode, scoreAttack?.domain)}
         />
       )}
       <div className="result-actions">

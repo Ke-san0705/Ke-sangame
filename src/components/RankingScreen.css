@@ -8,6 +8,10 @@
   gap: 8px;
 }
 
+.ranking-category {
+  grid-column: 1 / -1;
+}
+
 .ranking-filters select {
   min-block-size: 44px;
   padding-inline: 6px;

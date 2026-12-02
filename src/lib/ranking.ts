@@ -1,4 +1,8 @@
+import type { DojoDomain } from './dojoQuestions'
+import { getScoreAttackDay } from './scoreAttack'
 import type { GameMode } from './gameMode'
+
+export type ScoreAttackCategory = { day: string; domain: DojoDomain }
 
 export type RankingEntry = { id: number; nickname: string; score: number }
 
@@ -36,7 +40,7 @@ const categoryParams = (mode: GameMode) => ({
 })
 
 async function rankingRpc(
-  name: 'submit_ranking_score' | 'get_rankings',
+  name: 'submit_ranking_score' | 'get_rankings' | 'submit_score_attack_score' | 'get_score_attack_rankings',
   params: Record<string, string | number>,
   signal?: AbortSignal,
 ): Promise<RankingEntry[]> {
@@ -65,19 +69,47 @@ export function getRankings(mode: GameMode, signal: AbortSignal) {
   return rankingRpc('get_rankings', categoryParams(mode), signal)
 }
 
-export async function submitRanking(mode: GameMode, nickname: string, correctCount: number, missCount: number, maxCombo: number) {
+function getDeviceId() {
   let deviceId = localStorage.getItem(deviceKey)
   if (!deviceId) {
     deviceId = crypto.randomUUID()
     localStorage.setItem(deviceKey, deviceId)
   }
+  return deviceId
+}
+
+export async function submitRanking(mode: GameMode, nickname: string, correctCount: number, missCount: number, maxCombo: number) {
   const entries = await rankingRpc('submit_ranking_score', {
     ...categoryParams(mode),
     p_nickname: nickname,
     p_correct_count: correctCount,
     p_miss_count: missCount,
     p_max_combo: maxCombo,
-    p_device_id: deviceId,
+    p_device_id: getDeviceId(),
+  })
+  if (!entries.length) throw new RankingError('登録結果を確認できませんでした。')
+}
+
+export function getScoreAttackRankings({ day, domain }: ScoreAttackCategory, signal: AbortSignal) {
+  return rankingRpc('get_score_attack_rankings', { p_day: day, p_domain: domain }, signal)
+}
+
+export async function submitScoreAttackScore(
+  { day, domain }: ScoreAttackCategory, nickname: string, score: number,
+  correctCount: number, missCount: number, maxCombo: number,
+) {
+  if (day !== getScoreAttackDay()) {
+    throw new RankingError('日付が変わったため、このスコアは登録できません。')
+  }
+  const entries = await rankingRpc('submit_score_attack_score', {
+    p_day: day,
+    p_domain: domain,
+    p_score: score,
+    p_nickname: nickname,
+    p_correct_count: correctCount,
+    p_miss_count: missCount,
+    p_max_combo: maxCombo,
+    p_device_id: getDeviceId(),
   })
   if (!entries.length) throw new RankingError('登録結果を確認できませんでした。')
 }

@@ -12,7 +12,7 @@ import {
 } from './lib/gameMode'
 import { createSoundEffects, readMuted, readVolume, saveMuted, saveVolume } from './lib/soundEffects'
 import { readReplayRecords, saveReplayRecords } from './lib/replayRecords'
-import { dojoQuestionGenerators } from './lib/dojoQuestions'
+import { dojoQuestionGenerators, type DojoDomain } from './lib/dojoQuestions'
 import { getScoreAttackDay, scoreAttackRules } from './lib/scoreAttack'
 import type { QuestionMode } from './lib/question-generator'
 
@@ -30,8 +30,8 @@ type Screen =
   | { name: 'top' }
   | { name: 'setsuna'; attempt: number; rematch: boolean }
   | { name: 'game'; mode: PlayMode; skipCountdown: boolean; bestCurve?: number[]; scoreAttackDay?: string }
-  | { name: 'result'; mode: PlayMode; result: GameResult; personalBest: ReturnType<typeof savePersonalBest>; replayRecords: ReturnType<typeof saveReplayRecords>; playedOnline: boolean }
-  | { name: 'ranking'; mode: GameMode }
+  | { name: 'result'; mode: PlayMode; result: GameResult; personalBest: ReturnType<typeof savePersonalBest>; replayRecords: ReturnType<typeof saveReplayRecords>; playedOnline: boolean; scoreAttackDay?: string }
+  | { name: 'ranking'; mode: GameMode; scoreAttackDomain?: DojoDomain }
 
 function subscribeOnline(onChange: () => void) {
   window.addEventListener('online', onChange)
@@ -121,6 +121,7 @@ export function App() {
             : undefined
           setScreen({
             name: 'result', mode: gameMode, result, personalBest, replayRecords,
+            scoreAttackDay: screen.scoreAttackDay,
             playedOnline: playedOnline.current && isOnline(),
           })
         }}
@@ -135,9 +136,10 @@ export function App() {
         personalBest={screen.personalBest}
         replayRecords={screen.replayRecords}
         mode={screen.mode}
+        scoreAttackDay={screen.scoreAttackDay}
         playedOnline={screen.playedOnline}
         online={online}
-        onViewRanking={(mode) => setScreen({ name: 'ranking', mode })}
+        onViewRanking={(mode, scoreAttackDomain) => setScreen({ name: 'ranking', mode, scoreAttackDomain })}
         onReplay={() => startGame(screen.mode, true)}
         onBack={goBack}
       />
@@ -145,7 +147,7 @@ export function App() {
   }
 
   if (screen.name === 'ranking') {
-    return <RankingScreen initialMode={screen.mode} online={online} onBack={goBack} />
+    return <RankingScreen initialMode={screen.mode} initialScoreAttackDomain={screen.scoreAttackDomain} online={online} onBack={goBack} />
   }
 
   return (
