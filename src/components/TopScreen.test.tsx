@@ -34,8 +34,13 @@ test('トップの4枚のカードから各モードの設定を開ける', () =
     expect(card.getAttribute('aria-describedby')).toBeTruthy()
     fireEvent.click(card)
     expect(screen.getByRole('heading', { level: 2, name })).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'START' })).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: 'モード選択に戻る' }))
+    if (name === '計算道場') {
+      expect(screen.queryByRole('button', { name: 'START' })).toBeNull()
+    } else {
+      expect(screen.getByRole('button', { name: 'START' })).toBeTruthy()
+    }
+    const back = ['計算道場', 'スコアアタック'].includes(name) ? '1つ戻る' : 'モード選択に戻る'
+    fireEvent.click(screen.getByRole('button', { name: back }))
   }
 })
 
@@ -46,6 +51,7 @@ test('既定のミックス・初級・60秒で開始できる', () => {
 
   expect(screen.getByRole('heading', { level: 1, name: '計算無双' })).toBeTruthy()
   fireEvent.click(screen.getByRole('button', { name: '計算道場' }))
+  fireEvent.click(screen.getByRole('button', { name: '四則演算' }))
   expect(screen.getByRole('button', { name: 'ミックス', pressed: true })).toBeTruthy()
   fireEvent.click(screen.getByRole('button', { name: 'START' }))
   act(() => vi.advanceTimersByTime(3_000))
@@ -61,6 +67,7 @@ test('選んだ演算・レベル・時間でゲームが始まる', () => {
   render(<App />)
 
   fireEvent.click(screen.getByRole('button', { name: '計算道場' }))
+  fireEvent.click(screen.getByRole('button', { name: '四則演算' }))
   fireEvent.click(screen.getByRole('button', { name: '掛け算' }))
   fireEvent.click(screen.getByRole('button', { name: /Lv\.4/ }))
   fireEvent.click(screen.getByRole('button', { name: '30秒' }))
@@ -83,24 +90,23 @@ test('ランキング画面を開いてモード選択に戻れる', () => {
   expect(screen.getByRole('group', { name: 'ゲームモード' })).toBeTruthy()
 })
 
-test('難易度選択画面でスコア計算と全レベルの出題範囲を確認できる', () => {
+test('難易度設定の？からスコア計算と選択中のレベルの出題範囲を確認できる', () => {
   render(<App />)
 
   fireEvent.click(screen.getByRole('button', { name: '計算道場' }))
+  fireEvent.click(screen.getByRole('button', { name: '四則演算' }))
   const level = screen.getByRole('button', { name: /Lv\.4/ })
-  const info = screen.getByRole('button', { name: 'スコア計算・出題範囲' })
+  const info = screen.getByRole('button', { name: '遊び方・出題範囲' })
   fireEvent.click(level)
   fireEvent.click(info)
 
-  const dialog = within(screen.getByRole('dialog', { name: 'スコア計算・出題範囲' }))
+  const dialog = within(screen.getByRole('dialog', { name: '遊び方・出題範囲' }))
   for (const label of ['基本点', '正確率係数', 'コンボ係数', 'ミス減点']) {
     expect(dialog.getByText(label, { selector: 'dt' })).toBeTruthy()
   }
-  for (const level of [1, 2, 3, 4, 5]) {
-    expect(dialog.getByRole('heading', { name: new RegExp(`^Lv\\.${level} `) })).toBeTruthy()
-  }
-  expect(dialog.getByText(/相手が10の倍数または11/)).toBeTruthy()
-  expect(dialog.getByText(/答えは6桁以内/)).toBeTruthy()
+  expect(dialog.getByRole('heading', { name: '四則演算 Lv.4 超級' })).toBeTruthy()
+  expect(dialog.getByText(/2桁×3桁まで/)).toBeTruthy()
+  expect(dialog.queryByRole('heading', { name: /Lv\.5/ })).toBeNull()
 
   fireEvent.click(dialog.getByRole('button', { name: '閉じる' }))
   expect(screen.queryByRole('dialog')).toBeNull()
@@ -111,6 +117,7 @@ test.each(['図形', '文字式', '微積分'])('%sは演算を選ばずに設�
   render(<App />)
 
   fireEvent.click(screen.getByRole('button', { name: '計算道場' }))
+  fireEvent.click(screen.getByRole('button', { name: '四則演算' }))
   const domains = within(screen.getByRole('group', { name: '分野' }))
   expect(domains.getByRole('button', { name: '四則演算', pressed: true })).toBeTruthy()
   fireEvent.click(screen.getByRole('button', { name: '掛け算' }))
@@ -124,7 +131,8 @@ test.each(['図形', '文字式', '微積分'])('%sは演算を選ばずに設�
   expect(screen.getByRole<HTMLButtonElement>('button', { name: 'START' }).disabled).toBe(true)
   expect(screen.getByRole('status').textContent).toContain('問題が未登録')
 
-  fireEvent.click(screen.getByRole('button', { name: 'モード選択に戻る' }))
+  fireEvent.click(screen.getByRole('button', { name: '1つ戻る' }))
+  fireEvent.click(screen.getByRole('button', { name: '1つ戻る' }))
   fireEvent.click(screen.getByRole('button', { name: 'モンスター討伐' }))
   expect(screen.queryByRole('group', { name: '分野' })).toBeNull()
   expect(screen.getByRole('button', { name: '掛け算', pressed: true })).toBeTruthy()
@@ -139,4 +147,78 @@ test.each(['図形', '文字式', '微積分'])('%sは演算を選ばずに設�
   fireEvent.click(screen.getByRole('button', { name: '四則演算' }))
   expect(screen.getByRole('button', { name: '掛け算', pressed: true })).toBeTruthy()
   expect(screen.getByRole<HTMLButtonElement>('button', { name: 'START' }).disabled).toBe(false)
+})
+
+test('道場はホバーで問題例を表示し、クリックで設定へ進み、一段ずつ戻れる', () => {
+  render(<App />)
+
+  fireEvent.click(screen.getByRole('button', { name: '計算道場' }))
+  expect(screen.queryByRole('button', { name: 'START' })).toBeNull()
+  expect(screen.queryByRole('group', { name: 'レベル' })).toBeNull()
+  const geometry = screen.getByRole('button', { name: '図形' })
+  fireEvent.pointerEnter(geometry, { pointerType: 'mouse' })
+  expect(screen.getByText(/底辺6 cm/)).toBeTruthy()
+  fireEvent.click(geometry)
+
+  expect(screen.getByRole('button', { name: '図形', pressed: true })).toBeTruthy()
+  expect(screen.getByRole('group', { name: '図形の出題範囲' })).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: '1つ戻る' }))
+  expect(screen.getByRole('button', { name: '図形' })).toBeTruthy()
+  expect(screen.queryByRole('button', { name: 'START' })).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: '1つ戻る' }))
+  expect(screen.getByRole('group', { name: 'ゲームモード' })).toBeTruthy()
+})
+
+test('タッチでは同じジャンルを続けてタップすると難易度設定に進む', () => {
+  render(<App />)
+  fireEvent.click(screen.getByRole('button', { name: '計算道場' }))
+  const tap = (name: string) => {
+    const button = screen.getByRole('button', { name })
+    fireEvent.pointerDown(button, { pointerType: 'touch' })
+    fireEvent.click(button, { detail: 1 })
+  }
+
+  tap('図形')
+  expect(screen.getByText(/底辺6 cm/)).toBeTruthy()
+  tap('文字式')
+  expect(screen.getByText(/2x ＋ 3/)).toBeTruthy()
+  tap('図形')
+  expect(screen.queryByRole('group', { name: 'レベル' })).toBeNull()
+  tap('図形')
+  expect(screen.getByRole('group', { name: 'レベル' })).toBeTruthy()
+})
+
+test('出題範囲は分野・細分化・レベルの選択に連動する', () => {
+  render(<App />)
+  const click = (name: string | RegExp) => fireEvent.click(screen.getByRole('button', { name }))
+  click('計算道場')
+  click('微積分')
+  click('積分のみ')
+  click(/^Lv\.3/)
+  click('遊び方・出題範囲')
+  const dialog = within(screen.getByRole('dialog'))
+  expect(dialog.getByRole('heading', { name: '微積分 Lv.3 上級' })).toBeTruthy()
+  expect(dialog.getByText('曲線とx軸で囲まれた面積')).toBeTruthy()
+  click('閉じる')
+  click('微分のみ')
+  click('遊び方・出題範囲')
+  expect(dialog.getByText('接線の傾き')).toBeTruthy()
+})
+
+test('スコアアタックでもタッチでプレビューしてから分野を選択できる', () => {
+  render(<App />)
+  fireEvent.click(screen.getByRole('button', { name: 'スコアアタック' }))
+  const geometry = screen.getByRole('button', { name: '図形' })
+  const tap = () => {
+    fireEvent.pointerDown(geometry, { pointerType: 'touch' })
+    fireEvent.click(geometry, { detail: 1 })
+  }
+
+  tap()
+  expect(screen.getByText(/底辺6 cm/)).toBeTruthy()
+  expect(geometry.getAttribute('aria-pressed')).toBe('false')
+  tap()
+  expect(geometry.getAttribute('aria-pressed')).toBe('true')
+  expect(screen.getByText(/Lv\.3・60秒・MIX 固定/)).toBeTruthy()
+  expect(screen.queryByRole('group', { name: 'レベル' })).toBeNull()
 })

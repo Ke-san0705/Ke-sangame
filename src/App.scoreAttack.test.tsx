@@ -26,10 +26,12 @@ test('スコアアタックは固定条件で出題し、日をまたいでも�
   const prompt = () => document.querySelector('.game-expression')?.textContent
 
   click('計算道場')
+  click('四則演算')
   click('足し算')
   click(/^Lv\.5/)
   click('30秒')
-  click('モード選択に戻る')
+  click('1つ戻る')
+  click('1つ戻る')
   click('スコアアタック')
   expect(screen.getByText(/Lv\.3・60秒・MIX 固定/)).toBeTruthy()
   expect(screen.queryByRole('group', { name: '演算' })).toBeNull()

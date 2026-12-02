@@ -27,7 +27,7 @@ const questionModes = {
 } satisfies Record<GameMode['operation'], QuestionMode>
 
 type Screen =
-  | { name: 'top' | 'setup' }
+  | { name: 'top' | 'genre' | 'setup' }
   | { name: 'setsuna'; attempt: number; rematch: boolean }
   | { name: 'game'; mode: PlayMode; skipCountdown: boolean; bestCurve?: number[]; scoreAttackDay?: string }
   | { name: 'result'; mode: PlayMode; result: GameResult; personalBest: ReturnType<typeof savePersonalBest>; replayRecords: ReturnType<typeof saveReplayRecords>; playedOnline: boolean; scoreAttackDay?: string }
@@ -155,8 +155,16 @@ export function App() {
       mode={mode}
       replayRecords={readReplayRecords()}
       presentation={presentation}
-      showSettings={screen.name === 'setup'}
-      onBack={goBack}
+      showSettings={screen.name !== 'top'}
+      chooseGenre={screen.name === 'genre'}
+      onBack={() => {
+        if (screen.name === 'setup' && presentation === 'calculation') setScreen({ name: 'genre' })
+        else goBack()
+      }}
+      onDomainChange={(domain) => {
+        setMode({ ...mode, domain })
+        if (screen.name === 'genre') setScreen({ name: 'setup' })
+      }}
       setsunaDifficulty={setsunaDifficulty}
       setsunaAccuracy={setsunaAccuracy}
       onSetsunaAccuracyChange={setSetsunaAccuracy}
@@ -165,7 +173,7 @@ export function App() {
       onPresentationChange={(selection) => {
         setPresentation(selection)
         saveGamePresentation(selection)
-        setScreen({ name: 'setup' })
+        setScreen({ name: selection === 'calculation' ? 'genre' : 'setup' })
       }}
       volume={volume}
       onVolumeChange={(value) => {
