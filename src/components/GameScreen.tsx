@@ -3,6 +3,7 @@ import { QuestionExpression } from './QuestionExpression'
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
 import { DEFAULT_AUTO_CONFIRM, matchesAnswerDigitCount } from '../lib/autoConfirm'
 import { isCorrectAnswer, type Level, type QuestionMode } from '../lib/question-generator'
+import { createScoreAttackRandom } from '../lib/scoreAttack'
 import { dojoQuestionGenerators, type DojoDomain, type DojoQuestionOptions } from '../lib/dojoQuestions'
 import type { Question } from '../lib/question'
 import { calculateCharge } from '../lib/charge'
@@ -47,6 +48,7 @@ export type GameResult = ReturnType<typeof calculateScore> & {
 
 type GameScreenProps = DojoQuestionOptions & {
   domain?: DojoDomain
+  scoreAttackDay?: string
   level: Level
   mode: QuestionMode
   duration: number | 'accuracy'
@@ -60,7 +62,7 @@ type GameScreenProps = DojoQuestionOptions & {
 }
 
 export function GameScreen({
-  domain = 'arithmetic', geometryMode, algebraMode, calculusMode, level, mode, duration, skipCountdown = false, showMonsterBattle = false, lowPower = false,
+  domain = 'arithmetic', scoreAttackDay, geometryMode, algebraMode, calculusMode, level, mode, duration, skipCountdown = false, showMonsterBattle = false, lowPower = false,
   autoConfirm = DEFAULT_AUTO_CONFIRM, bestCurve, onSound, onFinish,
 }: GameScreenProps) {
   const accuracyMode = duration === 'accuracy'
@@ -72,7 +74,8 @@ export function GameScreen({
   const [{ generateQuestion, firstQuestion }] = useState(() => {
     const createGenerator = dojoQuestionGenerators[domain]
     if (!createGenerator) throw new Error(`No question generator for ${domain}`)
-    const generateQuestion = createGenerator(level, mode, { geometryMode, algebraMode, calculusMode })
+    const random = scoreAttackDay === undefined ? undefined : createScoreAttackRandom(scoreAttackDay, domain)
+    const generateQuestion = createGenerator(level, mode, { geometryMode, algebraMode, calculusMode }, random)
     return { generateQuestion, firstQuestion: generateQuestion() }
   })
   const [question, setQuestion] = useState(firstQuestion)

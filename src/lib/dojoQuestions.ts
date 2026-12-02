@@ -20,14 +20,14 @@ export type DojoQuestionOptions = {
 }
 
 // Each factory starts a fresh round.
-export type QuestionGeneratorFactory = (level: Level, mode: QuestionMode, options?: DojoQuestionOptions) => () => Question
+export type QuestionGeneratorFactory = (level: Level, mode: QuestionMode, options?: DojoQuestionOptions, random?: () => number) => () => Question
 
 export const dojoQuestionGenerators: Partial<Record<DojoDomain, QuestionGeneratorFactory>> = {
-  arithmetic: (level, mode) => {
-    const generate = createQuestionGenerator()
+  arithmetic: (level, mode, _options, random) => {
+    const generate = createQuestionGenerator(random)
     return () => generate(level, mode)
   },
-  geometry: (level, _mode, options) => createGeometryQuestionGenerator(level, undefined, options?.geometryMode),
-  algebra: (level, _mode, options) => createAlgebraQuestionGenerator(level, undefined, options?.algebraMode),
-  calculus: (level, _mode, options) => createCalculusQuestionGenerator(level, undefined, options?.calculusMode),
+  geometry: (level, _mode, options, random) => createGeometryQuestionGenerator(level, random, options?.geometryMode),
+  algebra: (level, _mode, options, random) => createAlgebraQuestionGenerator(level, random, options?.algebraMode),
+  calculus: (level, _mode, options, random) => createCalculusQuestionGenerator(level, random, options?.calculusMode),
 }

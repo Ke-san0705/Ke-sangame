@@ -30,7 +30,7 @@ export function ResultScreen({
 
   const { isNewRecord, pointsToBest } = personalBest
   const { title, pointsToNextRank } = getRankProgress(score)
-  const arithmetic = (mode.domain ?? 'arithmetic') === 'arithmetic'
+  const rankingEligible = !mode.scoreAttack && (mode.domain ?? 'arithmetic') === 'arithmetic'
 
   return (
     <main className="result-screen">
@@ -127,9 +127,13 @@ export function ResultScreen({
           </ul>
         )}
       </section>
-      {!arithmetic && <p className="result-ranking-status">この分野は自己ベストのみ対象です。</p>}
-      {arithmetic && !playedOnline && <p className="result-ranking-status">オフラインでのプレイは自己ベストのみ対象です。</p>}
-      {arithmetic && playedOnline && rankingConfigured() && (
+      {!rankingEligible && (
+        <p className="result-ranking-status">
+          {mode.scoreAttack ? 'スコアアタックでは分野ごとの自己ベストを記録します。' : 'この分野は自己ベストのみ対象です。'}
+        </p>
+      )}
+      {rankingEligible && !playedOnline && <p className="result-ranking-status">オフラインでのプレイは自己ベストのみ対象です。</p>}
+      {rankingEligible && playedOnline && rankingConfigured() && (
         <RankingRegistration
           mode={mode}
           correctCount={correctCount}
