@@ -146,7 +146,7 @@ button[aria-pressed="true"],
   font-weight: 700;
 }
 
-.duration-options .survival-option {
+.duration-options .accuracy-option {
   grid-column: 1 / -1;
 }
 

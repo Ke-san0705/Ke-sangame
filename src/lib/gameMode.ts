@@ -22,10 +22,10 @@ export const durations = [30, 60, 120] as const
 export type GameMode = {
   operation: keyof typeof operations
   level: keyof typeof levels
-  duration: (typeof durations)[number]
+  duration: (typeof durations)[number] | 'accuracy'
 }
 
-export type PlayMode = (GameMode | (Omit<GameMode, 'duration'> & { duration: 'survival' })) & {
+export type PlayMode = GameMode & {
   domain?: DojoDomain
   calculusMode?: CalculusMode
 }

@@ -32,7 +32,7 @@ export function rankingConfigured(): boolean {
 const categoryParams = (mode: GameMode) => ({
   p_operation: mode.operation,
   p_level: mode.level,
-  p_duration_seconds: mode.duration,
+  p_duration_seconds: mode.duration === 'accuracy' ? 0 : mode.duration,
 })
 
 async function rankingRpc(

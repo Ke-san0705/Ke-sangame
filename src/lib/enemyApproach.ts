@@ -23,15 +23,13 @@ function moveEnemies(enemies: readonly Enemy[], seconds: number): Enemy[] {
   })
 }
 
-export type EnemySpawnOptions = { survival?: boolean; lowPower?: boolean }
-
-const survivalDensity = [...ENEMY_DENSITY.timed, ...ENEMY_DENSITY.survival]
+export type EnemySpawnOptions = { lowPower?: boolean }
 
 export function advanceEnemies(
   state: EnemyApproach, seconds: number, level: Level, combo: number, options: EnemySpawnOptions = {},
 ): EnemyApproach {
   const comboMultiplier = COMBO_SPAWN_MULTIPLIERS.reduce((value, entry) => combo >= entry.combo ? entry.multiplier : value, 1)
-  const phases = options.survival ? survivalDensity : ENEMY_DENSITY.timed
+  const phases = ENEMY_DENSITY.phases
   const end = state.elapsedSeconds + seconds
   let elapsed = state.elapsedSeconds
 

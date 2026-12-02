@@ -14,6 +14,8 @@ type TopScreenProps = {
   replayRecords: ReplayRecords
   presentation: GamePresentation
   setsunaDifficulty: SetsunaDifficulty
+  setsunaAccuracy: boolean
+  onSetsunaAccuracyChange: (enabled: boolean) => void
   onSetsunaRematch: () => void
   onSetsunaDifficultyChange: (difficulty: SetsunaDifficulty) => void
   onPresentationChange: (presentation: GamePresentation) => void
@@ -42,12 +44,13 @@ const presentationKeys = Object.keys(presentations) as GamePresentation[]
 
 export function TopScreen({
   mode, replayRecords, presentation, onPresentationChange, setsunaDifficulty, onSetsunaDifficultyChange,
+  setsunaAccuracy, onSetsunaAccuracyChange,
   autoConfirm, onAutoConfirmChange, volume, onVolumeChange, muted, onToggleMute, onModeChange, onStart, onRanking, onSetsunaRematch,
 }: TopScreenProps) {
   const { min, max, step } = SOUND_CONFIG.volumeControl
   const setsuna = presentation === 'setsuna' ? {
-    best: readSetsunaBest(setsunaDifficulty),
-    strongEnemy: readStrongEnemy(setsunaDifficulty),
+    best: readSetsunaBest(setsunaDifficulty, setsunaAccuracy),
+    strongEnemy: readStrongEnemy(setsunaDifficulty, setsunaAccuracy),
   } : null
   const dojo = presentation === 'calculation'
   const domain = dojo ? mode.domain ?? 'arithmetic' : 'arithmetic'
@@ -103,6 +106,16 @@ export function TopScreen({
               </button>
             ))}
           </div>
+          <div className="duration-options" role="group" aria-label="制限時間">
+            <button type="button" aria-pressed={!setsunaAccuracy} onClick={() => onSetsunaAccuracyChange(false)}>
+              通常
+            </button>
+            <button type="button" className="accuracy-option" aria-pressed={setsunaAccuracy}
+              aria-describedby="setsuna-accuracy-description" onClick={() => onSetsunaAccuracyChange(true)}>
+              正確
+            </button>
+          </div>
+          <p id="setsuna-accuracy-description">時間無制限・ミス1回（パス含む）で終了</p>
           <SetsunaRecords best={setsuna.best} rank={setsunaRank(setsunaDifficulty, setsuna.best, setsuna.strongEnemy)} />
           <details className="setsuna-rematches">
             <summary>強敵・個別再戦</summary>
@@ -192,13 +205,15 @@ export function TopScreen({
             ))}
             <button
               type="button"
-              className="survival-option"
-              aria-pressed={mode.duration === 'survival'}
-              onClick={() => onModeChange({ ...mode, duration: 'survival' })}
+              className="accuracy-option"
+              aria-describedby="dojo-accuracy-description"
+              aria-pressed={mode.duration === 'accuracy'}
+              onClick={() => onModeChange({ ...mode, duration: 'accuracy' })}
             >
-              サバイバル
+              正確
             </button>
           </div>
+          <p id="dojo-accuracy-description">時間無制限・ミス1回（パス含む）で終了</p>
         </>
       )}
 

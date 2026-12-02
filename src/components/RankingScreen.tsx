@@ -53,7 +53,7 @@ function RankingList({ mode }: { mode: GameMode }) {
             <td>{index + 1}</td>
             <th scope="row">{entry.nickname}</th>
             <td>{entry.score.toLocaleString('ja-JP')} pt</td>
-            <td>{operations[mode.operation].label} Lv.{mode.level} {mode.duration}秒</td>
+            <td>{operations[mode.operation].label} Lv.{mode.level} {mode.duration === 'accuracy' ? '正確' : `${mode.duration}秒`}</td>
           </tr>
         ))}
       </tbody>
@@ -83,8 +83,9 @@ export function RankingScreen({ initialMode, online, onBack }: Props) {
             {Object.keys(levels).map((level) => <option key={level} value={level}>Lv.{level}</option>)}
           </select>
           <select aria-label="制限時間" value={mode.duration} onChange={(event) =>
-            setMode({ ...mode, duration: Number(event.target.value) as GameMode['duration'] })}>
+            setMode({ ...mode, duration: event.target.value === 'accuracy' ? 'accuracy' : Number(event.target.value) as GameMode['duration'] })}>
             {durations.map((duration) => <option key={duration} value={duration}>{duration}秒</option>)}
+            <option value="accuracy">正確</option>
           </select>
         </div>
       )}

@@ -27,7 +27,8 @@
 }
 
 .setsuna-header button,
-.setsuna-actions button {
+.setsuna-actions button,
+.setsuna-pass {
   min-block-size: 44px;
   padding-inline: 12px;
 }

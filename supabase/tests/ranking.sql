@@ -145,4 +145,34 @@ begin
 end;
 $$;
 
+do $$
+declare
+  entry record;
+begin
+  -- An untimed streak can exceed the largest timed category's answer cap.
+  select * into strict entry
+  from public.submit_ranking_score('正確', 'add', 1, 0, 601, 1, 601, gen_random_uuid());
+  if entry.score <> 99145 then
+    raise exception 'Unexpected accuracy score: %', entry;
+  end if;
+
+  if not exists (select 1 from public.get_rankings('add', 1, 0) where id = entry.id)
+     or exists (select 1 from public.get_rankings('add', 1, 120) where id = entry.id) then
+    raise exception 'Accuracy entry was not stored in its own category';
+  end if;
+
+  begin
+    perform public.submit_ranking_score('正確', 'add', 1, 0, 9, 2, 9, gen_random_uuid());
+    raise exception 'Accuracy mode accepted multiple misses';
+  exception when invalid_parameter_value then null;
+  end;
+
+  begin
+    perform public.submit_ranking_score('正確', 'add', 1, 0, 9, 1, 8, gen_random_uuid());
+    raise exception 'Accuracy mode accepted an interrupted streak';
+  exception when invalid_parameter_value then null;
+  end;
+end;
+$$;
+
 rollback;
