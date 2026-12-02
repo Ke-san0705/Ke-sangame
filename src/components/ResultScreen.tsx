@@ -3,7 +3,6 @@ import type { GameResult } from './GameScreen'
 import { getRankProgress } from '../lib/score'
 import type { savePersonalBest } from '../lib/personalBest'
 import type { GameMode, PlayMode } from '../lib/gameMode'
-import type { saveReplayRecords } from '../lib/replayRecords'
 import type { DojoDomain } from '../lib/dojoQuestions'
 import { rankingConfigured, submitRanking, submitScoreAttackScore } from '../lib/ranking'
 import { RankingRegistration } from './RankingRegistration'
@@ -12,7 +11,6 @@ import './ResultScreen.css'
 type ResultScreenProps = {
   result: GameResult
   personalBest: ReturnType<typeof savePersonalBest>
-  replayRecords: ReturnType<typeof saveReplayRecords>
   mode: PlayMode
   scoreAttackDay?: string
   playedOnline: boolean
@@ -23,11 +21,11 @@ type ResultScreenProps = {
 }
 
 export function ResultScreen({
-  result, personalBest, replayRecords, mode, scoreAttackDay, playedOnline, online, onViewRanking, onReplay, onBack,
+  result, personalBest, mode, scoreAttackDay, playedOnline, online, onViewRanking, onReplay, onBack,
 }: ResultScreenProps) {
   const {
     correctCount, missCount, accuracy, score, averageAnswerSeconds, reviewQuestions,
-    maxCombo, charge, release,
+    maxCombo,
   } = result
 
   const { isNewRecord, pointsToBest } = personalBest
@@ -38,7 +36,7 @@ export function ResultScreen({
 
   return (
     <main className="result-screen">
-      <h1>{result.battleOutcome === 'defeat' ? '敗北' : mode.duration === 'accuracy' ? 'ミスで終了' : 'TIME UP!'}</h1>
+      <h1>{mode.duration === 'accuracy' ? 'ミスで終了' : 'TIME UP!'}</h1>
       <div className="result-rank">
         <span>ランク</span>
         <strong>{title}</strong>
@@ -60,36 +58,6 @@ export function ResultScreen({
           <dt>正解数</dt>
           <dd>{correctCount} 問</dd>
         </div>
-        {charge && (
-          <div>
-            <dt>チャージ量</dt>
-            <dd>{charge.power.toLocaleString('ja-JP')}</dd>
-          </div>
-        )}
-        {release && (
-          <>
-            <div>
-              <dt>
-                KO数
-                {replayRecords?.updated.totalKoCount && <strong className="replay-record">新記録</strong>}
-              </dt>
-              <dd>{release.koCount.toLocaleString('ja-JP')}</dd>
-            </div>
-            <div>
-              <dt>
-                飛距離
-                {replayRecords?.updated.maxDistanceKm && <strong className="replay-record">新記録</strong>}
-              </dt>
-              <dd>{release.distanceKm.toLocaleString('ja-JP')} km</dd>
-            </div>
-            {replayRecords?.updated.earthExplosionCount && (
-              <div>
-                <dt>地球爆破<strong className="replay-record">新記録</strong></dt>
-                <dd>{replayRecords.records.earthExplosionCount.toLocaleString('ja-JP')} 回</dd>
-              </div>
-            )}
-          </>
-        )}
         <div>
           <dt>ミス数</dt>
           <dd>{missCount} 回</dd>

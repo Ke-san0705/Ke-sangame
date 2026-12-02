@@ -11,7 +11,7 @@ import {
   defaultMode, readGamePresentation, saveGamePresentation, type GameMode, type PlayMode,
 } from './lib/gameMode'
 import { createSoundEffects, readMuted, readVolume, saveMuted, saveVolume } from './lib/soundEffects'
-import { readReplayRecords, saveReplayRecords } from './lib/replayRecords'
+import { readReplayRecords, saveHuntResult } from './lib/replayRecords'
 import { dojoQuestionGenerators, type DojoDomain } from './lib/dojoQuestions'
 import { getScoreAttackDay, scoreAttackRules } from './lib/scoreAttack'
 import type { QuestionMode } from './lib/question-generator'
@@ -30,7 +30,8 @@ type Screen =
   | { name: 'top' | 'genre' | 'setup' }
   | { name: 'setsuna'; attempt: number; rematch: boolean }
   | { name: 'game'; mode: PlayMode; skipCountdown: boolean; bestCurve?: number[]; scoreAttackDay?: string }
-  | { name: 'result'; mode: PlayMode; result: GameResult; personalBest: ReturnType<typeof savePersonalBest>; replayRecords: ReturnType<typeof saveReplayRecords>; playedOnline: boolean; scoreAttackDay?: string }
+  | { name: 'result'; mode: PlayMode; result: GameResult; personalBest: ReturnType<typeof savePersonalBest>; playedOnline: boolean; scoreAttackDay?: string }
+  | { name: 'huntResult'; mode: PlayMode; koCount: number }
   | { name: 'ranking'; mode: GameMode; scoreAttackDomain?: DojoDomain }
 
 function subscribeOnline(onChange: () => void) {
@@ -69,7 +70,7 @@ export function App() {
     if (!muted) sound.unlock()
     playedOnline.current = isOnline()
     setScreen({
-      name: 'game', mode: gameMode, skipCountdown, bestCurve: readPersonalBestCurve(gameMode),
+      name: 'game', mode: gameMode, skipCountdown, bestCurve: presentation === 'monster' ? undefined : readPersonalBestCurve(gameMode),
       scoreAttackDay: gameMode.scoreAttack ? getScoreAttackDay() : undefined,
     })
   }
@@ -114,14 +115,16 @@ export function App() {
         autoConfirm={autoConfirm}
         onSound={muted ? undefined : sound.play}
         onFinish={(result) => {
+          if (result.huntKoCount !== undefined) {
+            saveHuntResult(result.huntKoCount)
+            setScreen({ name: 'huntResult', mode: gameMode, koCount: result.huntKoCount })
+            return
+          }
           const personalBest = savePersonalBest(
             gameMode, result.score, result.paceCurve,
           )
-          const replayRecords = presentation === 'monster' && result.release
-            ? saveReplayRecords(result.release)
-            : undefined
           setScreen({
-            name: 'result', mode: gameMode, result, personalBest, replayRecords,
+            name: 'result', mode: gameMode, result, personalBest,
             scoreAttackDay: screen.scoreAttackDay,
             playedOnline: playedOnline.current && isOnline(),
           })
@@ -130,12 +133,23 @@ export function App() {
     )
   }
 
+  if (screen.name === 'huntResult') {
+    return (
+      <main className="result-screen">
+        <h1>{screen.koCount.toLocaleString('ja-JP')}体撃破しました</h1>
+        <button type="button" className="result-replay" onClick={() => startGame(screen.mode, true)}>もう1回</button>
+        <div className="result-actions">
+          <button type="button" className="result-back" onClick={goBack}>モード選択に戻る</button>
+        </div>
+      </main>
+    )
+  }
+
   if (screen.name === 'result') {
     return (
       <ResultScreen
         result={screen.result}
         personalBest={screen.personalBest}
-        replayRecords={screen.replayRecords}
         mode={screen.mode}
         scoreAttackDay={screen.scoreAttackDay}
         playedOnline={screen.playedOnline}

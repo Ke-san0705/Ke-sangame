@@ -63,7 +63,7 @@ const monsterDomains = ['arithmetic'] as const
 const setsunaDifficultyKeys = Object.keys(setsunaDifficulties) as SetsunaDifficulty[]
 const modeCards = [
   { mode: 'calculation', symbol: '＋', description: '分野と難易度を選んで計算を練習' },
-  { mode: 'monster', symbol: '⚔', description: '計算に正解してモンスターを討伐' },
+  { mode: 'monster', symbol: '⚔', description: '正解でパワーを貯め、最後にモンスターを一括攻撃' },
   { mode: 'setsuna', symbol: '⚡︎', description: '合図を待ち、相手より速く解答' },
   { mode: 'scoreAttack', symbol: '★', description: '毎日変わる問題で60秒のスコア勝負' },
 ] as const satisfies readonly { mode: GamePresentation; symbol: string; description: string }[]
@@ -307,8 +307,7 @@ export function TopScreen({
       {setsuna && startButton}
       <p className="top-replay-records">
         <span>{`累計KO数 ${replayRecords.totalKoCount.toLocaleString('ja-JP')}`}</span>
-        <span>{`最大飛距離 ${replayRecords.maxDistanceKm.toLocaleString('ja-JP')} km`}</span>
-        <span>{`地球爆破 ${replayRecords.earthExplosionCount.toLocaleString('ja-JP')} 回`}</span>
+        <span>{`最多撃破数 ${replayRecords.bestKoCount.toLocaleString('ja-JP')}`}</span>
       </p>
     </main>
   )

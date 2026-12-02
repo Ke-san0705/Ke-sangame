@@ -8,20 +8,13 @@ import { dojoQuestionGenerators, type DojoDomain, type DojoQuestionOptions } fro
 import type { Question } from '../lib/question'
 import { calculateCharge } from '../lib/charge'
 import type { ChargeResult } from '../lib/charge'
-import { planRelease, type ReleasePlan, type ReleaseResult } from '../lib/release'
 import { calculateScore } from '../lib/score'
-import { BATTLE_FEEDBACK } from '../lib/battleUi'
-import { advanceCombat, applyCombatAnswer, createCombat, finishCombat } from '../lib/combat'
-import { ATTACK_STAGES, COMBAT_CONFIG, ENEMY_STAGE } from '../lib/enemyApproachConfig'
-import { attackEffectForStage, queueAttackVisual, type AttackVisual } from '../lib/attackEffects'
-import type { BattleMotion } from './BattleStage'
 import type { SoundCue } from '../lib/soundEffects'
-import { ChargeArena, preloadChargeSprites } from './ChargeArena'
-import { ReleaseSequence } from './ReleaseSequence'
+import { HuntField, HuntFinale } from './MonsterHunt'
 import { GameKeypad, gameKey, keypadRows } from './GameKeypad'
-import { useReducedEffects } from '../lib/useEffectTimeline'
-import { advanceEnemies } from '../lib/enemyApproach'
+import { ENEMY_STAGE } from '../lib/enemyApproachConfig'
 import { HUNT_TIMING } from '../lib/huntConfig'
+import { huntEnemies, huntKoCount, huntPowerPerKo } from '../lib/monsterHunt'
 
 const FINAL_INPUT_DRAIN_MS = 50
 const START_COUNTDOWN_SECONDS = 3
@@ -38,9 +31,8 @@ type ReviewQuestion = Pick<Question, 'expression' | 'answer'> & {
 export type GameResult = ReturnType<typeof calculateScore> & {
   correctCount: number
   charge?: ChargeResult
-  release?: ReleaseResult
+  huntKoCount?: number
   maxCombo: number
-  battleOutcome?: 'defeat'
   averageAnswerSeconds: number
   paceCurve?: number[]
   reviewQuestions: ReviewQuestion[]
@@ -66,10 +58,7 @@ export function GameScreen({
   autoConfirm = DEFAULT_AUTO_CONFIRM, bestCurve, onSound, onFinish,
 }: GameScreenProps) {
   const accuracyMode = duration === 'accuracy'
-  const reducedEffects = useReducedEffects()
-  const [combat, setCombat] = useState(createCombat)
-  const latestCombat = useRef(combat)
-  const lastCombatTick = useRef(0)
+  const [huntElapsedMs, setHuntElapsedMs] = useState(0)
   const initialTimeMs = accuracyMode ? 0 : duration * 1000
   const [{ generateQuestion, firstQuestion }] = useState(() => {
     const createGenerator = dojoQuestionGenerators[domain]
@@ -89,24 +78,18 @@ export function GameScreen({
   const currentQuestionResolved = useRef(false)
   const [counts, setCounts] = useState({ correctCount: 0, incorrectCount: 0, passCount: 0, combo: 0, maxCombo: 0, criticalCount: 0 })
   const latestCounts = useRef(counts)
-  const [attacks, setAttacks] = useState<readonly AttackVisual[]>([])
-  const [battleMotion, setBattleMotion] = useState<BattleMotion>()
-  const motionId = useRef(0)
-  const [comboNotice, setComboNotice] = useState<number>()
-  const comboTimeout = useRef<number | undefined>(undefined)
   const { correctCount, incorrectCount, passCount } = counts
   const [countdown, setCountdown] = useState(skipCountdown ? 0 : START_COUNTDOWN_SECONDS)
   const [ending, setEnding] = useState<{
-    phase: 'finish' | 'release'
-    result: GameResult
-    finale: ReleasePlan
+    phase: 'finish' | 'attack'
+    result: GameResult & { huntKoCount: number }
+    enemies: ReturnType<typeof huntEnemies>
   }>()
   const timedHunt = showMonsterBattle && !accuracyMode
   const playing = countdown === 0 && ending === undefined
   const showingFinish = ending?.phase === 'finish'
   const [remaining, setRemaining] = useState(initialTimeMs)
   const deadline = useRef(0)
-  const deadlineTimeout = useRef<number | undefined>(undefined)
   const gameStartedAt = useRef(0)
   const [elapsedSecond, setElapsedSecond] = useState(0)
   const correctPerSecond = useRef<number[] | undefined>(undefined)
@@ -120,35 +103,9 @@ export function GameScreen({
     || (domain === 'algebra' && algebraMode === 'quadratic' && level === 2)
   const autoConfirmNegative = domain === 'calculus' && !showMonsterBattle
 
-  function completeAttack(id: number, replace: boolean) {
-    setAttacks((current) => current.filter((attack) => replace ? attack.id > id : attack.id !== id))
-  }
-
   function updateAnswer(value: string) {
     latestAnswer.current = value
     setAnswer(value)
-  }
-
-  function updateCombat(next: typeof combat) {
-    if (latestCombat.current === next) return
-    if (next.hp < latestCombat.current.hp) {
-      setBattleMotion({ cue: 'hit', trigger: ++motionId.current })
-      onSound?.('damage')
-    }
-    latestCombat.current = next
-    setCombat(next)
-  }
-
-  function advanceBattle(now: number) {
-    if (!showMonsterBattle || now <= lastCombatTick.current) return
-    const current = latestCombat.current
-    const seconds = (now - lastCombatTick.current) / 1_000
-    const options = { lowPower: lowPower || reducedEffects }
-    updateCombat(accuracyMode
-      ? { ...current, ...advanceEnemies(current, seconds, level, current.combo, options) }
-      : advanceCombat(current, seconds, level, options))
-    lastCombatTick.current = now
-    if (latestCombat.current.phase === 'defeat') finish()
   }
 
   function recordAnswer(kind: 'correctCount' | 'incorrectCount' | 'passCount', critical = false) {
@@ -163,24 +120,6 @@ export function GameScreen({
     }
     latestCounts.current = next
     setCounts(next)
-    if (showMonsterBattle) {
-      if (kind === 'passCount') return
-      const previous = latestCombat.current
-      const battle = applyCombatAnswer(previous, kind === 'correctCount' ? 'correct' : 'incorrect')
-      updateCombat(battle)
-      if (kind === 'correctCount') {
-        const stage = ATTACK_STAGES.find(({ stage }) => stage === battle.attackStage) ?? ATTACK_STAGES[0]
-        const attack = { id: next.correctCount, stage: stage.stage, hits: battle.lastHits }
-        setAttacks((current) => queueAttackVisual(current, attack))
-        onSound?.(attackEffectForStage(stage.stage).sound, battle.combo)
-      }
-      const battleCombo = battle.combo
-      window.clearTimeout(comboTimeout.current)
-      setComboNotice(battleCombo >= BATTLE_FEEDBACK.comboMinimum ? battleCombo : undefined)
-      if (battleCombo >= BATTLE_FEEDBACK.comboMinimum) {
-        comboTimeout.current = window.setTimeout(() => setComboNotice(undefined), BATTLE_FEEDBACK.comboDurationMs)
-      }
-    }
   }
 
   function recordReviewQuestion(outcome: ReviewQuestion['outcome']) {
@@ -201,26 +140,21 @@ export function GameScreen({
       cumulativeCorrect += count
       return cumulativeCorrect
     })
-    const defeated = showMonsterBattle && (accuracyMode || latestCombat.current.phase === 'defeat')
-    const ultimate = timedHunt && !defeated
-    if (ultimate) updateCombat(finishCombat(latestCombat.current))
-    else if (!defeated && !accuracyMode) onSound?.('timeUp')
+    if (!showMonsterBattle && !accuracyMode) onSound?.('timeUp')
     const result: GameResult = {
       correctCount,
       maxCombo,
-      ...(defeated && { battleOutcome: 'defeat' as const }),
-      ...(showMonsterBattle && {
-        charge: { power: calculateCharge(finalCounts), criticalCount: finalCounts.criticalCount },
-      }),
       ...calculateScore({ ...finalCounts, level }),
       paceCurve,
       reviewQuestions: reviewQuestions.current,
       averageAnswerSeconds: correctCount === 0 ? 0 : totalCorrectAnswerMs.current / correctCount / 1000,
     }
-    if (ultimate && result.charge) {
-      setRemaining(0)
-      const finale = planRelease(result.charge.power, latestCombat.current)
-      setEnding({ phase: 'finish', result: { ...result, release: finale.result }, finale })
+    if (showMonsterBattle) {
+      const elapsed = Math.min(performance.now(), deadline.current) - gameStartedAt.current
+      const enemies = huntEnemies(elapsed, level)
+      const charge = { power: calculateCharge(finalCounts), criticalCount: finalCounts.criticalCount }
+      const koCount = huntKoCount(charge.power, enemies.length)
+      setEnding({ phase: 'finish', result: { ...result, charge, huntKoCount: koCount }, enemies })
     } else {
       onFinish(result)
     }
@@ -258,8 +192,6 @@ export function GameScreen({
     const answer = acceptsKey ? bufferedAnswer + key : bufferedAnswer
     const submit = key === 'Enter'
       || (autoConfirm && digit && matchesAnswerDigitCount(answer, currentQuestion.current.answer, autoConfirmNegative))
-    if (key === 'pass' || submit) advanceBattle(Math.min(answerTime, deadline.current))
-    if (finished.current) return
 
     switch (submit ? 'Enter' : key) {
       case 'C':
@@ -273,21 +205,12 @@ export function GameScreen({
           finish()
           return
         }
-        deadline.current -= PASS_PENALTY_MS
-        updateRemaining(Math.max(0, deadline.current - now))
+        if (!showMonsterBattle) {
+          deadline.current -= PASS_PENALTY_MS
+          updateRemaining(Math.max(0, deadline.current - now))
+        }
         updateAnswer('')
         setShowPassAnswer(true)
-        if (timedHunt) {
-          window.clearTimeout(deadlineTimeout.current)
-          if (now >= deadline.current) {
-            finish()
-            return
-          }
-          deadlineTimeout.current = window.setTimeout(() => {
-            advanceBattle(deadline.current)
-            finish()
-          }, Math.ceil(deadline.current - performance.now()))
-        }
         passTimeout.current = window.setTimeout(() => {
           passTimeout.current = undefined
           const nextQuestionTime = performance.now()
@@ -313,7 +236,7 @@ export function GameScreen({
           }
           const critical = showMonsterBattle && elapsedMs <= HUNT_TIMING.criticalWindowMs[level]
           recordAnswer('correctCount', critical)
-          if (!showMonsterBattle) onSound?.('correct', latestCounts.current.combo)
+          onSound?.('correct', latestCounts.current.combo)
           if (wrongAnswers.current.length > 0) recordReviewQuestion('miss')
           if (now < deadline.current) {
             nextQuestion(now)
@@ -321,7 +244,7 @@ export function GameScreen({
             currentQuestionResolved.current = true
           }
         } else {
-          if (!showMonsterBattle) onSound?.('incorrect')
+          onSound?.('incorrect')
           recordAnswer('incorrectCount')
           wrongAnswers.current.push(answer)
           if (accuracyMode) {
@@ -332,11 +255,6 @@ export function GameScreen({
           }
           if (showMonsterBattle) {
             recordReviewQuestion('miss')
-            if (latestCombat.current.phase === 'defeat') {
-              currentQuestionResolved.current = true
-              finish()
-              return
-            }
             if (now < deadline.current) nextQuestion(now)
             else currentQuestionResolved.current = true
           }
@@ -358,8 +276,8 @@ export function GameScreen({
   const updateTimer = useEffectEvent(() => {
     if (finished.current) return false
     const now = performance.now()
-    advanceBattle(Math.min(now, deadline.current))
-    if (finished.current || accuracyMode) return false
+    if (showMonsterBattle) setHuntElapsedMs(Math.min(now, deadline.current) - gameStartedAt.current)
+    if (accuracyMode) return false
     const timeLeft = Math.max(0, deadline.current - now)
     if (bestCurve) {
       const seconds = Math.floor((now - gameStartedAt.current) / 1000)
@@ -375,7 +293,6 @@ export function GameScreen({
 
   const finishOnTimeUp = useEffectEvent(() => {
     if (performance.now() >= deadline.current) {
-      advanceBattle(deadline.current)
       finish()
     }
   })
@@ -398,7 +315,6 @@ export function GameScreen({
     gameStartedAt.current = now
     questionStartedAt.current = now
     lastCountdownSecond.current = Math.ceil(initialTimeMs / 1000) + 1
-    lastCombatTick.current = now
     deadline.current = accuracyMode ? Infinity : now + initialTimeMs
     let finishTimeout: number | undefined
     const tick = () => {
@@ -410,35 +326,31 @@ export function GameScreen({
       }, FINAL_INPUT_DRAIN_MS)
     }
     const interval = !accuracyMode || showMonsterBattle ? window.setInterval(tick, ENEMY_STAGE.tickMs) : undefined
-    if (!accuracyMode) deadlineTimeout.current = window.setTimeout(tick, initialTimeMs)
+    const deadlineTimeout = accuracyMode ? undefined : window.setTimeout(tick, initialTimeMs)
     const onKeyDown = (event: KeyboardEvent) => handleKeyboard(event)
     window.addEventListener('keydown', onKeyDown)
     return () => {
       window.clearInterval(interval)
-      window.clearTimeout(deadlineTimeout.current)
+      window.clearTimeout(deadlineTimeout)
       window.clearTimeout(finishTimeout)
       window.clearTimeout(passTimeout.current)
-      window.clearTimeout(comboTimeout.current)
       window.removeEventListener('keydown', onKeyDown)
     }
   }, [accuracyMode, duration, initialTimeMs, playing, showMonsterBattle])
 
   useEffect(() => {
-    if (showMonsterBattle) preloadChargeSprites()
-  }, [showMonsterBattle])
-
-  useEffect(() => {
     if (ending?.phase !== 'finish') return
     const timeout = window.setTimeout(() => {
-      setEnding({ ...ending, phase: 'release' })
+      setEnding({ ...ending, phase: 'attack' })
     }, HUNT_TIMING.finishDisplayMs)
     return () => window.clearTimeout(timeout)
   }, [ending])
 
-  if (ending?.phase === 'release') {
+  if (ending?.phase === 'attack') {
     return (
-      <ReleaseSequence
-        plan={ending.finale}
+      <HuntFinale
+        enemies={ending.enemies}
+        koCount={ending.result.huntKoCount}
         lowPower={lowPower}
         onSound={onSound}
         onComplete={() => onFinish(ending.result)}
@@ -456,18 +368,21 @@ export function GameScreen({
 
   const paceDifference = bestCurve ? correctCount - bestCurve[elapsedSecond] : undefined
   const remainingSeconds = Math.ceil(remaining / 1000)
-  const { score } = calculateScore({ ...counts, level })
+  const enemies = showMonsterBattle ? ending?.enemies ?? huntEnemies(huntElapsedMs, level) : []
+  const power = showMonsterBattle ? calculateCharge(counts) : 0
+  const powerCapacity = Math.max(100, enemies.length * huntPowerPerKo)
+  const score = showMonsterBattle ? 0 : calculateScore({ ...counts, level }).score
   const percentage = accuracyMode ? 0 : Math.min(100, remaining / initialTimeMs * 100)
   const keypad = [...keypadRows, '0']
   if (acceptsNegative) keypad.push('−')
   if (acceptsDecimal) keypad.push('.')
 
   return (
-    <main className={showMonsterBattle ? 'game-screen game-screen-charge battle-screen' : 'game-screen'} aria-label="ゲーム">
+    <main className={showMonsterBattle ? 'game-screen hunt-screen' : 'game-screen'} aria-label="ゲーム">
       {showMonsterBattle ? (
-        <header className="battle-hud" data-accuracy={accuracyMode}>
+        <header className="hunt-hud">
           {!accuracyMode && (
-            <div className="battle-stat game-time">
+            <div className="hunt-stat game-time">
               <span>残り時間</span>
               <strong
                 role="timer"
@@ -478,16 +393,12 @@ export function GameScreen({
               </strong>
             </div>
           )}
-          {!accuracyMode && (
-            <div className="battle-stat battle-health">
-              <span>HP</span>
-              <meter aria-label="HP" min={0} max={COMBAT_CONFIG.maxHp} value={combat.hp} />
-            </div>
-          )}
-          <div className="battle-stat">
-            <span>討伐数</span>
-            <strong>{combat.defeated}</strong>
+          <div className="hunt-stat hunt-power">
+            <span>パワー</span>
+            <strong>{power.toLocaleString('ja-JP')}</strong>
+            <meter aria-label="パワー" min={0} max={powerCapacity} value={Math.min(power, powerCapacity)} />
           </div>
+          <strong>{`正解 ${correctCount}`}</strong>
         </header>
       ) : (
         <header className="game-hud">
@@ -527,22 +438,7 @@ export function GameScreen({
           </div>
         </header>
       )}
-      {showMonsterBattle && (
-        <ChargeArena correctCount={correctCount} battle={{
-          lowPower,
-          frozen: showingFinish,
-          enemies: combat.enemies,
-          attacks: showingFinish ? [] : attacks,
-          onAttackComplete: completeAttack,
-          stage: combat.attackStage,
-          motion: showingFinish ? undefined : battleMotion,
-          foreground: (
-            <div className="battle-feedback" role="status">
-              {!showingFinish && comboNotice !== undefined && <strong key={correctCount} className="battle-combo">{comboNotice} COMBO</strong>}
-            </div>
-          ),
-        }} />
-      )}
+      {showMonsterBattle && <HuntField enemies={enemies} filtered />}
       <GameProblem
         wrapPrompt={domain !== 'arithmetic'}
         expression={question.expression}

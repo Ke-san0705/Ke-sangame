@@ -1,7 +1,6 @@
-import { breaksPlanet, type ReleaseResult } from './release'
-
 export type ReplayRecords = {
   totalKoCount: number
+  bestKoCount: number
   maxDistanceKm: number
   earthExplosionCount: number
 }
@@ -17,31 +16,26 @@ export function readReplayRecords(): ReplayRecords {
     const saved: Partial<ReplayRecords> | null = JSON.parse(localStorage.getItem(storageKey) ?? 'null')
     return {
       totalKoCount: readCount(saved?.totalKoCount),
+      bestKoCount: readCount(saved?.bestKoCount),
       maxDistanceKm: readCount(saved?.maxDistanceKm),
       earthExplosionCount: readCount(saved?.earthExplosionCount),
     }
   } catch {
-    return { totalKoCount: 0, maxDistanceKm: 0, earthExplosionCount: 0 }
+    return { totalKoCount: 0, bestKoCount: 0, maxDistanceKm: 0, earthExplosionCount: 0 }
   }
 }
 
-export function saveReplayRecords(release: ReleaseResult) {
+export function saveHuntResult(koCount: number) {
   const previous = readReplayRecords()
   const records = {
-    totalKoCount: previous.totalKoCount + release.koCount,
-    maxDistanceKm: Math.max(previous.maxDistanceKm, release.distanceKm),
-    earthExplosionCount: previous.earthExplosionCount + Number(breaksPlanet(release)),
-  }
-  const updated = {
-    totalKoCount: records.totalKoCount > previous.totalKoCount,
-    maxDistanceKm: records.maxDistanceKm > previous.maxDistanceKm,
-    earthExplosionCount: records.earthExplosionCount > previous.earthExplosionCount,
+    ...previous,
+    totalKoCount: previous.totalKoCount + koCount,
+    bestKoCount: Math.max(previous.bestKoCount, koCount),
   }
 
   try {
     localStorage.setItem(storageKey, JSON.stringify(records))
-    return { records, updated }
   } catch {
-    return undefined
+    // ストレージへのアクセスが無効でも結果を表示する。
   }
 }
