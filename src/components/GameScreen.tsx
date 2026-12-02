@@ -1,10 +1,9 @@
 import { GeometryFigure } from './GeometryFigure'
 import { QuestionExpression } from './QuestionExpression'
-import type { CalculusMode } from '../lib/calculus-questions'
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
 import { DEFAULT_AUTO_CONFIRM, matchesAnswerDigitCount } from '../lib/autoConfirm'
 import { isCorrectAnswer, type Level, type QuestionMode } from '../lib/question-generator'
-import { dojoQuestionGenerators, type DojoDomain } from '../lib/dojoQuestions'
+import { dojoQuestionGenerators, type DojoDomain, type DojoQuestionOptions } from '../lib/dojoQuestions'
 import type { Question } from '../lib/question'
 import { calculateCharge } from '../lib/charge'
 import type { ChargeResult } from '../lib/charge'
@@ -46,9 +45,8 @@ export type GameResult = ReturnType<typeof calculateScore> & {
   reviewQuestions: ReviewQuestion[]
 }
 
-type GameScreenProps = {
+type GameScreenProps = DojoQuestionOptions & {
   domain?: DojoDomain
-  calculusMode?: CalculusMode
   level: Level
   mode: QuestionMode
   duration: number | 'accuracy'
@@ -62,7 +60,7 @@ type GameScreenProps = {
 }
 
 export function GameScreen({
-  domain = 'arithmetic', calculusMode, level, mode, duration, skipCountdown = false, showMonsterBattle = false, lowPower = false,
+  domain = 'arithmetic', algebraMode, calculusMode, level, mode, duration, skipCountdown = false, showMonsterBattle = false, lowPower = false,
   autoConfirm = DEFAULT_AUTO_CONFIRM, bestCurve, onSound, onFinish,
 }: GameScreenProps) {
   const accuracyMode = duration === 'accuracy'
@@ -74,7 +72,7 @@ export function GameScreen({
   const [{ generateQuestion, firstQuestion }] = useState(() => {
     const createGenerator = dojoQuestionGenerators[domain]
     if (!createGenerator) throw new Error(`No question generator for ${domain}`)
-    const generateQuestion = createGenerator(level, mode, calculusMode)
+    const generateQuestion = createGenerator(level, mode, { algebraMode, calculusMode })
     return { generateQuestion, firstQuestion: generateQuestion() }
   })
   const [question, setQuestion] = useState(firstQuestion)
@@ -116,6 +114,7 @@ export function GameScreen({
 
   const acceptsDecimal = level >= 2
   const acceptsNegative = level >= 3 || domain === 'calculus'
+    || (domain === 'algebra' && algebraMode === 'quadratic' && level === 2)
   const autoConfirmNegative = domain === 'calculus' && !showMonsterBattle
 
   function completeAttack(id: number, replace: boolean) {

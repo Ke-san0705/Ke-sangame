@@ -142,3 +142,73 @@ test('微積分の細分化を選ぶと出題と自己ベストが切り替わ�
   expect(screen.queryByText('NEW RECORD!')).toBeNull()
   expect(localStorage.getItem(legacyKey)).toBe('9999')
 })
+
+test('文字式の出題範囲と自己ベストが切り替わり、MIX は従来の記録を使う', () => {
+  vi.useFakeTimers()
+  vi.spyOn(Math, 'random').mockReturnValue(0)
+  vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(true)
+  vi.stubEnv('VITE_SUPABASE_URL', 'https://ranking.example')
+  vi.stubEnv('VITE_SUPABASE_ANON_KEY', 'public-key')
+  const legacyKey = 'ke-sangame:personal-best:algebra:1:30'
+  const legacy = JSON.stringify({ score: 9999, curve: Array(31).fill(1) })
+  localStorage.setItem(legacyKey, legacy)
+  render(<App />)
+
+  const click = (name: string | RegExp) => fireEvent.click(screen.getByRole('button', { name }))
+  const advance = (ms: number) => act(() => vi.advanceTimersByTime(ms))
+  const scope = '文字式の出題範囲'
+  for (const name of ['図形', '微積分', '四則演算', 'モンスター討伐モード', '刹那']) {
+    click(name)
+    expect(screen.queryByRole('group', { name: scope })).toBeNull()
+  }
+  click('計算道場')
+  click('文字式')
+  expect(screen.getByRole('group', { name: scope })).toBeTruthy()
+  expect(screen.getByRole('button', { name: 'MIX', pressed: true })).toBeTruthy()
+  click('30秒')
+
+  const choices = [
+    ['1次方程式', /^x \+/, 'linear'],
+    ['2次方程式', /^x\^2/, 'quadratic'],
+    ['連立方程式', /^1x \+ 1y/, 'system'],
+  ] as const
+  for (const [label, prompt, category] of choices) {
+    click(label)
+    expect(screen.getByRole('button', { name: label, pressed: true })).toBeTruthy()
+    click('START')
+    advance(3_000)
+    expect(document.querySelector('.game-expression annotation')?.textContent).toMatch(prompt)
+    advance(30_050)
+    expect(screen.getByText('NEW RECORD!')).toBeTruthy()
+    expect(screen.getByText('この分野は自己ベストのみ対象です。')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: '登録' })).toBeNull()
+    expect(localStorage.getItem(`ke-sangame:personal-best:algebra:${category}:1:30`)).not.toBeNull()
+    click('もう1回')
+    expect(document.querySelector('.game-expression annotation')?.textContent).toMatch(prompt)
+    advance(30_050)
+    click('モード選択に戻る')
+  }
+  click('MIX')
+  click('START')
+  advance(33_050)
+  expect(screen.queryByText('NEW RECORD!')).toBeNull()
+  expect(localStorage.getItem(legacyKey)).toBe(legacy)
+})
+
+test.each(['キーボード', '画面テンキー'])('2次方程式の Lv.2 で負の解を %s から入力できる', (input) => {
+  vi.useFakeTimers()
+  vi.spyOn(Math, 'random').mockReturnValue(0)
+  render(<App />)
+  const click = (name: string | RegExp) => fireEvent.click(screen.getByRole('button', { name }))
+  click('文字式')
+  click('2次方程式')
+  click(/^Lv\.2/)
+  click('START')
+  act(() => vi.advanceTimersByTime(3_000))
+  expect(document.querySelector('.game-expression annotation')?.textContent).toBe('x^2 - 1x - 2 = 0')
+  for (const key of ['-', '1', 'Enter']) {
+    if (input === 'キーボード') fireEvent.keyDown(window, { key })
+    else click(key === '-' ? '−' : key)
+  }
+  expect(screen.getByText('正解 1')).toBeTruthy()
+})

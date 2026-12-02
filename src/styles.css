@@ -116,6 +116,11 @@ button[aria-pressed="true"],
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
+.algebra-options {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.algebra-options button,
 .calculus-options button {
   font-size: 16px;
 }

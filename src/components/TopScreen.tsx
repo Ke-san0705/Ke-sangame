@@ -1,3 +1,4 @@
+import type { AlgebraMode } from '../lib/algebra-questions'
 import type { CalculusMode } from '../lib/calculus-questions'
 import { readSetsunaBest } from '../lib/setsuna'
 import { readStrongEnemy, setsunaRank } from '../lib/setsunaProgress'
@@ -31,6 +32,12 @@ type TopScreenProps = {
 }
 
 const domainKeys = Object.keys(domains) as DojoDomain[]
+const algebraOptions = [
+  ['linear', '1次方程式'],
+  ['quadratic', '2次方程式'],
+  ['system', '連立方程式'],
+  ['mix', 'MIX'],
+] as const satisfies readonly (readonly [AlgebraMode, string])[]
 const calculusOptions = [
   ['derivative', '微分のみ'],
   ['integral', '積分のみ'],
@@ -158,6 +165,21 @@ export function TopScreen({
                   onClick={() => onModeChange({ ...mode, operation })}
                 >
                   {operations[operation].symbol}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {domain === 'algebra' && (
+            <div className="operation-options algebra-options" role="group" aria-label="文字式の出題範囲">
+              {algebraOptions.map(([selection, label]) => (
+                <button
+                  key={selection}
+                  type="button"
+                  aria-pressed={(mode.algebraMode ?? 'mix') === selection}
+                  onClick={() => onModeChange({ ...mode, algebraMode: selection })}
+                >
+                  {label}
                 </button>
               ))}
             </div>

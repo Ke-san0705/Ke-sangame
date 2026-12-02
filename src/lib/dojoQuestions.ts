@@ -1,4 +1,4 @@
-import { createAlgebraQuestionGenerator } from './algebra-questions'
+import { createAlgebraQuestionGenerator, type AlgebraMode } from './algebra-questions'
 import { createCalculusQuestionGenerator, type CalculusMode } from './calculus-questions'
 import { createGeometryQuestionGenerator } from './geometry-questions'
 import { createQuestionGenerator, type Level, type QuestionMode } from './question-generator'
@@ -13,8 +13,13 @@ export const domains = {
 
 export type DojoDomain = keyof typeof domains
 
+export type DojoQuestionOptions = {
+  algebraMode?: AlgebraMode
+  calculusMode?: CalculusMode
+}
+
 // Each factory starts a fresh round.
-export type QuestionGeneratorFactory = (level: Level, mode: QuestionMode, calculusMode?: CalculusMode) => () => Question
+export type QuestionGeneratorFactory = (level: Level, mode: QuestionMode, options?: DojoQuestionOptions) => () => Question
 
 export const dojoQuestionGenerators: Partial<Record<DojoDomain, QuestionGeneratorFactory>> = {
   arithmetic: (level, mode) => {
@@ -22,6 +27,6 @@ export const dojoQuestionGenerators: Partial<Record<DojoDomain, QuestionGenerato
     return () => generate(level, mode)
   },
   geometry: (level) => createGeometryQuestionGenerator(level),
-  algebra: (level) => createAlgebraQuestionGenerator(level),
-  calculus: (level, _mode, calculusMode) => createCalculusQuestionGenerator(level, undefined, calculusMode),
+  algebra: (level, _mode, options) => createAlgebraQuestionGenerator(level, undefined, options?.algebraMode),
+  calculus: (level, _mode, options) => createCalculusQuestionGenerator(level, undefined, options?.calculusMode),
 }

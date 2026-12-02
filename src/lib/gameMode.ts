@@ -1,5 +1,4 @@
-import type { CalculusMode } from './calculus-questions'
-import type { DojoDomain } from './dojoQuestions'
+import type { DojoDomain, DojoQuestionOptions } from './dojoQuestions'
 
 export const operations = {
   add: { symbol: '＋', label: '足し算' },
@@ -25,9 +24,8 @@ export type GameMode = {
   duration: (typeof durations)[number] | 'accuracy'
 }
 
-export type PlayMode = GameMode & {
+export type PlayMode = GameMode & DojoQuestionOptions & {
   domain?: DojoDomain
-  calculusMode?: CalculusMode
 }
 
 export const defaultMode: PlayMode = { operation: 'mix', level: 1, duration: 60 }
