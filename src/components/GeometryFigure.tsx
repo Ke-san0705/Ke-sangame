@@ -180,6 +180,31 @@ function Shape({ figure }: { figure: QuestionFigure }) {
     case 'cuboidNet':
     case 'cubeNet':
       return <BoxNet figure={figure} />
+    case 'rotatingRectangle':
+    case 'rotatingRightTriangle': {
+      const { radius, height } = figure.params
+      const isRectangle = figure.kind === 'rotatingRectangle'
+      return <>
+        <path d={isRectangle ? 'M112 34 H217 V122 H112' : 'M112 34 L217 122 H112'} />
+        <path d="M112 111 H123 V122" />
+        <path className="geometry-figure-dotted" d="M112 18 V135" />
+        <path d="M94 25 C78 12 134 12 132 24 M126 20 L132 24 L138 20" />
+        <Label x={164} y={18}>回転軸</Label>
+        <Dimension path="M94 34 h6 m-3 0 V122 m-3 0 h6" x={65} y={78} value={height} />
+        <Dimension path="M112 134 v6 m0 -3 H217 m0 -3 v6" x={164} y={151} value={radius} />
+      </>
+    }
+    case 'cone': {
+      const { radius, height } = figure.params
+      return <>
+        <path d="M83 120 L150 23 L217 120 A67 17 0 0 1 83 120" />
+        <path className="geometry-figure-dotted" d="M83 120 A67 17 0 0 1 217 120 M150 23 V120" />
+        <path d="M150 120 H217" />
+        <circle className="geometry-figure-center" cx="150" cy="120" r="2.5" />
+        <Dimension path="M65 23 h6 m-3 0 V120 m-3 0 h6" x={37} y={71} value={height} />
+        <Dimension path="M150 139 v6 m0 -3 H217 m0 -3 v6" x={184} y={155} value={radius} />
+      </>
+    }
     case 'cylinder': {
       const { radius, height } = figure.params
       return <>

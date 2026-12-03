@@ -65,19 +65,8 @@ function trapezoidArea(draw: Draw): Question {
   )
 }
 
-function rectangleWidth(draw: Draw): Question {
-  const length = draw(3, 15)
-  const width = draw(2, 12)
-  const area = length * width
-  return question(
-    `長方形 面積${area}cm² 縦${length}cm 横(cm)`,
-    width,
-    { kind: 'rectangle', params: { length, width: null, area } },
-  )
-}
-
 function circleArea(draw: Draw): Question {
-  const radius = draw(2, 12)
+  const radius = draw(1, 10)
   return question(
     `円 半径${radius}cm (π=3.14) 面積(cm²)`,
     withPi(radius ** 2),
@@ -123,17 +112,6 @@ function cylinderVolume(draw: Draw): Question {
     `円柱 半径${radius}cm 高さ${height}cm (π=3.14) 体積(cm³)`,
     withPi(radius ** 2 * height),
     { kind: 'cylinder', params: { radius, height } },
-  )
-}
-
-function cuboidHeight(draw: Draw): Question {
-  const area = draw(12, 90)
-  const height = draw(3, 15)
-  const volume = area * height
-  return question(
-    `直方体 体積${volume}cm³ 底面積${area}cm² 高さ(cm)`,
-    height,
-    { kind: 'cuboid', params: { height: null, baseArea: area, volume } },
   )
 }
 
@@ -215,24 +193,43 @@ function quadrilateralPyramidVolume(draw: Draw): Question {
   )
 }
 
-function circleRadius(draw: Draw): Question {
-  const radius = draw(2, 12)
-  const area = withPi(radius ** 2)
+function circleCircumference(draw: Draw): Question {
+  const radius = draw(1, 10)
   return question(
-    `円 面積${area}cm² (π=3.14) 半径(cm)`,
-    radius,
-    { kind: 'circle', params: { radius: null, area } },
+    `円 半径${radius}cm (π=3.14) 円周(cm)`,
+    withPi(2 * radius),
+    { kind: 'circle', params: { radius } },
   )
 }
 
-function cylinderHeight(draw: Draw): Question {
-  const radius = draw(2, 10)
+function rotatedRectangleVolume(draw: Draw): Question {
   const height = draw(2, 12)
-  const volume = withPi(radius ** 2 * height)
+  const radius = draw(2, 10)
   return question(
-    `円柱 体積${volume}cm³ 半径${radius}cm (π=3.14) 高さ(cm)`,
-    height,
-    { kind: 'cylinder', params: { radius, height: null, volume } },
+    `長方形 縦${height}cm 横${radius}cm 縦の辺を軸に1回転 (π=3.14) 体積(cm³)`,
+    withPi(radius ** 2 * height),
+    { kind: 'rotatingRectangle', params: { height, radius } },
+  )
+}
+
+function rotatedTriangleVolume(draw: Draw): Question {
+  // A multiple of 3 keeps the cone volume expressible in hundredths.
+  const height = 3 * draw(1, 4)
+  const radius = draw(2, 10)
+  return question(
+    `直角三角形 高さ${height}cm 底辺${radius}cm 高さの辺を軸に1回転 (π=3.14) 体積(cm³)`,
+    withPi(radius ** 2 * (height / 3)),
+    { kind: 'rotatingRightTriangle', params: { height, radius } },
+  )
+}
+
+function coneVolume(draw: Draw): Question {
+  const radius = draw(2, 10)
+  const height = 3 * draw(1, 4)
+  return question(
+    `円錐 半径${radius}cm 高さ${height}cm (π=3.14) 体積(cm³)`,
+    withPi(radius ** 2 * (height / 3)),
+    { kind: 'cone', params: { radius, height } },
   )
 }
 
@@ -250,29 +247,25 @@ const quadrilateralLevels = {
   4: [cuboidNetVolume, cubeNetVolume, quadrilateralPyramidVolume],
 }
 
-const problems: Record<GeometryMode, Record<Level, readonly GeometryProblem[]>> = {
+const circleLevels = {
+  1: [circleArea],
+  2: [circleCircumference],
+  3: [cylinderVolume],
+  4: [rotatedRectangleVolume, rotatedTriangleVolume, coneVolume],
+}
+
+const problems: Record<Exclude<GeometryMode, 'mix'>, Record<Level, readonly GeometryProblem[]>> = {
   triangle: { ...triangleLevels, 5: Object.values(triangleLevels).flat() },
   quadrilateral: { ...quadrilateralLevels, 5: Object.values(quadrilateralLevels).flat() },
-  circle: {
-    1: [circleArea],
-    2: [circleRadius],
-    3: [cylinderVolume],
-    4: [cylinderHeight],
-    5: [circleArea, circleRadius, cylinderVolume, cylinderHeight],
-  },
-  mix: {
-    1: [triangleArea, rectangleArea, squareArea],
-    2: [parallelogramArea, trapezoidArea],
-    3: [rectangleWidth, circleArea],
-    4: [cuboidVolume, cubeVolume, triangularPrismVolume],
-    5: [cylinderVolume, cuboidHeight, trapezoidPrismVolume],
-  },
+  circle: { ...circleLevels, 5: Object.values(circleLevels).flat() },
 }
 
 export function createGeometryQuestionGenerator(
   level: Level, random: () => number = Math.random, mode: GeometryMode = 'mix',
 ): () => Question {
-  const choices = problems[mode][level]
+  const choices = mode === 'mix'
+    ? Object.values(problems).flatMap((levels) => levels[level])
+    : problems[mode][level]
   const draw: Draw = (min, max) => min + Math.floor(random() * (max - min + 1))
   return () => choices[draw(0, choices.length - 1)](draw)
 }

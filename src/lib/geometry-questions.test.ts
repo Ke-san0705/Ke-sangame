@@ -29,10 +29,6 @@ const cases = {
     /^台形 上底(\d+)cm 下底(\d+)cm 高さ(\d+)cm 面積\(cm²\)$/, (a, b, h) => (a + b) * h / 2,
     ['trapezoid', (top, bottom, height) => ({ top, bottom, height })],
   ],
-  rectangleWidth: [
-    /^長方形 面積(\d+)cm² 縦(\d+)cm 横\(cm\)$/, (area, a) => area / a,
-    ['rectangle', (area, length) => ({ area, length, width: null })],
-  ],
   circleArea: [
     /^円 半径(\d+)cm \(π=3\.14\) 面積\(cm²\)$/, (r) => 314 * r ** 2 / 100,
     ['circle', (radius) => ({ radius })],
@@ -52,10 +48,6 @@ const cases = {
   cylinderVolume: [
     /^円柱 半径(\d+)cm 高さ(\d+)cm \(π=3\.14\) 体積\(cm³\)$/, (r, h) => 314 * r ** 2 * h / 100,
     ['cylinder', (radius, height) => ({ radius, height })],
-  ],
-  cuboidHeight: [
-    /^直方体 体積(\d+)cm³ 底面積(\d+)cm² 高さ\(cm\)$/, (volume, area) => volume / area,
-    ['cuboid', (volume, baseArea) => ({ volume, baseArea, height: null })],
   ],
   trapezoidPrismVolume: [
     /^台形の角柱 底面の上底(\d+)cm・下底(\d+)cm・高さ(\d+)cm 柱の高さ(\d+)cm 体積\(cm³\)$/, (a, b, h, length) => (a + b) * h * length / 2,
@@ -85,22 +77,42 @@ const cases = {
     /^四角錐 底面の縦(\d+)cm・横(\d+)cm 錐の高さ(\d+)cm 体積\(cm³\)$/, (l, w, h) => l * w * h / 3,
     ['quadrilateralPyramid', (length, width, pyramidHeight) => ({ length, width, pyramidHeight })],
   ],
-  circleRadius: [
-    /^円 面積(\d+(?:\.\d+)?)cm² \(π=3\.14\) 半径\(cm\)$/, (area) => Math.sqrt(Math.round(area * 100) / 314),
-    ['circle', (area) => ({ area, radius: null })],
+  circleCircumference: [
+    /^円 半径(\d+)cm \(π=3\.14\) 円周\(cm\)$/, (r) => 628 * r / 100,
+    ['circle', (radius) => ({ radius })],
   ],
-  cylinderHeight: [
-    /^円柱 体積(\d+(?:\.\d+)?)cm³ 半径(\d+)cm \(π=3\.14\) 高さ\(cm\)$/, (volume, radius) => Math.round(volume * 100) / (314 * radius ** 2),
-    ['cylinder', (volume, radius) => ({ volume, radius, height: null })],
+  rotatedRectangleVolume: [
+    /^長方形 縦(\d+)cm 横(\d+)cm 縦の辺を軸に1回転 \(π=3\.14\) 体積\(cm³\)$/, (h, r) => 314 * r ** 2 * h / 100,
+    ['rotatingRectangle', (height, radius) => ({ height, radius })],
+  ],
+  rotatedTriangleVolume: [
+    /^直角三角形 高さ(\d+)cm 底辺(\d+)cm 高さの辺を軸に1回転 \(π=3\.14\) 体積\(cm³\)$/, (h, r) => 314 * r ** 2 * h / 300,
+    ['rotatingRightTriangle', (height, radius) => ({ height, radius })],
+  ],
+  coneVolume: [
+    /^円錐 半径(\d+)cm 高さ(\d+)cm \(π=3\.14\) 体積\(cm³\)$/, (r, h) => 314 * r ** 2 * h / 300,
+    ['cone', (radius, height) => ({ radius, height })],
   ],
 } satisfies Record<string, GeometryCase>
 
-const allocations = {
-  mix: [['triangleArea', 'rectangleArea', 'squareArea'], ['parallelogramArea', 'trapezoidArea'], ['rectangleWidth', 'circleArea'], ['cuboidVolume', 'cubeVolume', 'triangularPrismVolume'], ['cylinderVolume', 'cuboidHeight', 'trapezoidPrismVolume']],
+const singleGenreAllocations = {
   triangle: [['triangleArea'], ['triangleHeight'], ['triangularPrismVolume'], ['compositePrismVolume', 'triangularPyramidVolume'], ['triangleArea', 'triangleHeight', 'triangularPrismVolume', 'compositePrismVolume', 'triangularPyramidVolume']],
   quadrilateral: [['rectangleArea', 'squareArea'], ['parallelogramArea', 'trapezoidArea'], ['cuboidVolume', 'cubeVolume', 'trapezoidPrismVolume'], ['cuboidNetVolume', 'cubeNetVolume', 'quadrilateralPyramidVolume'], ['rectangleArea', 'squareArea', 'parallelogramArea', 'trapezoidArea', 'cuboidVolume', 'cubeVolume', 'trapezoidPrismVolume', 'cuboidNetVolume', 'cubeNetVolume', 'quadrilateralPyramidVolume']],
-  circle: [['circleArea'], ['circleRadius'], ['cylinderVolume'], ['cylinderHeight'], ['circleArea', 'circleRadius', 'cylinderVolume', 'cylinderHeight']],
+  circle: [
+    ['circleArea'],
+    ['circleCircumference'],
+    ['cylinderVolume'],
+    ['rotatedRectangleVolume', 'rotatedTriangleVolume', 'coneVolume'],
+    ['circleArea', 'circleCircumference', 'cylinderVolume', 'rotatedRectangleVolume', 'rotatedTriangleVolume', 'coneVolume'],
+  ],
 } as const
+
+const allocations = {
+  ...singleGenreAllocations,
+  mix: singleGenreAllocations.triangle.map((triangle, index) => [
+    ...triangle, ...singleGenreAllocations.quadrilateral[index], ...singleGenreAllocations.circle[index],
+  ]),
+}
 
 const combinations = (Object.keys(allocations) as (keyof typeof allocations)[]).flatMap((mode) =>
   allocations[mode].flatMap((choices, index) => choices.map((kind, variant) => ({
@@ -132,6 +144,9 @@ test.each(combinations)('$mode Lv.$level 種別 $kind の問題文・図・正�
 })
 
 const boundaries: Partial<Record<keyof typeof cases, [min: number[], max: number[]]>> = {
+  circleArea: [[1], [10]],
+  circleCircumference: [[1], [10]],
+  cylinderVolume: [[2, 2], [10, 12]],
   compositePrismVolume: [[3, 2, 2, 2], [12, 12, 12, 10]],
   triangularPyramidVolume: [[3, 2, 3], [12, 12, 12]],
   cuboidVolume: [[2, 2, 2], [12, 9, 9]],
@@ -143,7 +158,7 @@ const boundaries: Partial<Record<keyof typeof cases, [min: number[], max: number
 }
 
 test.each(combinations.filter(({ mode, level, kind }) => (
-  (mode === 'triangle' || mode === 'quadrilateral') && level >= 3 && kind in boundaries
+  mode !== 'mix' && (mode === 'circle' || level >= 3) && kind in boundaries
 )))('$mode Lv.$level 種別 $kind が寸法の上下限を生成する', ({ mode, level, variant, variants, kind }) => {
   const [prompt, calculate]: GeometryCase = cases[kind]
   const [min, max] = boundaries[kind]!

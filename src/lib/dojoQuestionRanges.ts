@@ -15,9 +15,8 @@ const arithmetic = {
 const geometry = {
   triangle: ['三角形の面積', '三角形の高さ', '三角柱の体積', '底面が2つの三角形からなる角柱・三角錐の体積', 'Lv.1〜4のすべて'],
   quadrilateral: ['長方形・正方形の面積', '平行四辺形・台形の面積', '直方体・立方体・台形柱の体積', '直方体・立方体の展開図から体積、四角錐の体積', 'Lv.1〜4のすべて'],
-  circle: ['円の面積', '円の半径', '円柱の体積', '円柱の高さ', '円の面積・半径、円柱の体積・高さ'],
-  mix: ['三角形・長方形・正方形の面積', '平行四辺形・台形の面積', '長方形の横の長さ、円の面積', '直方体・立方体・三角柱の体積', '円柱・台形柱の体積、直方体の高さ'],
-} satisfies Record<GeometryMode, Ranges>
+  circle: ['円の面積（半径1〜10 cm）', '円周（半径1〜10 cm）', '円柱の体積', '長方形・直角三角形の回転でできる立体の体積、円錐の体積', 'Lv.1〜4のすべて'],
+} satisfies Record<Exclude<GeometryMode, 'mix'>, Ranges>
 
 const algebra = {
   linear: ['足し引きの1次方程式', '係数や定数項のある1次方程式', '両辺に文字がある1次方程式', '両辺に文字があり、解が負の1次方程式', 'Lv.1〜4の1次方程式から出題'],
@@ -35,7 +34,12 @@ const calculus = {
 export function dojoQuestionRange(mode: PlayMode): string {
   const index = mode.level - 1
   switch (mode.domain) {
-    case 'geometry': return geometry[mode.geometryMode ?? 'mix'][index]
+    case 'geometry': {
+      const genre = mode.geometryMode ?? 'mix'
+      if (genre !== 'mix') return geometry[genre][index]
+      if (mode.level === 5) return '三角形・四角形・円のLv.1〜4のすべて'
+      return Object.values(geometry).map((range) => range[index]).join('、')
+    }
     case 'algebra': return algebra[mode.algebraMode ?? 'mix'][index]
     case 'calculus': return calculus[mode.calculusMode ?? 'mix'][index]
   }

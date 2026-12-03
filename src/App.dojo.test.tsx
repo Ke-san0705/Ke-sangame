@@ -15,6 +15,7 @@ test('ジェネレータの登録で開始でき、新分野の記録は四則�
   vi.stubEnv('VITE_SUPABASE_URL', 'https://ranking.example')
   vi.stubEnv('VITE_SUPABASE_ANON_KEY', 'public-key')
   vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(true)
+  vi.spyOn(Math, 'random').mockReturnValue(0.95)
   const arithmeticKey = 'ke-sangame:personal-best:mix:2:30'
   localStorage.setItem(arithmeticKey, '9999')
   render(<App />)
@@ -27,12 +28,9 @@ test('ジェネレータの登録で開始でき、新分野の記録は四則�
   click('30秒')
   click('START')
   advance(3_000)
-  const prompt = /^(?:平行四辺形|台形).*面積/
-  const expression = screen.getByText(prompt).textContent!
-  const dimensions = [...expression.matchAll(/(\d+)cm/g)].map((match) => Number(match[1]))
-  const [first, second, height] = dimensions
-  const answer = dimensions.length === 2 ? first * second : (first + second) * height / 2
-  for (const key of String(answer)) fireEvent.keyDown(window, { key })
+  const prompt = '円 半径10cm (π=3.14) 円周(cm) ='
+  expect(screen.getByText(prompt)).toBeTruthy()
+  for (const key of '62.8') fireEvent.keyDown(window, { key })
   fireEvent.keyDown(window, { key: 'Enter' })
   expect(screen.getByText('正解 1')).toBeTruthy()
   expect(screen.getByText(prompt)).toBeTruthy()
