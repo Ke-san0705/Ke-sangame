@@ -22,14 +22,12 @@ const algebra = {
   linear: ['足し引きの1次方程式', '係数や定数項のある1次方程式', '両辺に文字がある1次方程式', '両辺に文字があり、解が負の1次方程式', 'Lv.1〜4の1次方程式から出題'],
   quadratic: ['正の整数解を持つ2次方程式', '正と負の整数解を持つ2次方程式', '小数の解を持つ2次方程式', '最高次の係数が1以外で、正と負の整数解を持つ2次方程式', 'Lv.1〜4の2次方程式から出題'],
   system: ['小さな係数の連立方程式', '係数が1〜4の連立方程式', '係数が5〜12の連立方程式', '負の解を含む連立方程式', 'Lv.1〜4の連立方程式から出題'],
-  mix: ['足し引きの1次方程式', '係数や定数項のある1次方程式', '連立方程式', '2次方程式', '2次方程式・連立方程式・両辺に文字がある1次方程式'],
-} satisfies Record<AlgebraMode, Ranges>
+} satisfies Record<Exclude<AlgebraMode, 'mix'>, Ranges>
 
 const calculus = {
   derivative: ['単項式の微分', '2次多項式の微分', '接線の傾き', '位置の式から速度・加速度を求める', '接線の傾き、速度、2階微分'],
   integral: ['単項式の定積分', '2次多項式の定積分', '曲線とx軸で囲まれた面積', '放物線と直線で囲まれた面積', '曲線で囲まれた面積、速度から移動距離を求める'],
-  mix: ['2乗・3乗の微分', '2次多項式の微分', '定数・1次・2次の単項式の定積分', '2次多項式の定積分', '接線の傾き、速度・加速度'],
-} satisfies Record<CalculusMode, Ranges>
+} satisfies Record<Exclude<CalculusMode, 'mix'>, Ranges>
 
 export function dojoQuestionRange(mode: PlayMode): string {
   const index = mode.level - 1
@@ -40,8 +38,18 @@ export function dojoQuestionRange(mode: PlayMode): string {
       if (mode.level === 5) return '三角形・四角形・円のLv.1〜4のすべて'
       return Object.values(geometry).map((range) => range[index]).join('、')
     }
-    case 'algebra': return algebra[mode.algebraMode ?? 'mix'][index]
-    case 'calculus': return calculus[mode.calculusMode ?? 'mix'][index]
+    case 'algebra': {
+      const genre = mode.algebraMode ?? 'mix'
+      return genre === 'mix'
+        ? Object.values(algebra).map((range) => range[index]).join('、')
+        : algebra[genre][index]
+    }
+    case 'calculus': {
+      const genre = mode.calculusMode ?? 'mix'
+      return genre === 'mix'
+        ? Object.values(calculus).map((range) => range[index]).join('、')
+        : calculus[genre][index]
+    }
   }
   const { operation, level } = mode
   const ranges = operation === 'mix'

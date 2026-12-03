@@ -32,22 +32,12 @@ function system(
   )
 }
 
-function quadratic(draw: Draw, advanced: boolean): Question {
-  const askForSmaller = draw(0, 1) === 0
-  const first = draw(1, 6) * (draw(0, 1) === 0 ? -1 : 1)
-  const second = (Math.abs(first) + draw(1, 5)) * (draw(0, 1) === 0 ? -1 : 1)
-  const a = advanced ? draw(2, 5) : 1
-  return quadraticFromRoots(first, second, a, askForSmaller, advanced)
-}
-
 function quadraticFromRoots(
-  first: number, second: number, a: number, askForSmaller: boolean, moveConstant = false,
+  first: number, second: number, a: number, askForSmaller: boolean,
 ): Question {
   const b = -(a * first + a * second)
   const c = a * first * second
-  const equation = moveConstant
-    ? `${a}x^2${signedTerm(b, 'x')} = ${-c}`
-    : `${a === 1 ? '' : a}x^2${signedTerm(b, 'x')}${signedTerm(c)} = 0`
+  const equation = `${a === 1 ? '' : a}x^2${signedTerm(b, 'x')}${signedTerm(c)} = 0`
   const label = askForSmaller ? '小さい方の解' : '大きい方の解'
   return question(`$${equation}$ の ${label}`, askForSmaller ? Math.min(first, second) : Math.max(first, second))
 }
@@ -61,8 +51,8 @@ function linearBothSides(draw: Draw, x: number, a: number, c: number): Question 
   return question(`$${a}x + ${b} = ${c}x${signedTerm(d)}$ の $x$`, x)
 }
 
-const mixProblems: Record<Level, readonly AlgebraProblem[]> = {
-  1: [
+const linearLevels: AlgebraProblem[][] = [
+  [
     (draw) => {
       const x = draw(1, 15)
       const a = draw(1, 9)
@@ -74,7 +64,7 @@ const mixProblems: Record<Level, readonly AlgebraProblem[]> = {
       return question(`$x - ${a} = ${x - a}$ の $x$`, x)
     },
   ],
-  2: [
+  [
     (draw) => {
       const x = draw(1, 12)
       const a = draw(2, 9)
@@ -87,23 +77,6 @@ const mixProblems: Record<Level, readonly AlgebraProblem[]> = {
       return question(`$${a}x + ${b} = ${a * x + b}$ の $x$`, x)
     },
   ],
-  3: [(draw) => system(draw, 1, 4)],
-  4: [(draw) => quadratic(draw, false)],
-  5: [
-    (draw) => quadratic(draw, true),
-    (draw) => system(draw, 5, 12),
-    (draw) => {
-      const x = draw(-9, 12)
-      const a = draw(2, 8)
-      const c = a + draw(1, 5)
-      return linearBothSides(draw, x, a, c)
-    },
-  ],
-}
-
-const linearLevels: AlgebraProblem[][] = [
-  [...mixProblems[1]],
-  [...mixProblems[2]],
   [(draw) => {
     const x = draw(1, 12)
     const a = draw(2, 7)
@@ -160,8 +133,10 @@ const specializedLevels = {
 export function createAlgebraQuestionGenerator(
   level: Level, random: () => number = Math.random, mode: AlgebraMode = 'mix',
 ): () => Question {
-  const choices = mode === 'mix' ? mixProblems[level]
-    : level === 5 ? specializedLevels[mode].flat() : specializedLevels[mode][level - 1]
+  const choicesAtLevel = (levels: AlgebraProblem[][]) => level === 5 ? levels.flat() : levels[level - 1]
+  const choices = mode === 'mix'
+    ? Object.values(specializedLevels).flatMap(choicesAtLevel)
+    : choicesAtLevel(specializedLevels[mode])
   const draw: Draw = (min, max) => min + Math.floor(random() * (max - min + 1))
   return () => choices[draw(0, choices.length - 1)](draw)
 }

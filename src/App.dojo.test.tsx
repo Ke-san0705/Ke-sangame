@@ -50,6 +50,7 @@ test('ジェネレータの登録で開始でき、新分野の記録は四則�
 
 test('文字式を選んで開始し、方程式の解を入力できる', () => {
   vi.useFakeTimers()
+  vi.spyOn(Math, 'random').mockReturnValue(0)
   render(<App />)
 
   const click = (name: string | RegExp) => fireEvent.click(screen.getByRole('button', { name }))
