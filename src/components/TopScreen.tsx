@@ -127,7 +127,12 @@ export function TopScreen({
         {!showSettings && <h1>計算無双</h1>}
         {showSettings && (
           <div className="mode-settings-header">
-            <button type="button" onClick={onBack}>{setsuna ? 'モード選択に戻る' : '1つ戻る'}</button>
+            <div className="mode-settings-actions">
+              <button type="button" className="mode-settings-back" onClick={onBack}>
+                {setsuna ? 'モード選択に戻る' : '1つ戻る'}
+              </button>
+              {chooseGenre && presentation === 'calculation' && <DojoDifficultyTable />}
+            </div>
             <h1>{presentations[presentation]}</h1>
           </div>
         )}
@@ -191,7 +196,6 @@ export function TopScreen({
         </section>
       ) : chooseGenre || scoreAttack ? (
         <GenreSelection availableDomains={availableDomains} domain={domain} onSelect={onDomainChange}>
-          {presentation === 'calculation' && <DojoDifficultyTable />}
           {scoreAttack && (
             <>
               <p id="score-attack-rules">

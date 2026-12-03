@@ -144,9 +144,17 @@ button[aria-pressed="true"],
   margin-block-start: 12px;
 }
 
-.mode-settings-header > button {
+.mode-settings-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.mode-settings-actions > button {
   min-block-size: 44px;
   padding-inline: 16px;
+}
+
+.mode-settings-back {
   background: var(--color-accent);
   color: var(--color-on-accent);
   font-weight: 700;
@@ -408,8 +416,6 @@ button[aria-pressed="true"],
 }
 
 .dojo-difficulty-button {
-  margin-block-start: 12px;
-  padding-inline: 16px;
   border: 1px solid var(--color-dojo);
   color: var(--color-dojo);
 }
@@ -673,7 +679,7 @@ button[aria-pressed="true"],
 
   .top-controls button,
   .auto-confirm-button,
-  .mode-settings-header button {
+  .mode-settings-actions > button {
     min-block-size: clamp(48px, 3.8vw, 60px);
     padding-inline: 16px;
     font-size: 1rem;
@@ -715,7 +721,7 @@ button[aria-pressed="true"],
     margin-block-start: 0;
   }
 
-  .mode-settings-header button {
+  .mode-settings-actions {
     justify-self: start;
   }
 
