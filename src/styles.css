@@ -400,6 +400,85 @@ button[aria-pressed="true"],
   margin: 0;
 }
 
+.dojo-difficulty-button {
+  margin-block-start: 12px;
+  padding-inline: 16px;
+  border: 1px solid var(--color-dojo);
+  color: var(--color-dojo);
+}
+
+.dojo-difficulty-table {
+  inline-size: min(68rem, calc(100% - 1rem));
+  border-color: var(--color-border);
+  font-variant-numeric: tabular-nums;
+}
+
+.dojo-difficulty-table header {
+  z-index: 2;
+  border-block-end-color: var(--color-dojo);
+}
+
+.dojo-difficulty-table h2 {
+  color: var(--color-dojo);
+}
+
+.dojo-difficulty-scroll {
+  --genre-color: var(--color-dojo);
+  margin-block-start: 16px;
+  overflow-x: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+}
+
+.dojo-difficulty-scroll[data-domain="geometry"] { --genre-color: #7dd3fc; }
+.dojo-difficulty-scroll[data-domain="algebra"] { --genre-color: #c4b5fd; }
+.dojo-difficulty-scroll[data-domain="calculus"] { --genre-color: #fcd34d; }
+
+.dojo-difficulty-scroll table {
+  inline-size: 100%;
+  border-spacing: 0;
+  text-align: start;
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.dojo-difficulty-scroll caption {
+  padding: 8px 12px;
+  border-block-end: 2px solid var(--genre-color);
+  background: var(--color-card);
+  color: var(--genre-color);
+  text-align: start;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.dojo-difficulty-scroll th,
+.dojo-difficulty-scroll td {
+  padding: 8px 12px;
+  border-block-end: 1px solid var(--color-border);
+  text-align: start;
+  vertical-align: top;
+}
+
+.dojo-difficulty-scroll th {
+  background: var(--color-card);
+  white-space: nowrap;
+}
+
+.dojo-difficulty-scroll th:first-child {
+  position: sticky;
+  inset-inline-start: 0;
+  border-inline-end: 1px solid var(--color-border);
+}
+
+.dojo-difficulty-scroll td {
+  min-inline-size: 8rem;
+}
+
+.dojo-difficulty-scroll tbody tr:last-child > :is(th, td) {
+  border-block-end: 0;
+}
+
 .volume-control {
   display: flex;
   align-items: center;

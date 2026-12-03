@@ -43,6 +43,7 @@ test('トップの4枚のカードから各モードの設定を開ける', () =
     } else {
       expect(screen.getByRole('button', { name: 'START' })).toBeTruthy()
     }
+    expect(Boolean(screen.queryByRole('button', { name: '難易度表' }))).toBe(name === '計算道場')
     const back = name === '刹那の見切り' ? 'モード選択に戻る' : '1つ戻る'
     fireEvent.click(screen.getByRole('button', { name: back }))
   }
@@ -176,6 +177,29 @@ test('道場はホバーで問題例を表示し、クリックで設定へ進�
   expect(screen.queryByRole('button', { name: 'START' })).toBeNull()
   fireEvent.click(screen.getByRole('button', { name: '1つ戻る' }))
   expect(screen.getByRole('group', { name: 'ゲームモード' })).toBeTruthy()
+})
+
+test('道場のジャンル選択から全分野の難易度表を開閉できる', () => {
+  render(<App />)
+  fireEvent.click(screen.getByRole('button', { name: '計算道場' }))
+  const trigger = screen.getByRole('button', { name: '難易度表' })
+  fireEvent.click(trigger)
+
+  const dialog = within(screen.getByRole('dialog', { name: '難易度表' }))
+  for (const [name, count] of [['四則演算', 5], ['図形', 4], ['文字式', 4], ['微積分', 3]] as const) {
+    const table = within(dialog.getByRole('table', { name }))
+    expect(table.getAllByRole('rowheader').map((header) => header.textContent)).toEqual(
+      ['Lv.1', 'Lv.2', 'Lv.3', 'Lv.4', 'Lv.5'],
+    )
+    expect(table.getAllByRole('cell')).toHaveLength(count * 5)
+  }
+  expect(dialog.getByText('100〜999＋100〜999。')).toBeTruthy()
+  expect(dialog.getByText('底面が2つの三角形からなる角柱・三角錐の体積')).toBeTruthy()
+  expect(dialog.getByText('接線の傾き、曲線とx軸で囲まれた面積')).toBeTruthy()
+
+  fireEvent.click(dialog.getByRole('button', { name: '閉じる' }))
+  expect(screen.queryByRole('dialog', { name: '難易度表' })).toBeNull()
+  expect(screen.getByRole('button', { name: '難易度表' })).toBe(trigger)
 })
 
 test('タッチでは同じジャンルを続けてタップすると難易度設定に進む', () => {

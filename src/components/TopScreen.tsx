@@ -1,10 +1,9 @@
-import type { GeometryMode } from '../lib/geometry-questions'
-import type { AlgebraMode } from '../lib/algebra-questions'
-import type { CalculusMode } from '../lib/calculus-questions'
 import { readSetsunaBest } from '../lib/setsuna'
 import { readStrongEnemy, setsunaRank } from '../lib/setsunaProgress'
 import { setsunaDifficulties, setsunaStrongEnemy, type SetsunaDifficulty } from '../lib/setsunaConfig'
 import { SetsunaDuelRecord, SetsunaRecords } from './SetsunaScreen'
+import { algebraOptions, calculusOptions, geometryOptions } from '../lib/dojoGenreOptions'
+import { DojoDifficultyTable } from './DojoDifficultyTable'
 import { DifficultyInfo } from './DifficultyInfo'
 import { DomainList, GenreSelection } from './GenreSelection'
 import { durations, levels, operations, presentations, type GamePresentation, type PlayMode } from '../lib/gameMode'
@@ -38,24 +37,6 @@ type TopScreenProps = {
   onRanking: () => void
 }
 
-const geometryOptions = [
-  ['triangle', '三角形'],
-  ['quadrilateral', '四角形'],
-  ['circle', '円'],
-  ['mix', 'MIX'],
-] as const satisfies readonly (readonly [GeometryMode, string])[]
-
-const algebraOptions = [
-  ['linear', '1次方程式'],
-  ['quadratic', '2次方程式'],
-  ['system', '連立方程式'],
-  ['mix', 'MIX'],
-] as const satisfies readonly (readonly [AlgebraMode, string])[]
-const calculusOptions = [
-  ['derivative', '微分のみ'],
-  ['integral', '積分のみ'],
-  ['mix', 'MIX'],
-] as const satisfies readonly (readonly [CalculusMode, string])[]
 const operationKeys = Object.keys(operations) as PlayMode['operation'][]
 const levelKeys = Object.keys(levels).map(Number) as PlayMode['level'][]
 
@@ -183,6 +164,7 @@ export function TopScreen({
         </section>
       ) : chooseGenre || scoreAttack ? (
         <GenreSelection availableDomains={availableDomains} domain={domain} onSelect={onDomainChange}>
+          {presentation === 'calculation' && <DojoDifficultyTable />}
           {scoreAttack && (
             <>
               <p id="score-attack-rules">
