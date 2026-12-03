@@ -123,7 +123,7 @@ test('討伐の結果はスコアランキングに登録しない', () => {
 
 test.each([
   { domain: '四則演算', level: 2, expression: '32 + 32', answer: '64', category: 'add', score: 156 },
-  { domain: '図形', level: 3, expression: '長方形 面積24cm² 縦6cm 横(cm)', answer: '4', category: 'geometry', score: 204 },
+  { domain: '図形', level: 3, expression: '直方体 縦4cm 横4cm 高さ4cm 体積(cm³)', answer: '64', category: 'geometry', score: 204 },
   { domain: '文字式', level: 3, expression: ['2x + 2y = -12', '2x - 2y = 0', 'x'], answer: '-3', category: 'algebra', score: 204 },
   { domain: '微積分', level: 1, expression: ["f(x) = x^2", "f'(-2)"], answer: '-4', category: 'calculus', score: 120 },
 ])('$domain は選択したレベルで出題し、回答を集計して結果を表示する', ({

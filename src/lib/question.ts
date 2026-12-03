@@ -14,6 +14,7 @@ export type QuestionFigure =
   | { kind: 'cuboidNet'; params: { length: number; width: number; height: number } }
   | { kind: 'cubeNet'; params: { side: number } }
   | { kind: 'cylinder'; params: { radius: number; height: number } | { radius: number; height: null; volume: number } }
+  | { kind: 'rotatingRectangle' | 'rotatingRightTriangle' | 'cone'; params: { radius: number; height: number } }
 
 export type Question = {
   expression: string

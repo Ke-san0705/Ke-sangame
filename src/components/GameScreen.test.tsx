@@ -456,37 +456,23 @@ test.each([
   expect(screen.getByLabelText('入力した答え').textContent).toBe('')
 })
 
-test('図形の逆算問題で図と問題文を表示し、次の問題で図を更新する', () => {
+test('図形 MIX の同じレベルでジャンルが変わると図と問題文を更新する', () => {
   vi.useFakeTimers()
   const random = vi.spyOn(Math, 'random').mockReturnValue(0)
-  const { container } = render(<GameScreen domain="geometry" level={3} mode="addition" duration={30}
+  const { container } = render(<GameScreen domain="geometry" level={2} mode="addition" duration={30}
     skipCountdown autoConfirm={false} onFinish={vi.fn()} />)
 
-  expect(screen.getByText('長方形 面積6cm² 縦3cm 横(cm) =')).toBeTruthy()
+  expect(screen.getByText('三角形 面積3cm² 底辺3cm 高さ(cm) =')).toBeTruthy()
   const labels = () => Array.from(container.querySelectorAll('.geometry-figure text'), (label) => label.textContent)
-  expect(labels()).toEqual(['3 cm', '？', '面積 6 cm²'])
+  expect(labels()).toEqual(['？', '3 cm', '面積 3 cm²'])
 
-  random.mockReturnValue(0.75)
+  random.mockReturnValue(0.95)
   fireEvent.keyDown(window, { key: '2' })
   fireEvent.keyDown(window, { key: 'Enter' })
 
   expect(screen.getByText('正解 1')).toBeTruthy()
-  expect(screen.getByText('円 半径10cm (π=3.14) 面積(cm²) =')).toBeTruthy()
+  expect(screen.getByText('円 半径10cm (π=3.14) 円周(cm) =')).toBeTruthy()
   expect(labels()).toEqual(['10 cm'])
-})
-
-test.each([
-  ['triangle', 2, ['？', '3 cm', '面積 3 cm²']],
-  ['circle', 2, ['？', '面積 12.56 cm²']],
-  ['circle', 4, ['2 cm', '？', '体積 25.12 cm³']],
-] as const)('図形 %s Lv.%i の逆算では図に既知の値と未知の寸法を表示する', (geometryMode, level, expectedLabels) => {
-  vi.useFakeTimers()
-  vi.spyOn(Math, 'random').mockReturnValue(0)
-  const { container } = render(<GameScreen domain="geometry" geometryMode={geometryMode} level={level}
-    mode="addition" duration={30} skipCountdown onFinish={vi.fn()} />)
-
-  const labels = Array.from(container.querySelectorAll('.geometry-figure text'), (label) => label.textContent)
-  expect(labels).toEqual(expectedLabels)
 })
 
 test.each([
@@ -495,6 +481,9 @@ test.each([
   ['quadrilateral', 0, ['2 cm', '2 cm', '2 cm']],
   ['quadrilateral', 0.5, ['7 cm']],
   ['quadrilateral', 0.75, ['12 cm', '8 cm', '10 cm']],
+  ['circle', 0, ['回転軸', '2 cm', '2 cm']],
+  ['circle', 0.5, ['回転軸', '9 cm', '6 cm']],
+  ['circle', 0.75, ['12 cm', '8 cm']],
 ] as const)('図形 %s Lv.4 の出題に対応する図と寸法を表示する (%s)', (geometryMode, sample, expectedLabels) => {
   vi.useFakeTimers()
   vi.spyOn(Math, 'random').mockReturnValue(sample)
