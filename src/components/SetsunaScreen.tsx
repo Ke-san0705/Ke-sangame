@@ -6,6 +6,7 @@ import { SETSUNA, setsunaFinishMs, setsunaStrongEnemy, type SetsunaDifficulty } 
 import { readStrongEnemy, rollsStrongEnemy, saveStrongEnemy, setsunaRank } from '../lib/setsunaProgress'
 import type { SoundCue } from '../lib/soundEffects'
 import { presentations } from '../lib/gameMode'
+import { useMenuNavigation } from '../lib/useMenuNavigation'
 import { useReducedEffects } from '../lib/useEffectTimeline'
 import { SetsunaArena } from './SetsunaArena'
 import { GameKeypad, gameKey } from './GameKeypad'
@@ -46,6 +47,11 @@ export function SetsunaScreen({ difficulty, rematch = false, accuracyMode = fals
   const won = result?.outcome === 'win'
   const canPause = won && !rematch
   const showReplay = Boolean(result) && !canPause
+  const menuRef = useMenuNavigation({
+    initial: playing ? '.setsuna-skip button' : '.result-replay',
+    enabled: ready || result !== null,
+    onBack,
+  })
   const cpuLimit = accuracyMode ? Infinity : strongEnemy ? setsunaStrongEnemy.reactionMs : reactionLimit(defeated)
   const roundStart = useRef(0)
   const signalTime = useRef<number | null>(null)
@@ -201,6 +207,7 @@ export function SetsunaScreen({ difficulty, rematch = false, accuracyMode = fals
   }
 
   const handleKeyboard = useEffectEvent((event: KeyboardEvent) => {
+    if (event.defaultPrevented) return
     if (event.key === 'Escape' && !event.repeat && (playing || (won && !rematch))) {
       event.preventDefault()
       if (playing) setFinishPlaying(false)
@@ -226,7 +233,7 @@ export function SetsunaScreen({ difficulty, rematch = false, accuracyMode = fals
   }, [])
 
   return (
-    <main className="setsuna-screen battle-screen" data-mode="setsuna" data-outcome={result ? (won ? 'win' : 'loss') : undefined}>
+    <main ref={menuRef} className="setsuna-screen battle-screen" data-mode="setsuna" data-outcome={result ? (won ? 'win' : 'loss') : undefined}>
       <header className="setsuna-header">
         <hgroup>
           <h1>{presentations.setsuna}</h1>

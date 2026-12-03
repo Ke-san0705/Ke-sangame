@@ -115,6 +115,9 @@ test('刹那は連戦終了後に表示した抜き数で登録できる', async
   await act(async () => click('ランキングを見る'))
   expect(JSON.parse(String(fetchRanking.mock.calls[1]?.[1].body))).toEqual({ p_mode: 'setsuna' })
   expect(screen.getByRole('row', { name: /剣士1 1 人/ })).toBeTruthy()
+  fireEvent.keyDown(document.activeElement!, { key: 'Backspace' })
+  expect(screen.getByText('1人抜き')).toBeTruthy()
+  expect(screen.getByRole('button', { name: 'ランキングを見る' })).toBeTruthy()
 })
 
 test.each([

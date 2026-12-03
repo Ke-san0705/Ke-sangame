@@ -1,3 +1,4 @@
+import { useMenuNavigation } from '../lib/useMenuNavigation'
 import { QuestionExpression } from './QuestionExpression'
 import type { GameResult } from './GameScreen'
 import { getRankProgress } from '../lib/score'
@@ -23,6 +24,7 @@ type ResultScreenProps = {
 export function ResultScreen({
   result, personalBest, mode, scoreAttackDay, playedOnline, online, onViewRanking, onReplay, onBack,
 }: ResultScreenProps) {
+  const menuRef = useMenuNavigation({ initial: '.result-replay', onBack })
   const {
     correctCount, missCount, accuracy, score, averageAnswerSeconds, reviewQuestions,
     maxCombo,
@@ -34,7 +36,7 @@ export function ResultScreen({
   const scoreAttack = scoreAttackDay ? { day: scoreAttackDay, domain } : undefined
 
   return (
-    <main className="result-screen" data-mode={scoreAttack ? 'scoreAttack' : 'calculation'}>
+    <main ref={menuRef} className="result-screen" data-mode={scoreAttack ? 'scoreAttack' : 'calculation'}>
       <h1>{mode.duration === 'accuracy' ? 'ミスで終了' : 'TIME UP!'}</h1>
       <div className="result-toolbar">
         <div className="result-actions">

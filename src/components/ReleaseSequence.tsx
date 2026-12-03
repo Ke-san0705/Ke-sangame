@@ -1,3 +1,4 @@
+import { useMenuNavigation } from '../lib/useMenuNavigation'
 import { useEffect, useEffectEvent, useRef, useState, type CSSProperties } from 'react'
 import { breaksPlanet, type ReleasePlan } from '../lib/release'
 import { RELEASE } from '../lib/releaseConfig'
@@ -77,8 +78,9 @@ export function ReleaseSequence({ plan, lowPower, onSound, onComplete }: {
 
   const { angleStep, minDistance, distanceStep, distanceVariants, delayStepMs, delayVariants } = RELEASE.particles
 
+  const menuRef = useMenuNavigation({ initial: '.release-skip' })
   return (
-    <main className="release-scene" aria-label="解放" data-phase={phase} data-tier={result.tier}
+    <main ref={menuRef} className="release-scene" aria-label="解放" data-phase={phase} data-tier={result.tier}
       data-reduced={reduced} data-beat={beat % 2} style={style}>
       <div className="release-camera" aria-hidden="true">
         <div className="release-land" />

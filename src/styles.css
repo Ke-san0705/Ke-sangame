@@ -45,7 +45,7 @@ button {
   cursor: pointer;
 }
 
-button:focus-visible {
+:is(button, summary, select, input, a):focus-visible {
   outline: 2px solid var(--color-text);
   outline-offset: 4px;
 }
@@ -297,8 +297,12 @@ button[aria-pressed="true"],
   font-size: 1rem;
 }
 
+.top-screen[data-mode="calculation"] .level-options,
 .setsuna-setup .level-options {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.setsuna-setup .level-options {
   margin: 0;
 }
 
