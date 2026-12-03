@@ -1,23 +1,6 @@
 import { expect, test } from 'vitest'
-import { createAlgebraQuestionGenerator } from './algebra-questions'
+import { createAlgebraQuestionGenerator, type AlgebraMode } from './algebra-questions'
 import type { Level } from './question-generator'
-
-type EquationCase = [
-  level: Level, variant: number, variants: number, prompt: RegExp,
-  solve: (match: RegExpMatchArray, level: Level, selection: number) => number,
-]
-
-function solveSystem(match: RegExpMatchArray, level: Level, selection: number): number {
-  const [a, b, c, d, e, f] = match.slice(1, 7).map(Number)
-  const determinant = a * e + b * d
-  expect(determinant).not.toBe(0)
-  expect([a, b, d, e].every((coefficient) => level === 3 ? coefficient <= 4 : coefficient >= 5)).toBe(true)
-  expect(match[7]).toBe(selection < 0.5 ? 'x' : 'y')
-  const x = (c * e + b * f) / determinant
-  const y = (d * c - a * f) / determinant
-  expect(Number.isInteger(x) && Number.isInteger(y)).toBe(true)
-  return match[7] === 'x' ? x : y
-}
 
 function solveQuadratic(a: number, b: number, c: number, label: string, selection: number, integerRoots = true): number {
   const discriminant = b ** 2 - 4 * a * c
@@ -31,57 +14,20 @@ function solveQuadratic(a: number, b: number, c: number, label: string, selectio
 
 const system = /^\$(\d+)x \+ (\d+)y = (-?\d+)\$、\$(\d+)x - (\d+)y = (-?\d+)\$ の \$([xy])\$$/
 
-const cases: EquationCase[] = [
-  [1, 0, 2, /^\$x \+ (\d+) = (-?\d+)\$ の \$x\$$/, ([, a, b]) => Number(b) - Number(a)],
-  [1, 1, 2, /^\$x - (\d+) = (-?\d+)\$ の \$x\$$/, ([, a, b]) => Number(b) + Number(a)],
-  [2, 0, 2, /^\$(\d+)x = (\d+)\$ の \$x\$$/, ([, a, b]) => Number(b) / Number(a)],
-  [2, 1, 2, /^\$(\d+)x \+ (\d+) = (\d+)\$ の \$x\$$/, ([, a, b, c]) => (Number(c) - Number(b)) / Number(a)],
-  [3, 0, 1, system, solveSystem],
-  [4, 0, 1, /^\$x\^2 ([+-]) (\d+)x ([+-]) (\d+) = 0\$ の (大きい方の解|小さい方の解)$/, (
-    [, bSign, b, cSign, c, label], _level, selection,
-  ) => solveQuadratic(1, signed(bSign, b), signed(cSign, c), label, selection)],
-  [5, 0, 3, /^\$(\d+)x\^2 ([+-]) (\d+)x = (-?\d+)\$ の (大きい方の解|小さい方の解)$/, (
-    [, a, bSign, b, c, label], _level, selection,
-  ) => {
-    expect(Number(a)).toBeGreaterThan(1)
-    return solveQuadratic(Number(a), signed(bSign, b), -Number(c), label, selection)
-  }],
-  [5, 1, 3, system, solveSystem],
-  [5, 2, 3, /^\$(\d+)x \+ (\d+) = (\d+)x ([+-]) (\d+)\$ の \$x\$$/, ([, a, b, c, dSign, d]) => {
-    expect(a).not.toBe(c)
-    expect(Number(d)).toBeGreaterThan(0)
-    return (signed(dSign, d) - Number(b)) / (Number(a) - Number(c))
-  }],
-]
+const basicLinear = {
+  add: [/^\$x \+ (\d+) = (-?\d+)\$ の \$x\$$/, ([, a, b]) => Number(b) - Number(a)],
+  subtract: [/^\$x - (\d+) = (-?\d+)\$ の \$x\$$/, ([, a, b]) => Number(b) + Number(a)],
+  multiply: [/^\$(\d+)x = (\d+)\$ の \$x\$$/, ([, a, b]) => Number(b) / Number(a)],
+  multiplyAndAdd: [/^\$(\d+)x \+ (\d+) = (\d+)\$ の \$x\$$/, ([, a, b, c]) => (Number(c) - Number(b)) / Number(a)],
+} satisfies Record<string, [RegExp, (match: RegExpMatchArray) => number]>
 
 function signed(sign: string, magnitude: string): number {
   return Number(magnitude) * (sign === '-' ? -1 : 1)
 }
 
-test.each(cases)('Lv.%i 種別%i の方程式を解くと指定された正答が得られる', (level, variant, count, prompt, solve) => {
-  for (let seed = 0; seed < 100; seed++) {
-    const selection = seed / 100
-    const samples = [(variant + 0.5) / count, selection]
-    let state = seed
-    const generate = createAlgebraQuestionGenerator(level, () => {
-      state = (state * 1664525 + 1013904223) >>> 0
-      return samples.shift() ?? state / 2 ** 32
-    })
-
-    const { expression, answer } = generate()
-    const match = expression.match(prompt)
-    expect(match, expression).not.toBeNull()
-    const expected = solve(match!, level, selection)
-    expect(Number.isInteger(expected)).toBe(true)
-    if (level <= 2) expect(expected).toBeGreaterThan(0)
-    expect(answer).toBe(String(expected))
-  }
-})
-
 const bothSides = /^\$(\d+)x \+ (\d+) = (\d+)x ([+-]) (\d+)\$ の \$x\$$/
 const standardQuadratic = /^\$(\d*)x\^2 ([+-]) (\d+)x ([+-]) (\d+) = 0\$ の (大きい方の解|小さい方の解)$/
 
-const basicLinear = { add: cases[0], subtract: cases[1], multiply: cases[2], multiplyAndAdd: cases[3] }
 const linearTypes = [['add', 'subtract'], ['multiply', 'multiplyAndAdd'], ['bothSides'], ['wideBothSides']] as const
 const quadraticTypes = [['positiveRoots'], ['mixedRoots'], ['nonMonic'], ['formula']] as const
 const systemTypes = [['smallCoefficients'], ['mediumCoefficients'], ['largeCoefficients'], ['negativeSolution']] as const
@@ -126,10 +72,11 @@ test.each(specializedCases)('$mode Lv.$level 種別$type の正答を検証す�
     const { expression, answer } = generate()
     let expected: number
     if (isBasicLinear(type)) {
-      const [caseLevel, , , prompt, solve] = basicLinear[type]
+      const [prompt, solve] = basicLinear[type]
       const match = expression.match(prompt)
       expect(match, expression).not.toBeNull()
-      expected = solve(match!, caseLevel, selection)
+      expected = solve(match!)
+      expect(expected).toBeGreaterThan(0)
     } else if (type === 'bothSides' || type === 'wideBothSides') {
       const match = expression.match(bothSides)
       expect(match, expression).not.toBeNull()
@@ -176,5 +123,22 @@ test.each(specializedCases)('$mode Lv.$level 種別$type の正答を検証す�
     }
     if (type !== 'nonMonic') expect(Number.isInteger(expected)).toBe(true)
     expect(answer).toBe(String(expected))
+  }
+})
+
+test.each([1, 2, 3, 4, 5] as const)('文字式 MIX Lv.%i は同じレベルの細分化モードの合集', (level) => {
+  const cases = specializedCases.filter((entry) => entry.level === level)
+  for (const [index, { mode, variant, count }] of cases.entries()) {
+    for (const sample of [0, 0.25, 0.5, 0.75, 0.999]) {
+      const generate = (selection: number, algebraMode?: AlgebraMode) => {
+        let first = true
+        return createAlgebraQuestionGenerator(level, () => {
+          if (!first) return sample
+          first = false
+          return selection
+        }, algebraMode)()
+      }
+      expect(generate((index + 0.5) / cases.length)).toEqual(generate((variant + 0.5) / count, mode))
+    }
   }
 })

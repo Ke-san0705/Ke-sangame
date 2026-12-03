@@ -142,14 +142,7 @@ const distance: Problem = (draw) => {
   }
 }
 
-const problems: Record<CalculusMode, Record<Level, readonly Problem[]>> = {
-  mix: {
-    1: [(draw) => derivativeQuestion(draw(2, 3) === 2 ? [0, 0, 1] : [0, 0, 0, 1], draw(-3, 3))],
-    2: [polynomialDerivative],
-    3: [integrateMonomial(0), integrateMonomial(1), integrateMonomial(2)],
-    4: [polynomialIntegral],
-    5: [tangentSlope, velocity, acceleration],
-  },
+const problems: Record<Exclude<CalculusMode, 'mix'>, Record<Level, readonly Problem[]>> = {
   derivative: {
     1: [(draw) => derivativeQuestion([...Array<number>(draw(2, 5)).fill(0), 1], draw(-3, 3))],
     2: [polynomialDerivative],
@@ -175,7 +168,9 @@ export function createCalculusQuestionGenerator(
   random: () => number = Math.random,
   mode: CalculusMode = 'mix',
 ): () => Question {
-  const choices = problems[mode][level]
+  const choices = mode === 'mix'
+    ? Object.values(problems).flatMap((levels) => levels[level])
+    : problems[mode][level]
   const draw: Draw = (min, max) => min + Math.floor(random() * (max - min + 1))
   return () => choices[draw(0, choices.length - 1)](draw)
 }

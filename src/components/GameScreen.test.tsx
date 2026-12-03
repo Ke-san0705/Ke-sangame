@@ -428,7 +428,7 @@ test.each([
   { random: 0.25, answer: '-10', input: '-10', autoConfirm: true, correct: true },
   { random: 0.25, answer: '-10', input: '-11', autoConfirm: true, correct: false },
   { random: 0.25, answer: '-10', input: '10', autoConfirm: true, correct: false },
-  { random: 0.75, answer: '20', input: '20', autoConfirm: true, correct: true },
+  { random: 0.75, answer: '608', input: '608', autoConfirm: true, correct: true },
   { random: 0.25, answer: '-10', input: '-10', autoConfirm: false, correct: true },
 ])('微積分で $answer に $input を入力する（自動確定=$autoConfirm）', ({
   random, answer, input, autoConfirm, correct,

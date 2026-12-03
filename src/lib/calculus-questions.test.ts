@@ -27,26 +27,6 @@ function* samples(level: Level, kind: number, count: number, mode: CalculusMode 
 
 const integral = /^\$\\int_\{(-?\d+)\}\^\{(-?\d+)\} \(([^$]+)\)\\,dx\$ の値$/
 
-test.each([
-  [3, 0, 3, /^-?\d+$/],
-  [3, 1, 3, /^x$/],
-  [3, 2, 3, /^x\^2$/],
-  [4, 0, 1, /^\d+x\^2 [+-] \d+x [+-] \d+$/],
-] as const)('Lv.%i の定積分（種別 %i）をシンプソン則で検算する', (level, kind, count, form) => {
-  for (const { expression, answer } of samples(level, kind, count)) {
-    const [, start, end, polynomial] = expression.match(integral)!
-    const a = Number(start)
-    const b = Number(end)
-    expect(a).toBeLessThan(b)
-    expect(polynomial).toMatch(form)
-    const expected = (b - a) / 6 * (
-      evaluate(polynomial, a) + 4 * evaluate(polynomial, (a + b) / 2) + evaluate(polynomial, b)
-    )
-    expect(answer).toMatch(/^-?\d+$/)
-    expect(Number(answer)).toBeCloseTo(expected, 8)
-  }
-})
-
 const firstDerivative = /^\$f\(x\) = ([^$]+)\$ の \$f'\((-?\d+)\)\$ の値$/
 const tangent = /^\$y = ([^$]+)\$ の \$x = (-?\d+)\$ における接線の傾き$/
 const velocity = /^位置 \$s\(t\) = ([^$]+)\$ の \$t = (\d+)\$ における速度$/
@@ -54,11 +34,6 @@ const acceleration = /^位置 \$s\(t\) = ([^$]+)\$ の \$t = (\d+)\$ におけ�
 const secondDerivative = /^\$f\(x\) = ([^$]+)\$ の \$f''\((-?\d+)\)\$ の値$/
 
 test.each([
-  ['mix', 1, 0, 1, firstDerivative, 1],
-  ['mix', 2, 0, 1, firstDerivative, 1],
-  ['mix', 5, 0, 3, tangent, 1],
-  ['mix', 5, 1, 3, velocity, 1],
-  ['mix', 5, 2, 3, acceleration, 2],
   ['derivative', 1, 0, 1, firstDerivative, 1],
   ['derivative', 2, 0, 1, firstDerivative, 1],
   ['derivative', 3, 0, 1, tangent, 1],
@@ -85,7 +60,7 @@ test.each([
     expect(Number(answer)).toBeCloseTo(expected, 3)
   }
   if (level === 1) {
-    expect(monomials).toEqual(new Set(mode === 'mix' ? ['x^2', 'x^3'] : ['x^2', 'x^3', 'x^4', 'x^5']))
+    expect(monomials).toEqual(new Set(['x^2', 'x^3', 'x^4', 'x^5']))
   }
 })
 
@@ -152,3 +127,20 @@ test.each([[4, 0, 1], [5, 1, 3]] as const)(
     }
   },
 )
+
+test.each([
+  [1, 1, 1],
+  [2, 1, 1],
+  [3, 1, 1],
+  [4, 2, 1],
+  [5, 3, 3],
+] as const)('微積分 MIX Lv.%i は同じレベルの細分化モードの合集', (level, derivatives, integrals) => {
+  const total = derivatives + integrals
+  for (let index = 0; index < total; index++) {
+    const isDerivative = index < derivatives
+    const specialized = isDerivative
+      ? samples(level, index, derivatives, 'derivative')
+      : samples(level, index - derivatives, integrals, 'integral')
+    expect([...samples(level, index, total)]).toEqual([...specialized])
+  }
+})
