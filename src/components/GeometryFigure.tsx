@@ -148,13 +148,14 @@ function Shape({ figure }: { figure: QuestionFigure }) {
     case 'compositePrism': {
       const { base, firstHeight, secondHeight, prismHeight } = figure.params
       return <>
-        <path d="M70 65 L119 23 L228 65 L182 103 Z M70 65 V103 L182 141 L228 103 V65 M182 103 V141" />
-        <path className="geometry-figure-dotted" d="M119 23 V65 M182 103 V65" />
-        <path d="M70 65 H228" />
-        <Label x={152} y={54}>{cm(base)}</Label>
-        <Dimension path="M56 23 h6 m-3 0 V65 m-3 0 h6" x={30} y={44} value={firstHeight} />
-        <Dimension path="M56 65 h6 m-3 0 V103 m-3 0 h6" x={30} y={84} value={secondHeight} />
-        <Dimension path="M238 65 h6 m-3 0 V103 m-3 0 h6" x={271} y={84} value={prismHeight} />
+        {/* The two triangular bases are offset by (56, -24) in this projection. */}
+        <path d="M40 80 L105 31 L170 80 L105 137 Z M105 31 L161 7 L226 56 L161 113 L105 137 M170 80 L226 56" />
+        <path d="M40 80 H170" />
+        <Altitude x={105} top={31} bottom={80} value={firstHeight} />
+        <Altitude x={105} top={80} bottom={137} value={secondHeight} />
+        <Label x={81} y={70}>{cm(base)}</Label>
+        <Dimension path="M193 92 l56 -24 M191 88 l4 8 M247 64 l4 8" x={246} y={111} value={prismHeight} />
+        <Label x={246} y={93}>柱の奥行き</Label>
       </>
     }
     case 'triangularPyramid': {

@@ -58,7 +58,7 @@ const cases = {
     ['triangle', (area, base) => ({ area, base, height: null })],
   ],
   compositePrismVolume: [
-    /^底面が2つの三角形からなる角柱 共通の底辺(\d+)cm・三角形の高さ(\d+)cmと(\d+)cm 柱の高さ(\d+)cm 体積\(cm³\)$/, (b, h1, h2, h) => (b * h1 / 2 + b * h2 / 2) * h,
+    /^底面は共通の底辺(\d+)cmをもつ2つの三角形。三角形の高さはそれぞれ(\d+)cmと(\d+)cm。柱の奥行きは(\d+)cm。角柱の体積\(cm³\)$/, (b, h1, h2, h) => (b * h1 / 2 + b * h2 / 2) * h,
     ['compositePrism', (base, firstHeight, secondHeight, prismHeight) => ({ base, firstHeight, secondHeight, prismHeight })],
   ],
   triangularPyramidVolume: [

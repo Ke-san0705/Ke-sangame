@@ -145,7 +145,7 @@ function compositePrismVolume(draw: Draw): Question {
   const secondHeight = 2 * draw(1, 6)
   const prismHeight = draw(2, 10)
   return question(
-    `底面が2つの三角形からなる角柱 共通の底辺${base}cm・三角形の高さ${firstHeight}cmと${secondHeight}cm 柱の高さ${prismHeight}cm 体積(cm³)`,
+    `底面は共通の底辺${base}cmをもつ2つの三角形。三角形の高さはそれぞれ${firstHeight}cmと${secondHeight}cm。柱の奥行きは${prismHeight}cm。角柱の体積(cm³)`,
     (base * firstHeight / 2 + base * secondHeight / 2) * prismHeight,
     { kind: 'compositePrism', params: { base, firstHeight, secondHeight, prismHeight } },
   )

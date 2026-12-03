@@ -476,7 +476,7 @@ test('図形 MIX の同じレベルでジャンルが変わると図と問題文
 })
 
 test.each([
-  ['triangle', 0, ['3 cm', '2 cm', '2 cm', '2 cm']],
+  ['triangle', 0, ['2 cm', '2 cm', '3 cm', '2 cm', '柱の奥行き']],
   ['triangle', 0.75, ['12 cm', '10 cm', '10 cm']],
   ['quadrilateral', 0, ['2 cm', '2 cm', '2 cm']],
   ['quadrilateral', 0.5, ['7 cm']],
