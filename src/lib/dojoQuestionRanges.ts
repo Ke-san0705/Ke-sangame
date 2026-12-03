@@ -6,9 +6,9 @@ import type { GeometryMode } from './geometry-questions'
 type Ranges = readonly [string, string, string, string, string]
 
 const arithmetic = {
-  add: ['1桁＋1桁', '2桁＋2桁', '4桁＋3桁まで', '4桁＋4桁', '4桁＋4桁'],
-  subtract: ['18以下の数 − 1桁（答えは0〜9）', '2桁−2桁（答えは0以上）', '4桁−3桁まで', '4桁−4桁', '4桁−4桁'],
-  multiply: ['九九', '2桁×1桁、または2桁×（11・10の倍数）', '2桁×2桁まで', '2桁×3桁まで', '3桁×3桁まで'],
+  add: ['1桁＋1桁', '2桁＋2桁', '100〜999＋100〜999', '1000〜2000＋1000〜2000', '4桁＋4桁'],
+  subtract: ['18以下の数 − 1桁（答えは0〜9）', '2桁−2桁（答えは0以上）', '100〜999−100〜999', '1000〜2000−1000〜2000', '4桁−4桁'],
+  multiply: ['九九', '2桁×1桁、または2桁×（11・10の倍数）', '2桁×2桁まで', '3桁×2桁まで', '3桁×3桁まで'],
   divide: ['九九の逆', '2〜3桁÷1桁', '4桁÷2桁まで', '4桁÷2桁まで', '4桁÷3桁まで'],
 } satisfies Record<Exclude<GameMode['operation'], 'mix'>, Ranges>
 
@@ -44,9 +44,8 @@ export function dojoQuestionRange(mode: PlayMode): string {
     ? Object.values(arithmetic).map((range) => range[index])
     : [arithmetic[operation][index]]
   const extras = []
-  if (level >= 3) {
-    extras.push(operation === 'divide' ? '負の数も出題' : '小数・負の数も出題')
-  }
+  if (level >= 4 && operation !== 'divide') extras.push('小数も出題')
+  if (level === 5) extras.push('負の数も出題')
   if (level >= 4 && operation === 'mix') extras.push('括弧付きの足し算・引き算も出題')
   if (operation === 'mix' || operation === 'divide') extras.push('割り算は割り切れる問題')
   return [ranges.join('、'), ...extras].join('。') + '。'

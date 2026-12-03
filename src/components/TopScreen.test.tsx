@@ -109,7 +109,10 @@ test('難易度設定の？からスコア計算と選択中のレベルの出�
     expect(dialog.getByText(label, { selector: 'dt' })).toBeTruthy()
   }
   expect(dialog.getByRole('heading', { name: '四則演算 Lv.4 超級' })).toBeTruthy()
-  expect(dialog.getByText(/2桁×3桁まで/)).toBeTruthy()
+  const range = dialog.getByText(/1000〜2000＋1000〜2000/)
+  expect(range.textContent).toContain('3桁×2桁まで')
+  expect(range.textContent).toContain('小数も出題')
+  expect(range.textContent).not.toContain('負の数も出題')
   expect(dialog.queryByRole('heading', { name: /Lv\.5/ })).toBeNull()
 
   fireEvent.click(dialog.getByRole('button', { name: '閉じる' }))
