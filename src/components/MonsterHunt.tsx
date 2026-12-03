@@ -35,6 +35,7 @@ export const HuntField = memo(function HuntField({ enemies, filtered = false }: 
 const chargeMs = 1_000
 const climaxMs = 650
 const reducedClimaxMs = 200
+const resultDelayMs = 1_000
 const counterTickMs = 50
 
 export function HuntFinale({ enemies, power, lowPower, onSound, onComplete }: {
@@ -102,7 +103,8 @@ export function HuntFinale({ enemies, power, lowPower, onSound, onComplete }: {
 
   useEffect(() => {
     if (!climax) return
-    const end = window.setTimeout(complete, reduced && phase === 'landed' ? reducedClimaxMs : climaxMs)
+    const climaxDuration = reduced && phase === 'landed' ? reducedClimaxMs : climaxMs
+    const end = window.setTimeout(complete, climaxDuration + resultDelayMs)
     return () => window.clearTimeout(end)
   }, [climax, phase, reduced])
 
