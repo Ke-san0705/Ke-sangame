@@ -8,6 +8,7 @@ import type { SoundCue } from '../lib/soundEffects'
 import { presentations } from '../lib/gameMode'
 import { useMenuNavigation } from '../lib/useMenuNavigation'
 import { useReducedEffects } from '../lib/useEffectTimeline'
+import { AbortGameButton } from './AbortGameButton'
 import { SetsunaArena } from './SetsunaArena'
 import { GameKeypad, gameKey } from './GameKeypad'
 import './SetsunaScreen.css'
@@ -21,12 +22,13 @@ type SetsunaScreenProps = {
   rematch?: boolean
   autoConfirm?: boolean
   onBack: () => void
+  onAbort?: () => void
   onReplay: () => void
   renderRanking?: (count: number) => ReactNode
   onSound?: (cue: SoundCue) => void
 }
 
-export function SetsunaScreen({ difficulty, rematch = false, autoConfirm = DEFAULT_AUTO_CONFIRM, onBack, onReplay, renderRanking, onSound }: SetsunaScreenProps) {
+export function SetsunaScreen({ difficulty, rematch = false, autoConfirm = DEFAULT_AUTO_CONFIRM, onBack, onAbort = onBack, onReplay, renderRanking, onSound }: SetsunaScreenProps) {
   const [defeated, setDefeated] = useState(0)
   const [strongEnemy, setStrongEnemy] = useState(rematch)
   const [ready, setReady] = useState(rematch)
@@ -39,17 +41,20 @@ export function SetsunaScreen({ difficulty, rematch = false, autoConfirm = DEFAU
   const [best, setBest] = useState(() => readSetsunaBest(difficulty))
   const [strongRecord, setStrongRecord] = useState(() => readStrongEnemy(difficulty))
   const [finishPlaying, setFinishPlaying] = useState(false)
+  const fastestWin = useRef<number | null>(null)
+  const strongResults = useRef<(number | null)[]>([])
   const [paused, setPaused] = useState(false)
   const reducedEffects = useReducedEffects()
   const playing = finishPlaying && !reducedEffects
   const waiting = !ready && !signal && result === null
   const won = result?.outcome === 'win'
+  const completed = result !== null && (!won || rematch) && !playing
   const canPause = won && !rematch && !playing
   const showReplay = Boolean(result) && (!won || rematch)
   const menuRef = useMenuNavigation({
     initial: '.result-replay',
     enabled: ready || (result !== null && !playing),
-    onBack,
+    onBack: completed ? onBack : onAbort,
   })
   const cpuLimit = strongEnemy ? setsunaStrongEnemy.reactionMs : reactionLimit(defeated)
   const roundStart = useRef(0)
@@ -87,15 +92,30 @@ export function SetsunaScreen({ difficulty, rematch = false, autoConfirm = DEFAU
     }
   }, [duel, waiting])
 
+  // An interrupted run discards its pending records, including completed rounds.
+  const saveRun = useEffectEvent(() => {
+    if (fastestWin.current !== null) {
+      setBest(saveSetsunaBest(fastestWin.current, defeated, difficulty))
+      fastestWin.current = null
+    }
+    for (const reactionMs of strongResults.current.splice(0)) {
+      setStrongRecord(saveStrongEnemy(difficulty, { mode: rematch ? 'rematch' : 'encounter', reactionMs }))
+    }
+  })
+
+  useEffect(() => {
+    if (completed) saveRun()
+  }, [completed])
+
   function settle(outcome: RoundResult['outcome'], reactionMs: number | null = null) {
     if (settled.current) return
     settled.current = true
     setResult({ outcome, reactionMs })
     setFinishPlaying(!reducedEffects)
     if (strongEnemy) {
-      setStrongRecord(saveStrongEnemy(difficulty, { mode: rematch ? 'rematch' : 'encounter', reactionMs }))
-    } else if (outcome === 'win') {
-      setBest(saveSetsunaBest(reactionMs, defeated + 1, difficulty))
+      strongResults.current.push(reactionMs)
+    } else if (reactionMs !== null) {
+      fastestWin.current = Math.min(reactionMs, fastestWin.current ?? Infinity)
     }
     onSound?.('silence')
   }
@@ -115,9 +135,9 @@ export function SetsunaScreen({ difficulty, rematch = false, autoConfirm = DEFAU
     const draw = window.setTimeout(() => playSound('duelDraw'), stepMs)
     const silence = window.setTimeout(() => playSound('silence'), silenceAt)
     const fall = window.setTimeout(() => playSound('duelFall'), silenceAt + silenceMs)
-    let completed = false
+    let animationFinished = false
     const finish = window.setTimeout(() => {
-      completed = true
+      animationFinished = true
       setFinishPlaying(false)
       playSound('duelSheathe')
     }, setsunaFinishMs)
@@ -126,7 +146,7 @@ export function SetsunaScreen({ difficulty, rematch = false, autoConfirm = DEFAU
       window.clearTimeout(silence)
       window.clearTimeout(fall)
       window.clearTimeout(finish)
-      if (!completed) playSound('silence')
+      if (!animationFinished) playSound('silence')
     }
   }, [playing])
 
@@ -205,6 +225,7 @@ export function SetsunaScreen({ difficulty, rematch = false, autoConfirm = DEFAU
       return
     }
     if (event.target instanceof Element && event.target.closest('.result-registration')) return
+    if (event.key === 'Enter' && event.target instanceof Element && event.target.closest('.abort-game')) return
     const key = gameKey(event)
     if (ready || !key || !keys.includes(key)) return
     if (key === 'Enter' && !event.repeat && (settled.current || !answerBuffer.current)
@@ -223,7 +244,8 @@ export function SetsunaScreen({ difficulty, rematch = false, autoConfirm = DEFAU
 
   return (
     <main ref={menuRef} className="setsuna-screen battle-screen" data-mode="setsuna" data-outcome={result ? (won ? 'win' : 'loss') : undefined}>
-      <header className="setsuna-header">
+      <header className="setsuna-header" data-playing={!completed}>
+        {!completed && <AbortGameButton onAbort={onAbort} />}
         <hgroup>
           <h1>{presentations.setsuna}</h1>
           <p>{rematch ? '個別再戦' : strongEnemy ? '強敵戦' : `第${defeated + 1}戦`}</p>
@@ -240,7 +262,7 @@ export function SetsunaScreen({ difficulty, rematch = false, autoConfirm = DEFAU
             {paused ? '再開' : '一時停止'}
           </button>
         )}
-        <button type="button" className="result-back" disabled={playing} onClick={onBack}>モード選択に戻る</button>
+        {completed && <button type="button" className="result-back" onClick={onBack}>モード選択に戻る</button>}
       </header>
       <SetsunaArena key={`${defeated}:${strongEnemy}`} strongEnemy={strongEnemy} waiting={waiting} winner={result ? (won ? 'player' : 'opponent') : null} playing={playing} />
       <div className="game-problem setsuna-problem">

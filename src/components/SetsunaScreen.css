@@ -50,7 +50,7 @@ main.setsuna-screen {
   padding-inline: 12px;
 }
 
-.setsuna-header button {
+.setsuna-header :is(.result-replay, .result-back) {
   box-sizing: border-box;
   inline-size: min(100%, 10rem);
   block-size: 48px;
@@ -65,6 +65,7 @@ main.setsuna-screen {
   justify-self: start;
 }
 
+.setsuna-header[data-playing="true"] .result-replay,
 .setsuna-header .result-back {
   grid-area: back;
   justify-self: end;
