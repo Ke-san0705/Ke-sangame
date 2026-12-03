@@ -378,6 +378,7 @@ test('討伐は撃破数だけを表示し、再戦ではパワーをリセッ�
   expect(screen.queryByText(/ベスト比/)).toBeNull()
   advance(30_000)
   advance(800)
+  advance(1_000)
   advance(3_000)
   advance(650)
   expect(screen.getByRole('heading', { name: '23体撃破しました' })).toBeTruthy()

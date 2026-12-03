@@ -57,27 +57,39 @@ test('敵は手前に向かって増え続け、誤答・接触・パスでも�
   expect(screen.getByText('FINISH')).toBeTruthy()
 })
 
-test.each([false, true])('フィナーレは終了時点の敵全員をKOとして数える（スキップ: %s）', (skip) => {
+test.each(['charge', 'flight', 'none'])('フィナーレは終了時点の敵全員をKOとして数える（スキップ: %s）', (skip) => {
   const onFinish = vi.fn()
+  const onSound = vi.fn()
   const { container } = render(<GameScreen level={1} duration={30} mode="addition" skipCountdown
-    showMonsterBattle onFinish={onFinish} />)
+    showMonsterBattle onFinish={onFinish} onSound={onSound} />)
   submit(createQuestionGenerator()(1, 'addition').answer)
   advance(30_000)
   expect(screen.getByText('FINISH')).toBeTruthy()
   const enemyCount = container.querySelectorAll('.hunt-enemy').length
   advance(800)
-  expect(screen.getByRole('status').textContent).toBe('0体 KO!')
-  expect(screen.getByText('飛距離 0m')).toBeTruthy()
-  advance(1_000)
-  expect(screen.getByRole('status').textContent).toBe('0体 KO!')
-  expect(screen.getByText(/^飛距離 [1-9]/)).toBeTruthy()
+  const scene = screen.getByRole('main', { name: '一括攻撃' })
+  expect(scene.dataset.phase).toBe('charge')
+  expect(screen.queryByText(/^飛距離/)).toBeNull()
+  expect(onSound).toHaveBeenCalledWith('ultimateGather')
+  advance(999)
+  expect(scene.dataset.phase).toBe('charge')
+  expect(onSound).not.toHaveBeenCalledWith('ultimateSlash')
 
-  if (skip) {
+  if (skip !== 'charge') {
+    advance(1)
+    expect(scene.dataset.phase).toBe('flight')
+    expect(onSound).toHaveBeenCalledWith('ultimateSlash')
+    advance(250)
+    expect(screen.getByRole('status').textContent).toBe('0体 KO!')
+    expect(screen.getByText(/^飛距離 [1-9]/)).toBeTruthy()
+  }
+
+  if (skip !== 'none') {
     const finale = screen.getByRole('button', { name: 'フィナーレをスキップ' })
     fireEvent.click(finale)
     fireEvent.click(finale)
   } else {
-    advance(1_250)
+    advance(1_650)
     const count = parseInt(screen.getByRole('status').textContent ?? '')
     expect(count).toBeGreaterThan(0)
     expect(count).toBeLessThan(enemyCount)
@@ -86,6 +98,7 @@ test.each([false, true])('フィナーレは終了時点の敵全員をKOとし�
   expect(screen.getByRole('status').textContent).toBe(`${enemyCount}体 KO!`)
   expect(onFinish).not.toHaveBeenCalled()
   advance(10_000)
+  if (skip === 'charge') expect(onSound).not.toHaveBeenCalledWith('ultimateSlash')
   expect(onFinish).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ huntKoCount: enemyCount }))
 })
 

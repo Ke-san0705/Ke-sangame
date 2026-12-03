@@ -153,11 +153,11 @@
   font-size: clamp(1.5rem, 5vmin, 3.5rem);
 }
 
-.hunt-finale:not([data-phase="flight"]) {
+.hunt-finale:is([data-phase="landed"], [data-phase="skipped"]) {
   align-items: center;
 }
 
-.hunt-finale:not([data-phase="flight"]) .hunt-ko {
+.hunt-finale:is([data-phase="landed"], [data-phase="skipped"]) .hunt-ko {
   font-size: clamp(3rem, 14vmin, 10rem);
 }
 
@@ -180,6 +180,65 @@
   outline-offset: -5px;
 }
 
+.hunt-charge {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.hunt-charge-aura,
+.hunt-charge-rays {
+  position: absolute;
+  left: 50%;
+  top: calc(94% - clamp(3rem, 10vmin, 6.5rem));
+  translate: -50% -50%;
+  inline-size: clamp(14rem, 54vmin, 34rem);
+  aspect-ratio: 1;
+  opacity: 0;
+}
+
+.hunt-charge-aura {
+  background: radial-gradient(circle, #fff5b3 5%, var(--color-smash) 27%, transparent 65%);
+  mix-blend-mode: screen;
+  animation: hunt-aura var(--hunt-charge-duration) ease-in both;
+}
+
+.hunt-charge-rays {
+  background: repeating-conic-gradient(from calc(var(--hunt-wave) * 13deg), transparent 0deg 22deg, #fff5b3 23deg 24deg, transparent 25deg 40deg);
+  mask-image: radial-gradient(circle, transparent 29%, black 42%, transparent 66%);
+  animation: hunt-converge 380ms ease-in 2 both;
+  animation-delay: calc(var(--hunt-wave) * 120ms);
+}
+
+@keyframes hunt-aura {
+  from { transform: scale(0.55); }
+  78%, to { opacity: var(--hunt-flash-opacity); transform: scale(1); }
+}
+
+@keyframes hunt-converge {
+  from { transform: scale(1.45); }
+  35% { opacity: var(--hunt-lines-opacity); }
+  to { transform: scale(0.22); }
+}
+
+.hunt-finale[data-reduced="false"][data-phase="charge"] .hunt-finale-stage {
+  animation: hunt-charge-shake 100ms linear infinite;
+}
+
+.hunt-finale[data-reduced="false"][data-phase="charge"] .hunt-hero {
+  animation: hunt-brace var(--hunt-charge-duration) ease-in both;
+  transform-origin: center bottom;
+}
+
+@keyframes hunt-charge-shake {
+  25% { transform: translateX(var(--hunt-charge-shake)); }
+  75% { transform: translateX(calc(-1 * var(--hunt-charge-shake))); }
+}
+
+@keyframes hunt-brace {
+  to { transform: scale(1.07, 0.9); }
+}
+
 .hunt-release,
 .hunt-speed-lines {
   position: absolute;
@@ -189,41 +248,42 @@
 }
 
 .hunt-release {
-  background: radial-gradient(ellipse at 50% 85%, #fff5b3 5%, var(--color-smash), transparent 72%);
+  background: radial-gradient(ellipse at 50% 85%, #fff 4%, #fff5b3 20%, var(--color-smash) 48%, transparent 75%);
   animation: hunt-flash var(--duration-transition) var(--ease-standard);
 }
 
 .hunt-speed-lines {
-  background: repeating-conic-gradient(from 5deg at 50% 85%, transparent 0deg 12deg, #fff5b3 12.2deg 12.45deg, transparent 12.6deg 18deg);
+  background: repeating-conic-gradient(from 5deg at 50% 85%, transparent 0deg 4deg, #fff5b3 4.2deg 4.55deg, transparent 4.7deg 7.5deg);
   mask-image: radial-gradient(ellipse at 50% 85%, transparent 45%, black 85%);
-  animation: hunt-speed 650ms var(--ease-standard) 240ms;
+  animation: hunt-speed 650ms var(--ease-standard);
 }
 
 .hunt-finale[data-reduced="false"][data-phase="flight"] .hunt-finale-stage {
-  animation: hunt-shake var(--duration-transition) var(--ease-standard) 120ms;
+  animation: hunt-shake var(--duration-transition) var(--ease-standard);
 }
 
 .hunt-finale[data-reduced="false"][data-phase="landed"] .hunt-finale-stage {
   animation: hunt-landing var(--duration-feedback) var(--ease-standard);
 }
 
-.hunt-finale[data-reduced="false"] .hunt-hero {
-  animation: hunt-strike var(--duration-transition) var(--ease-standard) 120ms;
+.hunt-finale[data-reduced="false"][data-phase="flight"] .hunt-hero {
+  animation: hunt-strike var(--duration-transition) var(--ease-standard);
 }
 
 @keyframes hunt-flash {
-  35% { opacity: 0.8; }
+  12% { opacity: var(--hunt-flash-opacity); }
   to { opacity: 0; }
 }
 
 @keyframes hunt-speed {
-  20% { opacity: 0.55; transform: scale(1.08); }
+  15% { opacity: var(--hunt-lines-opacity); transform: scale(1.08); }
   to { opacity: 0; transform: scale(1.3); }
 }
 
 @keyframes hunt-shake {
-  25% { transform: translateX(4px); }
-  65% { transform: translateX(-3px); }
+  15% { transform: translate(var(--hunt-release-shake), calc(var(--hunt-release-shake) * -0.25)); }
+  40% { transform: translateX(calc(var(--hunt-release-shake) * -0.7)); }
+  70% { transform: translateX(calc(var(--hunt-release-shake) * 0.2)); }
 }
 
 @keyframes hunt-landing {
@@ -232,7 +292,8 @@
 }
 
 @keyframes hunt-strike {
-  30% { transform: translateY(-0.65rem) scale(1.13); }
+  from { transform: scale(1.07, 0.9); }
+  25% { transform: translateY(-0.65rem) scale(1.13); }
 }
 
 @media (prefers-reduced-motion: reduce), (update: slow) {
