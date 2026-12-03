@@ -1,6 +1,6 @@
 import { memo, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
-import { createHuntFlights, huntFlightCounters } from '../lib/huntFlight'
-import type { HuntEnemy } from '../lib/monsterHunt'
+import { createHuntFlights, crowdedHuntCount, huntFlightCounters } from '../lib/huntFlight'
+import { huntPowerPerKo, type HuntEnemy } from '../lib/monsterHunt'
 import type { SoundCue } from '../lib/soundEffects'
 import { useReducedEffects } from '../lib/useEffectTimeline'
 import './MonsterHunt.css'
@@ -24,6 +24,7 @@ export const HuntField = memo(function HuntField({ enemies, filtered = false }: 
 
 const releaseMs = 240
 const climaxMs = 650
+const reducedClimaxMs = 200
 const counterTickMs = 50
 
 export function HuntFinale({ enemies, power, lowPower, onSound, onComplete }: {
@@ -39,7 +40,9 @@ export function HuntFinale({ enemies, power, lowPower, onSound, onComplete }: {
   const [elapsed, setElapsed] = useState(0)
   const [phase, setPhase] = useState<'flight' | 'landed' | 'skipped'>('flight')
   const climax = phase !== 'flight'
-  const reduced = useReducedEffects() || lowPower
+  const weakRelease = power < huntPowerPerKo
+  const reduced = useReducedEffects() || lowPower || weakRelease
+  const releaseDelay = reduced ? 0 : releaseMs
   const flights = useMemo(() => createHuntFlights(enemies, power, reduced), [enemies, power, reduced])
   const flightMs = Math.max(0, ...flights.map(({ duration }) => duration))
   const play = useEffectEvent((cue: SoundCue) => onSound?.(cue))
@@ -50,7 +53,7 @@ export function HuntFinale({ enemies, power, lowPower, onSound, onComplete }: {
     const active: Animation[] = []
     sprites.forEach((sprite, index) => {
       const { duration, keyframes } = flights[index]
-      const animation = sprite.animate?.(keyframes, { duration, delay: releaseMs, fill: 'both' })
+      const animation = sprite.animate?.(keyframes, { duration, delay: releaseDelay, fill: 'both' })
       if (animation) {
         void animation.finished.catch(() => { /* Cancellation is expected on cleanup. */ })
         active.push(animation)
@@ -58,33 +61,31 @@ export function HuntFinale({ enemies, power, lowPower, onSound, onComplete }: {
     })
     animations.current = active
     return () => active.forEach((animation) => animation.cancel())
-  }, [flights])
+  }, [flights, releaseDelay])
 
   useEffect(() => {
     if (climax) return
     const start = performance.now()
-    play('ultimateGather')
-    const impact = window.setTimeout(() => {
-      if (flights.length > 0) play('ultimateSlash')
-    }, releaseMs)
-    const interval = window.setInterval(() => setElapsed(performance.now() - start), counterTickMs)
+    const impact = reduced ? undefined : window.setTimeout(() => play('ultimateSlash'), releaseDelay)
+    if (!reduced) play('ultimateGather')
+    const interval = reduced ? undefined : window.setInterval(() => setElapsed(performance.now() - start), counterTickMs)
     const landing = window.setTimeout(() => {
       window.clearInterval(interval)
       setPhase('landed')
-    }, releaseMs + flightMs)
+    }, releaseDelay + flightMs)
     return () => {
       window.clearTimeout(impact)
       window.clearTimeout(landing)
       window.clearInterval(interval)
-      play('silence')
+      if (!reduced) play('silence')
     }
-  }, [climax, flightMs, flights])
+  }, [climax, flightMs, reduced, releaseDelay])
 
   useEffect(() => {
     if (!climax) return
-    const end = window.setTimeout(complete, climaxMs)
+    const end = window.setTimeout(complete, reduced && phase === 'landed' ? reducedClimaxMs : climaxMs)
     return () => window.clearTimeout(end)
-  }, [climax])
+  }, [climax, phase, reduced])
 
   function skip() {
     if (climax || skipped.current) return
@@ -93,22 +94,23 @@ export function HuntFinale({ enemies, power, lowPower, onSound, onComplete }: {
     setPhase('skipped')
   }
 
-  const { ko, distance } = huntFlightCounters(flights, climax ? flightMs : elapsed - releaseMs)
+  const { ko, distance } = huntFlightCounters(flights, climax ? flightMs : elapsed - releaseDelay)
   return (
     <main className="hunt-finale" aria-label="一括攻撃" data-mode="monster" data-reduced={reduced}
-      data-phase={phase}>
+      data-phase={phase} data-crowded={enemies.length >= crowdedHuntCount}>
       <div className="hunt-finale-stage" ref={field}>
         <HuntField enemies={enemies} />
         <div className="hunt-release" aria-hidden="true" />
         <div className="hunt-speed-lines" aria-hidden="true" />
       </div>
       <div className="hunt-finale-counters">
-        <p className="hunt-distance">飛距離 {distance.toLocaleString('ja-JP')}m</p>
+        {!reduced && <p className="hunt-distance">飛距離 {distance.toLocaleString('ja-JP')}m</p>}
         <p className="hunt-ko" role="status" aria-live={climax ? 'polite' : 'off'}>
           {ko.toLocaleString('ja-JP')}体 KO!
         </p>
       </div>
-      {!climax && <button type="button" className="hunt-skip" aria-label="フィナーレをスキップ" onClick={skip} />}
+      <button type="button" className="hunt-skip" aria-label="フィナーレをスキップ"
+        aria-disabled={climax} tabIndex={climax ? -1 : 0} onClick={skip} />
     </main>
   )
 }

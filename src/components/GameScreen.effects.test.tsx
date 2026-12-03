@@ -1,5 +1,6 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import * as monsterHunt from '../lib/monsterHunt'
 import { createQuestionGenerator } from '../lib/question-generator'
 import { GameScreen } from './GameScreen'
 
@@ -98,4 +99,51 @@ test('演出を抑えた設定では簡略表示し、アンマウント後は�
   unmount()
   advance(10_000)
   expect(onFinish).not.toHaveBeenCalled()
+})
+
+test('パワーなしでは短い解放とKO表示で結果へ進む', () => {
+  const onFinish = vi.fn()
+  const onSound = vi.fn()
+  const { container } = render(<GameScreen level={1} duration={30} mode="addition" skipCountdown
+    showMonsterBattle onFinish={onFinish} onSound={onSound} />)
+  advance(30_000)
+  const enemyCount = container.querySelectorAll('.hunt-enemy').length
+  advance(800)
+  expect(screen.getByRole('main', { name: '一括攻撃' }).dataset.reduced).toBe('true')
+  expect(screen.queryByText(/飛距離/)).toBeNull()
+  advance(200)
+  expect(screen.getByRole('status').textContent).toBe(`${enemyCount}体 KO!`)
+  advance(200)
+  expect(onFinish).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ huntKoCount: enemyCount }))
+  expect(onSound).not.toHaveBeenCalledWith('ultimateSlash')
+})
+
+test('終了時に敵がいなければFINISHの直後に結果へ進む', () => {
+  vi.spyOn(monsterHunt, 'huntEnemies').mockReturnValue([])
+  const onFinish = vi.fn()
+  render(<GameScreen level={1} duration={30} mode="addition" skipCountdown
+    showMonsterBattle onFinish={onFinish} />)
+  advance(30_000)
+  expect(screen.getByText('FINISH')).toBeTruthy()
+  advance(800)
+  expect(screen.queryByRole('main', { name: '一括攻撃' })).toBeNull()
+  expect(onFinish).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ huntKoCount: 0 }))
+})
+
+
+test('短縮演出をスキップした後の連続タップをKO表示中に受け止める', () => {
+  const onFinish = vi.fn()
+  render(<GameScreen level={1} duration={30} mode="addition" skipCountdown
+    showMonsterBattle lowPower onFinish={onFinish} />)
+  advance(30_000)
+  advance(800)
+  const skip = screen.getByRole('button', { name: 'フィナーレをスキップ' })
+  fireEvent.click(skip)
+  advance(300)
+  expect(screen.getByRole('button', { name: 'フィナーレをスキップ' })).toBe(skip)
+  expect(skip.getAttribute('aria-disabled')).toBe('true')
+  fireEvent.click(skip)
+  expect(onFinish).not.toHaveBeenCalled()
+  advance(350)
+  expect(onFinish).toHaveBeenCalledOnce()
 })
