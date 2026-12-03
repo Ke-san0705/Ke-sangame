@@ -8,6 +8,11 @@ export type QuestionFigure =
   | { kind: 'circle'; params: { radius: number } | { radius: null; area: number } }
   | { kind: 'cuboid'; params: { length: number; width: number; height: number } | { height: null; baseArea: number; volume: number } }
   | { kind: 'triangularPrism'; params: { base: number; height: number; prismHeight: number } | { base: number; height: number; prismHeight: null; volume: number } }
+  | { kind: 'compositePrism'; params: { base: number; firstHeight: number; secondHeight: number; prismHeight: number } }
+  | { kind: 'triangularPyramid'; params: { base: number; height: number; pyramidHeight: number } }
+  | { kind: 'quadrilateralPyramid'; params: { length: number; width: number; pyramidHeight: number } }
+  | { kind: 'cuboidNet'; params: { length: number; width: number; height: number } }
+  | { kind: 'cubeNet'; params: { side: number } }
   | { kind: 'cylinder'; params: { radius: number; height: number } | { radius: number; height: null; volume: number } }
 
 export type Question = {

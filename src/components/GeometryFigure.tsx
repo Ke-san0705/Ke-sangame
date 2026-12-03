@@ -46,6 +46,37 @@ function Box({ figure }: { figure: Extract<QuestionFigure, { kind: 'cuboid' | 'c
   </>
 }
 
+function BoxNet({ figure }: { figure: Extract<QuestionFigure, { kind: 'cuboidNet' | 'cubeNet' }> }) {
+  const isCube = figure.kind === 'cubeNet'
+  const { length, width, height } = isCube
+    ? { length: figure.params.side, width: figure.params.side, height: figure.params.side }
+    : figure.params
+
+  // Four side faces wrap around the box. The top and bottom attach to the same side face.
+  const faceWidth = isCube ? 38 : 52
+  const faceDepth = 38
+  const faceHeight = isCube ? 38 : 42
+  const left = 60
+  const front = left + faceDepth
+  const right = front + faceWidth
+  const back = right + faceDepth
+  const end = back + faceWidth
+  const top = 22
+  const fold = top + faceDepth
+  const lowerFold = fold + faceHeight
+  const bottom = lowerFold + faceDepth
+  return <>
+    <path d={`M${left} ${fold} H${front} V${top} H${right} V${fold} H${end} V${lowerFold} H${right} V${bottom} H${front} V${lowerFold} H${left} Z`} />
+    <path className="geometry-figure-dotted" d={`M${front} ${fold} H${right} M${front} ${lowerFold} H${right} M${front} ${fold} V${lowerFold} M${right} ${fold} V${lowerFold} M${back} ${fold} V${lowerFold}`} />
+    <Label x={(front + right) / 2} y={top - 10}>{cm(width)}</Label>
+    {!isCube && <>
+      <Label x={left + 10} y={(top + fold) / 2}>{cm(length)}</Label>
+      <Label x={left - 28} y={(fold + lowerFold) / 2}>{cm(height)}</Label>
+      <path className="geometry-figure-dimension" d={`M${front - 12} ${top} h6 m-3 0 V${fold} m-3 0 h6 M${left - 12} ${fold} h6 m-3 0 V${lowerFold} m-3 0 h6`} />
+    </>}
+  </>
+}
+
 function Shape({ figure }: { figure: QuestionFigure }) {
   switch (figure.kind) {
     case 'rectangle':
@@ -114,6 +145,41 @@ function Shape({ figure }: { figure: QuestionFigure }) {
         {'volume' in figure.params && <Label x={230} y={25}>{`体積 ${figure.params.volume} cm³`}</Label>}
       </>
     }
+    case 'compositePrism': {
+      const { base, firstHeight, secondHeight, prismHeight } = figure.params
+      return <>
+        <path d="M70 65 L119 23 L228 65 L182 103 Z M70 65 V103 L182 141 L228 103 V65 M182 103 V141" />
+        <path className="geometry-figure-dotted" d="M119 23 V65 M182 103 V65" />
+        <path d="M70 65 H228" />
+        <Label x={152} y={54}>{cm(base)}</Label>
+        <Dimension path="M56 23 h6 m-3 0 V65 m-3 0 h6" x={30} y={44} value={firstHeight} />
+        <Dimension path="M56 65 h6 m-3 0 V103 m-3 0 h6" x={30} y={84} value={secondHeight} />
+        <Dimension path="M238 65 h6 m-3 0 V103 m-3 0 h6" x={271} y={84} value={prismHeight} />
+      </>
+    }
+    case 'triangularPyramid': {
+      const { base, height, pyramidHeight } = figure.params
+      return <>
+        <path d="M65 126 H235 L154 21 Z" />
+        <path className="geometry-figure-dotted" d="M65 126 L174 80 L235 126 M174 80 V126 M154 21 L174 80" />
+        <Altitude x={154} top={21} bottom={111} value={pyramidHeight} />
+        <Dimension path="M54 80 h6 m-3 0 V126 m-3 0 h6" x={29} y={103} value={height} />
+        <Dimension path="M65 132 v6 m0 -3 H235 m0 -3 v6" x={150} y={149} value={base} />
+      </>
+    }
+    case 'quadrilateralPyramid': {
+      const { length, width, pyramidHeight } = figure.params
+      return <>
+        <path d="M69 126 H196 L239 83 L154 20 Z M154 20 L196 126" />
+        <path className="geometry-figure-dotted" d="M69 126 L112 83 H239 M112 83 L154 20" />
+        <Altitude x={154} top={20} bottom={104} value={pyramidHeight} />
+        <Dimension path="M69 132 v6 m0 -3 H196 m0 -3 v6" x={133} y={149} value={width} />
+        <Dimension path="M205 132 L248 89 M202 129 l6 6 M245 86 l6 6" x={258} y={121} value={length} />
+      </>
+    }
+    case 'cuboidNet':
+    case 'cubeNet':
+      return <BoxNet figure={figure} />
     case 'cylinder': {
       const { radius, height } = figure.params
       return <>

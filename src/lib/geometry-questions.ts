@@ -161,15 +161,57 @@ function triangleHeight(draw: Draw): Question {
   )
 }
 
-function triangularPrismHeight(draw: Draw): Question {
+function compositePrismVolume(draw: Draw): Question {
+  const base = draw(3, 12)
+  const firstHeight = 2 * draw(1, 6)
+  const secondHeight = 2 * draw(1, 6)
+  const prismHeight = draw(2, 10)
+  return question(
+    `底面が2つの三角形からなる角柱 共通の底辺${base}cm・三角形の高さ${firstHeight}cmと${secondHeight}cm 柱の高さ${prismHeight}cm 体積(cm³)`,
+    (base * firstHeight / 2 + base * secondHeight / 2) * prismHeight,
+    { kind: 'compositePrism', params: { base, firstHeight, secondHeight, prismHeight } },
+  )
+}
+
+function triangularPyramidVolume(draw: Draw): Question {
   const base = draw(3, 12)
   const height = 2 * draw(1, 6)
-  const prismHeight = draw(2, 10)
-  const volume = base * height / 2 * prismHeight
+  const pyramidHeight = 3 * draw(1, 4)
   return question(
-    `三角柱 体積${volume}cm³ 底面の底辺${base}cm・高さ${height}cm 柱の高さ(cm)`,
-    prismHeight,
-    { kind: 'triangularPrism', params: { base, height, prismHeight: null, volume } },
+    `三角錐 底面の底辺${base}cm・高さ${height}cm 錐の高さ${pyramidHeight}cm 体積(cm³)`,
+    base * height / 2 * pyramidHeight / 3,
+    { kind: 'triangularPyramid', params: { base, height, pyramidHeight } },
+  )
+}
+
+function cuboidNetVolume(draw: Draw): Question {
+  const length = draw(2, 12)
+  const width = draw(2, 9)
+  const height = draw(2, 9)
+  return question(
+    `直方体の展開図 縦${length}cm 横${width}cm 高さ${height}cm 体積(cm³)`,
+    length * width * height,
+    { kind: 'cuboidNet', params: { length, width, height } },
+  )
+}
+
+function cubeNetVolume(draw: Draw): Question {
+  const side = draw(2, 12)
+  return question(
+    `立方体の展開図 一辺${side}cm 体積(cm³)`,
+    side ** 3,
+    { kind: 'cubeNet', params: { side } },
+  )
+}
+
+function quadrilateralPyramidVolume(draw: Draw): Question {
+  const length = draw(2, 12)
+  const width = draw(2, 9)
+  const pyramidHeight = 3 * draw(1, 4)
+  return question(
+    `四角錐 底面の縦${length}cm・横${width}cm 錐の高さ${pyramidHeight}cm 体積(cm³)`,
+    length * width * pyramidHeight / 3,
+    { kind: 'quadrilateralPyramid', params: { length, width, pyramidHeight } },
   )
 }
 
@@ -194,21 +236,23 @@ function cylinderHeight(draw: Draw): Question {
   )
 }
 
+const triangleLevels = {
+  1: [triangleArea],
+  2: [triangleHeight],
+  3: [triangularPrismVolume],
+  4: [compositePrismVolume, triangularPyramidVolume],
+}
+
+const quadrilateralLevels = {
+  1: [rectangleArea, squareArea],
+  2: [parallelogramArea, trapezoidArea],
+  3: [cuboidVolume, cubeVolume, trapezoidPrismVolume],
+  4: [cuboidNetVolume, cubeNetVolume, quadrilateralPyramidVolume],
+}
+
 const problems: Record<GeometryMode, Record<Level, readonly GeometryProblem[]>> = {
-  triangle: {
-    1: [triangleArea],
-    2: [triangleHeight],
-    3: [triangularPrismVolume],
-    4: [triangularPrismHeight],
-    5: [triangleArea, triangleHeight, triangularPrismVolume, triangularPrismHeight],
-  },
-  quadrilateral: {
-    1: [rectangleArea, squareArea],
-    2: [parallelogramArea, trapezoidArea],
-    3: [rectangleWidth],
-    4: [cuboidVolume, cubeVolume],
-    5: [cuboidHeight, trapezoidPrismVolume],
-  },
+  triangle: { ...triangleLevels, 5: Object.values(triangleLevels).flat() },
+  quadrilateral: { ...quadrilateralLevels, 5: Object.values(quadrilateralLevels).flat() },
   circle: {
     1: [circleArea],
     2: [circleRadius],
