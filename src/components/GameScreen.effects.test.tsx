@@ -56,36 +56,45 @@ test('敵は手前に向かって増え続け、誤答・接触・パスでも�
   expect(screen.getByText('FINISH')).toBeTruthy()
 })
 
-test('一括攻撃はKOを0から増やし、撃破結果を一度だけ返す', () => {
+test.each([false, true])('フィナーレは終了時点の敵全員をKOとして数える（スキップ: %s）', (skip) => {
   const onFinish = vi.fn()
-  render(<GameScreen level={1} duration={30} mode="addition" skipCountdown
+  const { container } = render(<GameScreen level={1} duration={30} mode="addition" skipCountdown
     showMonsterBattle onFinish={onFinish} />)
-  const generate = createQuestionGenerator()
-  for (let i = 0; i < 6; i++) submit(generate(1, 'addition').answer)
+  submit(createQuestionGenerator()(1, 'addition').answer)
   advance(30_000)
+  expect(screen.getByText('FINISH')).toBeTruthy()
+  const enemyCount = container.querySelectorAll('.hunt-enemy').length
   advance(800)
-  expect(screen.getByRole('status').textContent).toBe('0 K.O.')
-  advance(650)
-  expect(screen.getByRole('status').textContent).toBe('1 K.O.')
-  advance(700)
-  expect(parseInt(screen.getByRole('status').textContent ?? '')).toBeGreaterThan(1)
-  const skip = screen.getByRole('button', { name: 'スキップ' })
-  fireEvent.click(skip)
-  fireEvent.click(skip)
+  expect(screen.getByRole('status').textContent).toBe('0体 KO!')
+  expect(screen.getByText('飛距離 0m')).toBeTruthy()
+  advance(1_000)
+  expect(screen.getByRole('status').textContent).toBe('0体 KO!')
+  expect(screen.getByText(/^飛距離 [1-9]/)).toBeTruthy()
+
+  if (skip) {
+    const finale = screen.getByRole('button', { name: 'フィナーレをスキップ' })
+    fireEvent.click(finale)
+    fireEvent.click(finale)
+  } else {
+    advance(1_250)
+    const count = parseInt(screen.getByRole('status').textContent ?? '')
+    expect(count).toBeGreaterThan(0)
+    expect(count).toBeLessThan(enemyCount)
+    advance(500)
+  }
+  expect(screen.getByRole('status').textContent).toBe(`${enemyCount}体 KO!`)
+  expect(onFinish).not.toHaveBeenCalled()
   advance(10_000)
-  expect(onFinish).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ huntKoCount: 9 }))
+  expect(onFinish).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ huntKoCount: enemyCount }))
 })
 
-test('演出を抑えた設定でも撃破を数え、アンマウント後は結果を返さない', () => {
+test('演出を抑えた設定では簡略表示し、アンマウント後は結果を返さない', () => {
   const onFinish = vi.fn()
-  const { unmount } = render(<GameScreen level={1} duration="accuracy" mode="addition" skipCountdown
+  const { unmount } = render(<GameScreen level={1} duration={30} mode="addition" skipCountdown
     showMonsterBattle lowPower onFinish={onFinish} />)
-  submit(createQuestionGenerator()(1, 'addition').answer)
-  submit('0')
+  advance(30_000)
   advance(800)
   expect(screen.getByRole('main', { name: '一括攻撃' }).dataset.reduced).toBe('true')
-  advance(650)
-  expect(screen.getByRole('status').textContent).toBe('1 K.O.')
   unmount()
   advance(10_000)
   expect(onFinish).not.toHaveBeenCalled()

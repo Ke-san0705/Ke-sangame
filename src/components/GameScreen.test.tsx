@@ -388,13 +388,7 @@ test.each([
     fireEvent.keyDown(window, { key: '0' })
     fireEvent.keyDown(window, { key: 'Enter' })
   }
-  if (showMonsterBattle) {
-    expect(screen.getByText('FINISH')).toBeTruthy()
-    expect(onFinish).not.toHaveBeenCalled()
-    act(() => vi.advanceTimersByTime(800))
-    expect(screen.getByRole('status').textContent).toBe('0 K.O.')
-    finishReleaseWithoutInput()
-  }
+  expect(screen.queryByText('FINISH')).toBeNull()
   expect(onFinish).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
     correctCount: 1,
     missCount: 1,
@@ -406,7 +400,8 @@ test.each([
 })
 
 function finishReleaseWithoutInput() {
-  act(() => vi.advanceTimersByTime(3_000))
+  act(() => vi.advanceTimersByTime(4_500))
+  act(() => vi.advanceTimersByTime(650))
 }
 
 test.each([
