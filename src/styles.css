@@ -2,7 +2,8 @@
   color-scheme: dark;
   --color-background: #0f172a;
   --color-card: #1e293b;
-  --color-accent: #00bfff;
+  --color-global-accent: #00bfff;
+  --color-accent: var(--color-global-accent);
   --color-dojo: #adff2f;
   --color-smash: #ff4500;
   --color-setsuna: #6a5acd;
@@ -90,6 +91,8 @@ button[aria-pressed="true"],
 }
 
 .ranking-button {
+  background: var(--color-global-accent);
+  color: var(--color-on-accent);
   inline-size: 108px;
   min-block-size: 44px;
   border-radius: var(--radius-control);

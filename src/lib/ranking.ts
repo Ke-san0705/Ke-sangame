@@ -1,6 +1,8 @@
 import type { DojoDomain } from './dojoQuestions'
 import { getScoreAttackDay } from './scoreAttack'
-import type { GameMode } from './gameMode'
+
+export type PlayRankingMode = 'smash' | 'setsuna'
+export type RankingMode = PlayRankingMode | 'scoreAttack'
 
 export type ScoreAttackCategory = { day: string; domain: DojoDomain }
 
@@ -33,14 +35,8 @@ export function rankingConfigured(): boolean {
   return rankingConfig() !== null
 }
 
-const categoryParams = (mode: GameMode) => ({
-  p_operation: mode.operation,
-  p_level: mode.level,
-  p_duration_seconds: mode.duration === 'accuracy' ? 0 : mode.duration,
-})
-
 async function rankingRpc(
-  name: 'submit_ranking_score' | 'get_rankings' | 'submit_score_attack_score' | 'get_score_attack_rankings',
+  name: 'submit_play_ranking' | 'get_play_rankings' | 'submit_score_attack_score' | 'get_score_attack_rankings',
   params: Record<string, string | number>,
   signal?: AbortSignal,
 ): Promise<RankingEntry[]> {
@@ -65,8 +61,8 @@ async function rankingRpc(
   return entries
 }
 
-export function getRankings(mode: GameMode, signal: AbortSignal) {
-  return rankingRpc('get_rankings', categoryParams(mode), signal)
+export function getPlayRankings(mode: PlayRankingMode, signal: AbortSignal) {
+  return rankingRpc('get_play_rankings', { p_mode: mode }, signal)
 }
 
 function getDeviceId() {
@@ -78,13 +74,11 @@ function getDeviceId() {
   return deviceId
 }
 
-export async function submitRanking(mode: GameMode, nickname: string, correctCount: number, missCount: number, maxCombo: number) {
-  const entries = await rankingRpc('submit_ranking_score', {
-    ...categoryParams(mode),
+export async function submitPlayRanking(mode: PlayRankingMode, nickname: string, score: number) {
+  const entries = await rankingRpc('submit_play_ranking', {
+    p_mode: mode,
     p_nickname: nickname,
-    p_correct_count: correctCount,
-    p_miss_count: missCount,
-    p_max_combo: maxCombo,
+    p_score: score,
     p_device_id: getDeviceId(),
   })
   if (!entries.length) throw new RankingError('登録結果を確認できませんでした。')
