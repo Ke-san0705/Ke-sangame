@@ -83,7 +83,7 @@ export function GameScreen({
   const [countdown, setCountdown] = useState(skipCountdown ? 0 : START_COUNTDOWN_SECONDS)
   const [ending, setEnding] = useState<{
     phase: 'finish' | 'attack'
-    result: GameResult & { huntKoCount: number }
+    result: GameResult & { huntKoCount: number; charge: NonNullable<GameResult['charge']> }
     enemies: ReturnType<typeof huntEnemies>
   }>()
   const timedHunt = showMonsterBattle && !accuracyMode
@@ -154,8 +154,11 @@ export function GameScreen({
       const elapsed = Math.min(performance.now(), deadline.current) - gameStartedAt.current
       const enemies = huntEnemies(elapsed, level)
       const charge = { power: calculateCharge(finalCounts), criticalCount: finalCounts.criticalCount }
-      const koCount = huntKoCount(charge.power, enemies.length)
-      setEnding({ phase: 'finish', result: { ...result, charge, huntKoCount: koCount }, enemies })
+      if (accuracyMode) {
+        onFinish({ ...result, charge, huntKoCount: huntKoCount(charge.power, enemies.length) })
+      } else {
+        setEnding({ phase: 'finish', result: { ...result, charge, huntKoCount: enemies.length }, enemies })
+      }
     } else {
       onFinish(result)
     }
@@ -351,7 +354,7 @@ export function GameScreen({
     return (
       <HuntFinale
         enemies={ending.enemies}
-        koCount={ending.result.huntKoCount}
+        power={ending.result.charge.power}
         lowPower={lowPower}
         onSound={onSound}
         onComplete={() => onFinish(ending.result)}

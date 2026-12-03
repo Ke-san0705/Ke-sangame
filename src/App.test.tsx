@@ -379,8 +379,9 @@ test('討伐は撃破数だけを表示し、再戦ではパワーをリセッ�
   advance(30_000)
   advance(800)
   advance(3_000)
-  expect(screen.getByRole('heading', { name: '1体撃破しました' })).toBeTruthy()
-  expect(screen.queryByText(/ pt$|称号|ランク|正確率/)).toBeNull()
+  advance(650)
+  expect(screen.getByRole('heading', { name: '23体撃破しました' })).toBeTruthy()
+  expect(screen.queryByText(/ pt$|称号|ランク|正確率|飛距離/)).toBeNull()
   expect(JSON.parse(localStorage.getItem(oldScoreKey) ?? '{}').score).toBe(999)
 
   click('もう1回')
@@ -389,8 +390,9 @@ test('討伐は撃破数だけを表示し、再戦ではパワーをリセッ�
   advance(30_000)
   advance(800)
   advance(3_000)
-  expect(screen.getByRole('heading', { name: '0体撃破しました' })).toBeTruthy()
-  expect(readReplayRecords()).toMatchObject({ bestKoCount: 1, totalKoCount: 1 })
+  advance(650)
+  expect(screen.getByRole('heading', { name: '23体撃破しました' })).toBeTruthy()
+  expect(readReplayRecords()).toMatchObject({ bestKoCount: 23, totalKoCount: 46 })
 })
 
 test.each(['30秒', '正確'])('計算道場の%sでチャージ画面とチャージ結果を表示しない', (duration) => {
@@ -430,7 +432,7 @@ test('選択した表示モードを次の起動時にも復元する', () => {
   expect(screen.getByRole('button', { name: '計算道場' }).dataset.selected).toBe('true')
 })
 
-test('正確モードの完走とスキップは撃破数を一度ずつ記録する', () => {
+test('スマッシュの正確では失敗時に直接結果へ進み、撃破数を一度ずつ記録する', () => {
   const storageKey = 'ke-sangame:replay-records'
   localStorage.setItem(storageKey, JSON.stringify({ totalKoCount: 20, maxDistanceKm: 500, earthExplosionCount: 2 }))
   expect(readReplayRecords()).toEqual({ totalKoCount: 20, bestKoCount: 0 })
@@ -451,16 +453,13 @@ test('正確モードの完走とスキップは撃破数を一度ずつ記録�
   click('START')
   advance(3_000)
 
-  for (const skip of [false, true]) {
+  for (let run = 0; run < 2; run++) {
     enter(first().answer)
     enter('0')
-    expect(screen.getByText('FINISH')).toBeTruthy()
-    advance(800)
-    expect(screen.getByRole('status').textContent).toBe('0 K.O.')
-    if (skip) click('スキップ')
-    advance(3_000)
+    expect(screen.queryByText('FINISH')).toBeNull()
+    expect(screen.queryByText(/飛距離/)).toBeNull()
     expect(screen.getByRole('heading', { name: '1体撃破しました' })).toBeTruthy()
-    if (!skip) click('もう1回')
+    if (run === 0) click('もう1回')
   }
   expect(JSON.parse(localStorage.getItem(storageKey) ?? 'null')).toEqual({ totalKoCount: 22, bestKoCount: 1 })
   view.unmount()
