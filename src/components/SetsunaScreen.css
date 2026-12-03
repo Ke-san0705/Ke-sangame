@@ -1,7 +1,7 @@
 .setsuna-screen {
 
   text-align: center;
-  background: radial-gradient(ellipse at 50% 12%, #242437, #0a1020 72%);
+  background: var(--color-background);
 }
 
 @media (orientation: portrait) {
@@ -252,10 +252,15 @@
   font-weight: 700;
 }
 
-.setsuna-start-enemy {
-  background: #b8ebff;
-  color: #102033;
+.setsuna-primary-action {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
   font-weight: 700;
+}
+
+.setsuna-primary-action:disabled {
+  opacity: 0.55;
+  cursor: default;
 }
 
 .setsuna-rematches {

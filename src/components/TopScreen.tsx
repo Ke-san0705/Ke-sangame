@@ -62,11 +62,11 @@ const levelKeys = Object.keys(levels).map(Number) as PlayMode['level'][]
 const monsterDomains = ['arithmetic'] as const
 const setsunaDifficultyKeys = Object.keys(setsunaDifficulties) as SetsunaDifficulty[]
 const modeCards = [
-  { mode: 'calculation', symbol: '＋', description: '分野と難易度を選んで計算を練習' },
-  { mode: 'monster', symbol: '⚔', description: '正解でパワーを貯め、最後にモンスターを一括攻撃' },
-  { mode: 'setsuna', symbol: '⚡︎', description: '合図を待ち、相手より速く解答' },
-  { mode: 'scoreAttack', symbol: '★', description: '毎日変わる問題で60秒のスコア勝負' },
-] as const satisfies readonly { mode: GamePresentation; symbol: string; description: string }[]
+  { mode: 'calculation', description: '分野と難易度を選んで計算を練習' },
+  { mode: 'monster', description: '計算でパワーを溜め、モンスターを吹っ飛ばせ!' },
+  { mode: 'setsuna', description: '合図を待って、早打ち計算' },
+  { mode: 'scoreAttack', description: '毎日変わる問題で60秒のスコア勝負' },
+] as const satisfies readonly { mode: GamePresentation; description: string }[]
 
 function focusSettingsHeading(heading: HTMLHeadingElement | null) {
   heading?.focus()
@@ -98,7 +98,7 @@ export function TopScreen({
     </>
   )
   return (
-    <main className="top-screen">
+    <main className="top-screen" data-mode={showSettings ? presentation : undefined}>
       <header className="top-header">
         <div className="top-controls">
           <button type="button" className="mute-button" aria-pressed={muted} onClick={onToggleMute}>
@@ -127,7 +127,7 @@ export function TopScreen({
 
       {!showSettings && (
         <div className="mode-cards" role="group" aria-label="ゲームモード">
-          {modeCards.map(({ mode: selection, symbol, description }) => (
+          {modeCards.map(({ mode: selection, description }) => (
             <button
               key={selection}
               type="button"
@@ -138,7 +138,6 @@ export function TopScreen({
               aria-describedby={`mode-description-${selection}`}
               onClick={() => onPresentationChange(selection)}
             >
-              <span className="mode-card-symbol" aria-hidden="true">{symbol}</span>
               <span className="mode-card-name" id={`mode-name-${selection}`}>{presentations[selection]}</span>
               <span className="mode-card-description" id={`mode-description-${selection}`}>{description}</span>
             </button>
@@ -305,10 +304,12 @@ export function TopScreen({
       ))}
 
       {setsuna && startButton}
-      <p className="top-replay-records">
-        <span>{`累計KO数 ${replayRecords.totalKoCount.toLocaleString('ja-JP')}`}</span>
-        <span>{`最多撃破数 ${replayRecords.bestKoCount.toLocaleString('ja-JP')}`}</span>
-      </p>
+      {showSettings && monster && !chooseGenre && (
+        <p className="top-replay-records">
+          <span>{`累計KO数 ${replayRecords.totalKoCount.toLocaleString('ja-JP')}`}</span>
+          <span>{`最多撃破数 ${replayRecords.bestKoCount.toLocaleString('ja-JP')}`}</span>
+        </p>
+      )}
     </main>
   )
 }

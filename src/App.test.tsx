@@ -368,7 +368,7 @@ test('討伐は撃破数だけを表示し、再戦ではパワーをリセッ�
   const oldScoreKey = 'ke-sangame:personal-best:multiply:1:30'
   localStorage.setItem(oldScoreKey, JSON.stringify({ score: 999, curve: Array(31).fill(0) }))
   render(<App />)
-  click('モンスター討伐')
+  click('スマッシュモード')
   click('四則演算')
   click('掛け算')
   click('30秒')
@@ -417,11 +417,12 @@ test.each(['30秒', '正確'])('計算道場の%sでチャージ画面とチャ�
 
 test('選択した表示モードを次の起動時にも復元する', () => {
   const { unmount } = render(<App />)
-  click('モンスター討伐')
+  click('スマッシュモード')
+  expect(localStorage.getItem('ke-sangame:game-presentation')).toBe('monster')
   unmount()
 
   const next = render(<App />)
-  expect(screen.getByRole('button', { name: 'モンスター討伐' }).dataset.selected).toBe('true')
+  expect(screen.getByRole('button', { name: 'スマッシュモード' }).dataset.selected).toBe('true')
   click('計算道場')
   next.unmount()
 
@@ -434,9 +435,17 @@ test('正確モードの完走とスキップは撃破数を一度ずつ記録�
   localStorage.setItem(storageKey, JSON.stringify({ totalKoCount: 20, maxDistanceKm: 500, earthExplosionCount: 2 }))
   expect(readReplayRecords()).toEqual({ totalKoCount: 20, bestKoCount: 0 })
   const view = render(<App />)
-  expect(screen.getByText('最多撃破数 0')).toBeTruthy()
-  click('モンスター討伐')
+  expect(screen.queryAllByText(/累計KO数|最多撃破数/)).toHaveLength(0)
+  click('計算道場')
   click('四則演算')
+  expect(screen.queryAllByText(/累計KO数|最多撃破数/)).toHaveLength(0)
+  click('1つ戻る')
+  click('1つ戻る')
+  click('スマッシュモード')
+  expect(screen.queryAllByText(/累計KO数|最多撃破数/)).toHaveLength(0)
+  click('四則演算')
+  expect(screen.getByText('累計KO数 20')).toBeTruthy()
+  expect(screen.getByText('最多撃破数 0')).toBeTruthy()
   click('掛け算')
   click('正確')
   click('START')
@@ -456,6 +465,9 @@ test('正確モードの完走とスキップは撃破数を一度ずつ記録�
   expect(JSON.parse(localStorage.getItem(storageKey) ?? 'null')).toEqual({ totalKoCount: 22, bestKoCount: 1 })
   view.unmount()
   render(<App />)
+  expect(screen.queryAllByText(/累計KO数|最多撃破数/)).toHaveLength(0)
+  click('スマッシュモード')
+  click('四則演算')
   expect(screen.getByText('累計KO数 22')).toBeTruthy()
   expect(screen.getByText('最多撃破数 1')).toBeTruthy()
 })
@@ -733,7 +745,7 @@ test('刹那の段位と強敵の解放を復元し、個別再戦の勝敗・�
   expect(screen.getByText('？？？（未遭遇）')).toBeTruthy()
 })
 
-test.each(['計算道場', 'モンスター討伐'])('%sで設定の再読み込み後に桁数一致で自動確定する', (presentation) => {
+test.each(['計算道場', 'スマッシュモード'])('%sで設定の再読み込み後に桁数一致で自動確定する', (presentation) => {
   vi.mocked(Math.random).mockReturnValue(0.5)
   const { unmount } = render(<App />)
   const setting = () => screen.getByRole('button', { name: '自動で確定する' })

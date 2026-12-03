@@ -23,7 +23,7 @@
   padding: 8px;
   border-radius: 16px;
   background: var(--color-accent);
-  color: var(--color-background);
+  color: var(--color-on-accent);
 }
 
 .result-rank span {
@@ -93,7 +93,7 @@
   border-radius: 14px;
   min-block-size: 64px;
   background: var(--color-accent);
-  color: var(--color-background);
+  color: var(--color-on-accent);
   font-size: 20px;
   font-weight: 700;
 }
@@ -147,7 +147,7 @@
 
 .result-registration button {
   background: var(--color-accent);
-  color: var(--color-background);
+  color: var(--color-on-accent);
   font-weight: 700;
 }
 

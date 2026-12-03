@@ -135,7 +135,7 @@ export function App() {
 
   if (screen.name === 'huntResult') {
     return (
-      <main className="result-screen">
+      <main className="result-screen" data-mode="monster">
         <h1>{screen.koCount.toLocaleString('ja-JP')}体撃破しました</h1>
         <button type="button" className="result-replay" onClick={() => startGame(screen.mode, true)}>もう1回</button>
         <div className="result-actions">

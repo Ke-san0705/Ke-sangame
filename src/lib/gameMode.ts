@@ -33,7 +33,7 @@ export const defaultMode: PlayMode = { operation: 'mix', level: 1, duration: 60 
 
 export const presentations = {
   calculation: '計算道場',
-  monster: 'モンスター討伐',
+  monster: 'スマッシュモード',
   setsuna: '刹那の見切り',
   scoreAttack: 'スコアアタック',
 } as const

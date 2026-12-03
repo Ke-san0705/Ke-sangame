@@ -223,7 +223,7 @@ export function SetsunaScreen({ difficulty, rematch = false, accuracyMode = fals
   }, [])
 
   return (
-    <main className="setsuna-screen battle-screen" data-outcome={result ? (won ? 'win' : 'loss') : undefined}>
+    <main className="setsuna-screen battle-screen" data-mode="setsuna" data-outcome={result ? (won ? 'win' : 'loss') : undefined}>
       <header className="setsuna-header">
         <button type="button" onClick={onBack}>モード選択</button>
         <h1>{presentations.setsuna}</h1>
@@ -257,7 +257,7 @@ export function SetsunaScreen({ difficulty, rematch = false, accuracyMode = fals
       <div className="setsuna-controls">
         {ready ? (
           <div className="setsuna-actions">
-            <button type="button" className="setsuna-start-enemy" onClick={() => {
+            <button type="button" className="setsuna-primary-action" onClick={() => {
               roundStart.current = performance.now()
               setReady(false)
             }}>強敵戦を開始</button>
@@ -272,7 +272,7 @@ export function SetsunaScreen({ difficulty, rematch = false, accuracyMode = fals
                 {rematch
                   ? <SetsunaDuelRecord record={strongRecord.rematch} />
                   : <SetsunaRecords best={best} rank={setsunaRank(difficulty, best, strongRecord)} />}
-                <button type="button" disabled={playing} onClick={onReplay}>もう一度</button>
+                <button type="button" className="setsuna-primary-action" disabled={playing} onClick={onReplay}>もう一度</button>
               </>
             )}
             <div className="setsuna-skip">

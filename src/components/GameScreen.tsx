@@ -57,6 +57,7 @@ export function GameScreen({
   domain = 'arithmetic', scoreAttackDay, geometryMode, algebraMode, calculusMode, level, mode, duration, skipCountdown = false, showMonsterBattle = false, lowPower = false,
   autoConfirm = DEFAULT_AUTO_CONFIRM, bestCurve, onSound, onFinish,
 }: GameScreenProps) {
+  const presentation = showMonsterBattle ? 'monster' : scoreAttackDay === undefined ? 'calculation' : 'scoreAttack'
   const accuracyMode = duration === 'accuracy'
   const [huntElapsedMs, setHuntElapsedMs] = useState(0)
   const initialTimeMs = accuracyMode ? 0 : duration * 1000
@@ -360,7 +361,7 @@ export function GameScreen({
 
   if (countdown > 0) {
     return (
-      <main className="game-screen game-start-countdown" aria-label="ゲーム">
+      <main className="game-screen game-start-countdown" data-mode={presentation} aria-label="ゲーム">
         <div role="status" aria-label="開始までの秒数">{countdown}</div>
       </main>
     )
@@ -378,7 +379,7 @@ export function GameScreen({
   if (acceptsDecimal) keypad.push('.')
 
   return (
-    <main className={showMonsterBattle ? 'game-screen hunt-screen' : 'game-screen'} aria-label="ゲーム">
+    <main className={showMonsterBattle ? 'game-screen hunt-screen' : 'game-screen'} data-mode={presentation} aria-label="ゲーム">
       {showMonsterBattle ? (
         <header className="hunt-hud">
           {!accuracyMode && (

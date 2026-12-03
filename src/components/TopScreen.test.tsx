@@ -21,9 +21,12 @@ afterEach(() => {
 test('トップの4枚のカードから各モードの設定を開ける', () => {
   render(<App />)
 
-  const names = ['計算道場', 'モンスター討伐', '刹那の見切り', 'スコアアタック']
+  const names = ['計算道場', 'スマッシュモード', '刹那の見切り', 'スコアアタック']
   const cards = within(screen.getByRole('group', { name: 'ゲームモード' }))
   expect(cards.getAllByRole('button')).toEqual(names.map((name) => cards.getByRole('button', { name })))
+  expect(cards.getByRole('button', { name: 'スマッシュモード', description: '計算でパワーを溜め、モンスターを吹っ飛ばせ!' })).toBeTruthy()
+  expect(cards.getByRole('button', { name: '刹那の見切り', description: '合図を待って、早打ち計算' })).toBeTruthy()
+  expect(screen.getByRole('main').hasAttribute('data-mode')).toBe(false)
   expect(screen.queryByRole('button', { name: 'START' })).toBeNull()
   expect(screen.getByRole('button', { name: 'ミュート' })).toBeTruthy()
   expect(screen.getByRole('slider', { name: '音量' })).toBeTruthy()
@@ -33,8 +36,9 @@ test('トップの4枚のカードから各モードの設定を開ける', () =
     const card = screen.getByRole('button', { name })
     expect(card.getAttribute('aria-describedby')).toBeTruthy()
     fireEvent.click(card)
+    expect(screen.getByRole('main').dataset.mode).toBe(card.dataset.mode)
     expect(screen.getByRole('heading', { level: 2, name })).toBeTruthy()
-    if (name === '計算道場' || name === 'モンスター討伐') {
+    if (name === '計算道場' || name === 'スマッシュモード') {
       expect(screen.queryByRole('button', { name: 'START' })).toBeNull()
     } else {
       expect(screen.getByRole('button', { name: 'START' })).toBeTruthy()
@@ -133,7 +137,7 @@ test.each(['図形', '文字式', '微積分'])('%sは演算を選ばずに設�
 
   fireEvent.click(screen.getByRole('button', { name: '1つ戻る' }))
   fireEvent.click(screen.getByRole('button', { name: '1つ戻る' }))
-  fireEvent.click(screen.getByRole('button', { name: 'モンスター討伐' }))
+  fireEvent.click(screen.getByRole('button', { name: 'スマッシュモード' }))
   fireEvent.click(screen.getByRole('button', { name: '四則演算' }))
   expect(screen.getByRole('button', { name: '四則演算', pressed: true })).toBeTruthy()
   expect(screen.getByRole('button', { name: '掛け算', pressed: true })).toBeTruthy()
@@ -225,7 +229,7 @@ test('スコアアタックでもタッチでプレビューしてから分野�
   expect(screen.queryByRole('group', { name: 'レベル' })).toBeNull()
 })
 
-test.each(['mouse', 'touch'])('モンスター討伐は %s でプレビューから難易度設定へ進み、一段ずつ戻れる', (pointerType) => {
+test.each(['mouse', 'touch'])('スマッシュモードは %s でプレビューから難易度設定へ進み、一段ずつ戻れる', (pointerType) => {
   render(<App />)
   const button = (name: string | RegExp) => screen.getByRole('button', { name })
   const click = (name: string | RegExp) => fireEvent.click(button(name))
@@ -234,7 +238,7 @@ test.each(['mouse', 'touch'])('モンスター討伐は %s でプレビューか
   click('図形')
   click('1つ戻る')
   click('1つ戻る')
-  click('モンスター討伐')
+  click('スマッシュモード')
 
   const list = within(screen.getByRole('group', { name: '分野' }))
   expect(list.getAllByRole('button')).toHaveLength(1)
