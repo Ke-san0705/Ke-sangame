@@ -35,7 +35,7 @@ export function ResultScreen({
   const rankingEligible = scoreAttack !== undefined || domain === 'arithmetic'
 
   return (
-    <main className="result-screen">
+    <main className="result-screen" data-mode={scoreAttack ? 'scoreAttack' : 'calculation'}>
       <h1>{mode.duration === 'accuracy' ? 'ミスで終了' : 'TIME UP!'}</h1>
       <div className="result-rank">
         <span>ランク</span>

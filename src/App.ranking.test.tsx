@@ -107,7 +107,7 @@ test('討伐の結果はスコアランキングに登録しない', () => {
   const fetchRanking = vi.fn()
   vi.stubGlobal('fetch', fetchRanking)
   render(<App />)
-  click('モンスター討伐')
+  click('スマッシュモード')
   click('四則演算')
   click('30秒')
   click('START')
