@@ -65,9 +65,25 @@ const cases = {
     /^三角形 面積(\d+)cm² 底辺(\d+)cm 高さ\(cm\)$/, (area, base) => 2 * area / base,
     ['triangle', (area, base) => ({ area, base, height: null })],
   ],
-  triangularPrismHeight: [
-    /^三角柱 体積(\d+)cm³ 底面の底辺(\d+)cm・高さ(\d+)cm 柱の高さ\(cm\)$/, (volume, base, height) => 2 * volume / (base * height),
-    ['triangularPrism', (volume, base, height) => ({ volume, base, height, prismHeight: null })],
+  compositePrismVolume: [
+    /^底面が2つの三角形からなる角柱 共通の底辺(\d+)cm・三角形の高さ(\d+)cmと(\d+)cm 柱の高さ(\d+)cm 体積\(cm³\)$/, (b, h1, h2, h) => (b * h1 / 2 + b * h2 / 2) * h,
+    ['compositePrism', (base, firstHeight, secondHeight, prismHeight) => ({ base, firstHeight, secondHeight, prismHeight })],
+  ],
+  triangularPyramidVolume: [
+    /^三角錐 底面の底辺(\d+)cm・高さ(\d+)cm 錐の高さ(\d+)cm 体積\(cm³\)$/, (b, h, altitude) => b * h / 2 * altitude / 3,
+    ['triangularPyramid', (base, height, pyramidHeight) => ({ base, height, pyramidHeight })],
+  ],
+  cuboidNetVolume: [
+    /^直方体の展開図 縦(\d+)cm 横(\d+)cm 高さ(\d+)cm 体積\(cm³\)$/, (l, w, h) => l * w * h,
+    ['cuboidNet', (length, width, height) => ({ length, width, height })],
+  ],
+  cubeNetVolume: [
+    /^立方体の展開図 一辺(\d+)cm 体積\(cm³\)$/, (s) => s ** 3,
+    ['cubeNet', (side) => ({ side })],
+  ],
+  quadrilateralPyramidVolume: [
+    /^四角錐 底面の縦(\d+)cm・横(\d+)cm 錐の高さ(\d+)cm 体積\(cm³\)$/, (l, w, h) => l * w * h / 3,
+    ['quadrilateralPyramid', (length, width, pyramidHeight) => ({ length, width, pyramidHeight })],
   ],
   circleRadius: [
     /^円 面積(\d+(?:\.\d+)?)cm² \(π=3\.14\) 半径\(cm\)$/, (area) => Math.sqrt(Math.round(area * 100) / 314),
@@ -81,8 +97,8 @@ const cases = {
 
 const allocations = {
   mix: [['triangleArea', 'rectangleArea', 'squareArea'], ['parallelogramArea', 'trapezoidArea'], ['rectangleWidth', 'circleArea'], ['cuboidVolume', 'cubeVolume', 'triangularPrismVolume'], ['cylinderVolume', 'cuboidHeight', 'trapezoidPrismVolume']],
-  triangle: [['triangleArea'], ['triangleHeight'], ['triangularPrismVolume'], ['triangularPrismHeight'], ['triangleArea', 'triangleHeight', 'triangularPrismVolume', 'triangularPrismHeight']],
-  quadrilateral: [['rectangleArea', 'squareArea'], ['parallelogramArea', 'trapezoidArea'], ['rectangleWidth'], ['cuboidVolume', 'cubeVolume'], ['cuboidHeight', 'trapezoidPrismVolume']],
+  triangle: [['triangleArea'], ['triangleHeight'], ['triangularPrismVolume'], ['compositePrismVolume', 'triangularPyramidVolume'], ['triangleArea', 'triangleHeight', 'triangularPrismVolume', 'compositePrismVolume', 'triangularPyramidVolume']],
+  quadrilateral: [['rectangleArea', 'squareArea'], ['parallelogramArea', 'trapezoidArea'], ['cuboidVolume', 'cubeVolume', 'trapezoidPrismVolume'], ['cuboidNetVolume', 'cubeNetVolume', 'quadrilateralPyramidVolume'], ['rectangleArea', 'squareArea', 'parallelogramArea', 'trapezoidArea', 'cuboidVolume', 'cubeVolume', 'trapezoidPrismVolume', 'cuboidNetVolume', 'cubeNetVolume', 'quadrilateralPyramidVolume']],
   circle: [['circleArea'], ['circleRadius'], ['cylinderVolume'], ['cylinderHeight'], ['circleArea', 'circleRadius', 'cylinderVolume', 'cylinderHeight']],
 } as const
 
@@ -112,5 +128,34 @@ test.each(combinations)('$mode Lv.$level 種別 $kind の問題文・図・正�
     if (!expression.includes('π')) expect(Number.isInteger(expected)).toBe(true)
     expect(answer).toMatch(/^\d+(?:\.\d{1,2})?$/)
     expect(answer).toBe(String(expected))
+  }
+})
+
+const boundaries: Partial<Record<keyof typeof cases, [min: number[], max: number[]]>> = {
+  compositePrismVolume: [[3, 2, 2, 2], [12, 12, 12, 10]],
+  triangularPyramidVolume: [[3, 2, 3], [12, 12, 12]],
+  cuboidVolume: [[2, 2, 2], [12, 9, 9]],
+  cubeVolume: [[2], [12]],
+  trapezoidPrismVolume: [[3, 4, 4, 3], [10, 19, 14, 12]],
+  cuboidNetVolume: [[2, 2, 2], [12, 9, 9]],
+  cubeNetVolume: [[2], [12]],
+  quadrilateralPyramidVolume: [[2, 2, 3], [12, 9, 12]],
+}
+
+test.each(combinations.filter(({ mode, level, kind }) => (
+  (mode === 'triangle' || mode === 'quadrilateral') && level >= 3 && kind in boundaries
+)))('$mode Lv.$level 種別 $kind が寸法の上下限を生成する', ({ mode, level, variant, variants, kind }) => {
+  const [prompt, calculate]: GeometryCase = cases[kind]
+  const [min, max] = boundaries[kind]!
+  for (const [sample, expected] of [[0, min], [0.999999, max]] as const) {
+    let next = (variant + 0.5) / variants
+    const generate = createGeometryQuestionGenerator(level, () => {
+      const value = next
+      next = sample
+      return value
+    }, mode)
+    const { expression, answer } = generate()
+    expect(expression.match(prompt)?.slice(1).map(Number)).toEqual(expected)
+    expect(answer).toBe(String(calculate(...expected)))
   }
 })

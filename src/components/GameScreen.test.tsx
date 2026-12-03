@@ -477,13 +477,28 @@ test('図形の逆算問題で図と問題文を表示し、次の問題で図�
 
 test.each([
   ['triangle', 2, ['？', '3 cm', '面積 3 cm²']],
-  ['triangle', 4, ['2 cm', '3 cm', '？', '体積 6 cm³']],
   ['circle', 2, ['？', '面積 12.56 cm²']],
   ['circle', 4, ['2 cm', '？', '体積 25.12 cm³']],
 ] as const)('図形 %s Lv.%i の逆算では図に既知の値と未知の寸法を表示する', (geometryMode, level, expectedLabels) => {
   vi.useFakeTimers()
   vi.spyOn(Math, 'random').mockReturnValue(0)
   const { container } = render(<GameScreen domain="geometry" geometryMode={geometryMode} level={level}
+    mode="addition" duration={30} skipCountdown onFinish={vi.fn()} />)
+
+  const labels = Array.from(container.querySelectorAll('.geometry-figure text'), (label) => label.textContent)
+  expect(labels).toEqual(expectedLabels)
+})
+
+test.each([
+  ['triangle', 0, ['3 cm', '2 cm', '2 cm', '2 cm']],
+  ['triangle', 0.75, ['12 cm', '10 cm', '10 cm']],
+  ['quadrilateral', 0, ['2 cm', '2 cm', '2 cm']],
+  ['quadrilateral', 0.5, ['7 cm']],
+  ['quadrilateral', 0.75, ['12 cm', '8 cm', '10 cm']],
+] as const)('図形 %s Lv.4 の出題に対応する図と寸法を表示する (%s)', (geometryMode, sample, expectedLabels) => {
+  vi.useFakeTimers()
+  vi.spyOn(Math, 'random').mockReturnValue(sample)
+  const { container } = render(<GameScreen domain="geometry" geometryMode={geometryMode} level={4}
     mode="addition" duration={30} skipCountdown onFinish={vi.fn()} />)
 
   const labels = Array.from(container.querySelectorAll('.geometry-figure text'), (label) => label.textContent)
