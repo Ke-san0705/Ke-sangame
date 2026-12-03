@@ -4,11 +4,11 @@ import { domains, type DojoDomain } from '../lib/dojoQuestions'
 const domainKeys = Object.keys(domains) as DojoDomain[]
 
 const previews = {
-  arithmetic: { description: '足し算・引き算・掛け算・割り算を練習します。', example: '12 ＋ 7 はいくつ？' },
-  geometry: { description: '三角形や四角形、円の面積や立体の体積を求めます。', example: '底辺6 cm、高さ4 cmの三角形の面積は？' },
-  algebra: { description: '1次方程式・2次方程式・連立方程式を解きます。', example: '2x ＋ 3 = 11 を満たす x は？' },
-  calculus: { description: '微分や定積分を使って、値・接線の傾き・面積などを求めます。', example: 'f(x) = x² のとき、x = 2 における接線の傾きは？' },
-} satisfies Record<DojoDomain, { description: string; example: string }>
+  arithmetic: { example: '12 ＋ 7 はいくつ？' },
+  geometry: { example: '底辺6 cm、高さ4 cmの三角形の面積は？' },
+  algebra: { example: '2x ＋ 3 = 11 を満たす x は？' },
+  calculus: { example: 'f(x) = x² のとき、x = 2 における接線の傾きは？' },
+} satisfies Record<DojoDomain, { example: string }>
 
 type DomainListProps = {
   availableDomains?: readonly DojoDomain[]
@@ -69,7 +69,7 @@ export function GenreSelection({ availableDomains, domain, onSelect, children }:
   const [preview, setPreview] = useState<DojoDomain | null>(null)
   const [tapped, setTapped] = useState<DojoDomain | null>(null)
   const visibleDomain = preview ?? domain
-  const { description, example } = previews[visibleDomain]
+  const { example } = previews[visibleDomain]
 
   return (
     <div className="genre-layout">
@@ -94,7 +94,6 @@ export function GenreSelection({ availableDomains, domain, onSelect, children }:
       <div className="genre-details">
         <section className="genre-preview" aria-live="polite" aria-atomic="true">
           <h3>{domains[visibleDomain]}</h3>
-          <p>{description}</p>
           <h4>問題例</h4>
           <p>{example}</p>
           {tapped && <p>同じ分野をもう一度タップして選択</p>}

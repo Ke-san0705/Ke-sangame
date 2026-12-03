@@ -150,7 +150,6 @@ export function SetsunaArena({ waiting, winner, playing, strongEnemy }: {
       <BattleStage
         key={finished ? 'result' : 'duel'}
         className="setsuna-arena"
-        rearEffects={<div className="setsuna-wind" aria-hidden="true"><i /><i /><i /></div>}
         characters={(Object.keys(fighters) as Fighter[]).map((fighter) => {
           const sheet = fighters[fighter]
           const fallen = finished && fighter !== winner

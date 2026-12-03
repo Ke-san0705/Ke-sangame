@@ -37,7 +37,7 @@ test('トップの4枚のカードから各モードの設定を開ける', () =
     expect(card.getAttribute('aria-describedby')).toBeTruthy()
     fireEvent.click(card)
     expect(screen.getByRole('main').dataset.mode).toBe(card.dataset.mode)
-    expect(screen.getByRole('heading', { level: 2, name })).toBeTruthy()
+    expect(screen.getByRole('heading', { level: 1, name })).toBeTruthy()
     if (name === '計算道場' || name === 'スマッシュモード') {
       expect(screen.queryByRole('button', { name: 'START' })).toBeNull()
     } else {

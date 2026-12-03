@@ -2,7 +2,7 @@
   box-sizing: border-box;
   max-inline-size: 32rem;
   margin-inline: auto;
-  padding: 16px clamp(12px, 3vw, 48px) 32px;
+  padding: 16px clamp(12px, round(down, 3vw, 4px), 48px) 32px;
   text-align: center;
 }
 
@@ -85,7 +85,7 @@
 }
 
 .result-score {
-  margin: 26px 0 0;
+  margin: 24px 0 0;
   font-size: 44px;
   font-weight: 700;
   line-height: 56px;
@@ -114,7 +114,7 @@
 }
 
 .result-stats dt {
-  color: #94a3b8;
+  color: var(--color-muted);
   font-size: 13px;
   line-height: 20px;
 }
@@ -144,7 +144,8 @@
 }
 
 .result-replay:disabled {
-  opacity: 0.55;
+  background: var(--color-card);
+  color: var(--color-muted);
   cursor: default;
 }
 
@@ -159,7 +160,7 @@
 
 .result-registration label {
   display: block;
-  margin-block-end: 7px;
+  margin-block-end: 8px;
   font-size: 14px;
   font-weight: 700;
   line-height: 21px;
@@ -189,7 +190,7 @@
 }
 
 .result-registration input::placeholder {
-  color: #94a3b8;
+  color: var(--color-muted);
   font-size: 13px;
 }
 
@@ -200,7 +201,8 @@
 }
 
 .result-registration button:disabled {
-  opacity: 0.55;
+  background: var(--color-card);
+  color: var(--color-muted);
   cursor: default;
 }
 
@@ -230,11 +232,11 @@
 }
 
 .result-review ul {
-  padding-inline-start: 1.25em;
+  padding-inline-start: 20px;
 }
 
 .result-review li + li {
-  margin-block-start: 6px;
+  margin-block-start: 8px;
 }
 
 .result-progress p {
@@ -255,7 +257,18 @@
 }
 
 .replay-record {
-  margin-inline-start: 6px;
+  margin-inline-start: 8px;
   color: var(--color-accent);
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+}
+
+.result-summary,
+.result-stats > div,
+.result-review {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.result-review-expression {
+  overflow-x: auto;
 }
