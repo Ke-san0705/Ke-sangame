@@ -137,8 +137,8 @@ export function App() {
     return (
       <main className="result-screen" data-mode="monster">
         <h1>{screen.koCount.toLocaleString('ja-JP')}体撃破しました</h1>
-        <button type="button" className="result-replay" onClick={() => startGame(screen.mode, true)}>もう1回</button>
         <div className="result-actions">
+          <button type="button" className="result-replay" onClick={() => startGame(screen.mode, true)}>もう1回</button>
           <button type="button" className="result-back" onClick={goBack}>モード選択に戻る</button>
         </div>
       </main>
