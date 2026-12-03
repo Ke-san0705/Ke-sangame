@@ -259,6 +259,13 @@ test('スコアアタックは登録失敗後に再試行でき、当日のジ�
   advance(3_000)
   advance(60_050)
 
+  const replay = screen.getByRole('button', { name: 'もう1回' })
+  const back = screen.getByRole('button', { name: 'モード選択に戻る' })
+  const review = screen.getByRole('heading', { name: '復習リスト' })
+  expect(replay.nextElementSibling).toBe(back)
+  expect(screen.getByRole('button', { name: '登録' }).compareDocumentPosition(review)
+    & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+
   fireEvent.change(screen.getByRole('textbox', { name: 'ニックネーム' }), { target: { value: '計算好き' } })
   await act(async () => click('登録'))
   expect(screen.getByRole('alert')).toBeTruthy()

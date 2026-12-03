@@ -282,3 +282,54 @@
   font-size: 0.875rem;
   font-variant-numeric: tabular-nums;
 }
+
+main.setsuna-screen[data-outcome] {
+  grid-template-areas: "header" "message" "controls" "stage";
+  grid-template-rows: auto auto auto minmax(64px, 1fr);
+  align-content: start;
+}
+
+.setsuna-screen[data-outcome] .setsuna-header {
+  grid-area: header;
+}
+
+.setsuna-screen[data-outcome] .setsuna-header h1 {
+  grid-column: 2;
+}
+
+.setsuna-screen[data-outcome] .setsuna-stage {
+  grid-area: stage;
+}
+
+.setsuna-screen[data-outcome] .setsuna-problem {
+  grid-area: message;
+  min-block-size: 0;
+  margin: 0;
+}
+
+.setsuna-screen[data-outcome] .setsuna-controls {
+  grid-area: controls;
+  min-block-size: 0;
+}
+
+.setsuna-actions .result-actions {
+  margin-block: 8px;
+}
+
+.setsuna-skip:empty {
+  display: none;
+}
+
+@media (min-width: 768px) {
+  main.setsuna-screen[data-outcome] {
+    grid-template-areas: "header header" "stage message" "stage controls";
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr);
+    max-inline-size: 96rem;
+    margin-inline: auto;
+  }
+
+  .setsuna-screen[data-outcome] .setsuna-controls {
+    align-items: start;
+  }
+}

@@ -225,7 +225,7 @@ export function SetsunaScreen({ difficulty, rematch = false, accuracyMode = fals
   return (
     <main className="setsuna-screen battle-screen" data-mode="setsuna" data-outcome={result ? (won ? 'win' : 'loss') : undefined}>
       <header className="setsuna-header">
-        <button type="button" onClick={onBack}>モード選択</button>
+        {!result && <button type="button" onClick={onBack}>モード選択</button>}
         <h1>{presentations.setsuna}</h1>
         <span>{rematch ? '個別再戦' : strongEnemy ? '強敵戦' : `第${defeated + 1}戦`}</span>
       </header>
@@ -265,15 +265,18 @@ export function SetsunaScreen({ difficulty, rematch = false, accuracyMode = fals
         ) : result ? (
           <div className="setsuna-actions">
             {!rematch && <p>{won && !strongEnemy ? defeated + 1 : defeated}人抜き</p>}
-            {won && !rematch ? (
-              <button type="button" onClick={() => setPaused(!paused)}>{paused ? '再開' : '一時停止'}</button>
-            ) : (
-              <>
-                {rematch
-                  ? <SetsunaDuelRecord record={strongRecord.rematch} />
-                  : <SetsunaRecords best={best} rank={setsunaRank(difficulty, best, strongRecord)} />}
-                <button type="button" className="setsuna-primary-action" disabled={playing} onClick={onReplay}>もう一度</button>
-              </>
+            <div className="result-actions">
+              {won && !rematch ? (
+                <button type="button" className="result-replay" onClick={() => setPaused(!paused)}>{paused ? '再開' : '一時停止'}</button>
+              ) : (
+                <button type="button" className="result-replay" disabled={playing} onClick={onReplay}>もう一度</button>
+              )}
+              <button type="button" className="result-back" onClick={onBack}>モード選択に戻る</button>
+            </div>
+            {(!won || rematch) && (
+              rematch
+                ? <SetsunaDuelRecord record={strongRecord.rematch} />
+                : <SetsunaRecords best={best} rank={setsunaRank(difficulty, best, strongRecord)} />
             )}
             <div className="setsuna-skip">
               {playing && <button type="button" onClick={() => setFinishPlaying(false)}>演出をスキップ</button>}

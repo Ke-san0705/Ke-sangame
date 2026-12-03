@@ -1,15 +1,65 @@
 .result-screen {
   box-sizing: border-box;
-  max-inline-size: 390px;
+  max-inline-size: 32rem;
   margin-inline: auto;
-  padding: 44px 24px 60px;
+  padding: 16px clamp(12px, 3vw, 48px) 32px;
   text-align: center;
 }
 
 .result-screen h1 {
-  margin: 0 0 11px;
+  margin: 0 0 16px;
   font-size: 30px;
   line-height: 45px;
+}
+
+.result-toolbar,
+.result-details {
+  display: grid;
+  gap: 16px;
+  align-items: start;
+}
+
+.result-details {
+  margin-block-start: 24px;
+}
+
+.result-screen[data-mode="monster"] .result-actions {
+  max-inline-size: 32rem;
+  margin-inline: auto;
+}
+
+@media (min-width: 768px) {
+  .result-screen {
+    max-inline-size: 96rem;
+  }
+
+  .result-screen[data-mode="monster"] {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: center;
+    gap: 16px;
+  }
+
+  .result-screen[data-mode="monster"] h1 {
+    margin: 0;
+  }
+
+  .result-screen[data-mode="monster"] .result-actions {
+    inline-size: 100%;
+  }
+
+  .result-toolbar {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: center;
+  }
+
+  .result-details {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr) minmax(0, 1.5fr);
+  }
+
+  .result-toolbar > .result-ranking-status {
+    text-align: start;
+  }
 }
 
 .result-rank {
@@ -51,7 +101,7 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
-  margin: 20px 0 0;
+  margin: 0;
   text-align: start;
 }
 
@@ -78,34 +128,32 @@
 
 .result-actions {
   display: grid;
-  gap: 16px;
-  margin-block-start: 40px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
 }
 
 .result-actions button {
-  border-radius: 14px;
+  min-block-size: 48px;
+  overflow-wrap: anywhere;
 }
 
 .result-replay {
-  display: block;
-  inline-size: 100%;
-  margin-block-start: 20px;
-  border-radius: 14px;
-  min-block-size: 64px;
   background: var(--color-accent);
   color: var(--color-on-accent);
-  font-size: 20px;
   font-weight: 700;
 }
 
+.result-replay:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
 .result-back {
-  min-block-size: 56px;
-  border: 2px solid #94a3b8;
+  border: 1px solid var(--color-border);
   background: transparent;
 }
 
 .result-registration {
-  margin-block-start: 30px;
   text-align: start;
 }
 
@@ -163,8 +211,9 @@
 }
 
 .result-review {
-  margin-block-start: 24px;
   padding: 12px 16px;
+  overflow-wrap: anywhere;
+  overflow-x: auto;
   border-radius: 14px;
   background: var(--color-card);
   text-align: start;
