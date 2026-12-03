@@ -1,5 +1,5 @@
-.setsuna-screen {
-
+main.setsuna-screen {
+  align-content: start;
   text-align: center;
   background: var(--color-background);
 }
@@ -7,14 +7,18 @@
 @media (orientation: portrait) {
   main.setsuna-screen {
     grid-template-rows: auto minmax(64px, min(calc((100vw - 24px) * 9 / 16), 35dvh)) auto auto;
-    align-content: center;
   }
 }
 
 .setsuna-header {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  box-sizing: border-box;
+  inline-size: min(100%, var(--battle-width));
+  justify-self: center;
+  grid-template-areas: "primary title back";
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr) minmax(0, 1fr);
   align-items: center;
+  block-size: 64px;
   padding-inline: 8px;
   border: 1px solid var(--battle-line);
   border-radius: 12px;
@@ -22,12 +26,25 @@
   gap: 8px;
 }
 
-.setsuna-header h1 {
-  margin: 0;
-  font-size: clamp(1rem, 4.8vw, 2rem);
+.setsuna-header hgroup {
+  grid-area: title;
 }
 
-.setsuna-header button,
+.setsuna-header h1,
+.setsuna-header p {
+  margin: 0;
+  line-height: 1.1;
+}
+
+.setsuna-header h1 {
+  font-size: clamp(1rem, 4vw, 2rem);
+}
+
+.setsuna-header p {
+  margin-block-start: 3px;
+  font-size: 0.875rem;
+}
+
 .setsuna-actions button,
 .setsuna-pass {
   min-block-size: 44px;
@@ -35,7 +52,23 @@
 }
 
 .setsuna-header button {
+  box-sizing: border-box;
+  inline-size: min(100%, 10rem);
+  block-size: 48px;
+  padding-inline: 4px;
+  overflow-wrap: anywhere;
+  font-size: clamp(0.8125rem, 2.5vw, 1rem);
+  line-height: 1.2;
+}
+
+.setsuna-header .result-replay {
+  grid-area: primary;
   justify-self: start;
+}
+
+.setsuna-header .result-back {
+  grid-area: back;
+  justify-self: end;
 }
 
 .setsuna-stage {
@@ -133,16 +166,6 @@
   font-size: var(--game-expression-size);
 }
 
-.setsuna-equation {
-  position: relative;
-}
-
-.setsuna-signal {
-  position: absolute;
-  inset-inline-end: 100%;
-  color: #b8ebff;
-}
-
 .setsuna-reaction {
   white-space: nowrap;
 }
@@ -211,18 +234,6 @@
   font-weight: 700;
 }
 
-.setsuna-primary-action {
-  background: var(--color-accent);
-  color: var(--color-on-accent);
-  font-weight: 700;
-}
-
-.setsuna-primary-action:disabled {
-  background: var(--color-card);
-  color: var(--color-muted);
-  cursor: default;
-}
-
 .setsuna-rematches {
   margin-block: 12px;
   text-align: center;
@@ -255,10 +266,6 @@ main.setsuna-screen[data-outcome] {
   grid-area: header;
 }
 
-.setsuna-screen[data-outcome] .setsuna-header h1 {
-  grid-column: 2;
-}
-
 .setsuna-screen[data-outcome] .setsuna-stage {
   grid-area: stage;
 }
@@ -274,10 +281,6 @@ main.setsuna-screen[data-outcome] {
   min-block-size: 0;
 }
 
-.setsuna-actions .result-actions {
-  margin-block: 8px;
-}
-
 .setsuna-skip:empty {
   display: none;
 }
@@ -285,7 +288,7 @@ main.setsuna-screen[data-outcome] {
 @media (min-width: 768px) {
   main.setsuna-screen[data-outcome] {
     grid-template-areas: "header header" "stage message" "stage controls";
-    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, calc((100% - var(--battle-gap)) * 2 / 3)) minmax(0, 1fr);
     grid-template-rows: auto auto minmax(0, 1fr);
     max-inline-size: 96rem;
     margin-inline: auto;
