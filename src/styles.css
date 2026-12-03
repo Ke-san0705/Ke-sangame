@@ -91,7 +91,7 @@ button[aria-pressed="true"],
 }
 
 .ranking-button {
-  background: var(--color-global-accent);
+  background: var(--color-accent);
   color: var(--color-on-accent);
   inline-size: 108px;
   min-block-size: 44px;
