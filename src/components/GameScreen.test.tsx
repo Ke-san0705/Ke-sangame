@@ -400,6 +400,7 @@ test.each([
 })
 
 function finishReleaseWithoutInput() {
+  act(() => vi.advanceTimersByTime(1_000))
   act(() => vi.advanceTimersByTime(4_500))
   act(() => vi.advanceTimersByTime(650))
 }

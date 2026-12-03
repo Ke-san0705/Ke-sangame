@@ -1,5 +1,5 @@
-import { memo, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
-import { createHuntFlights, crowdedHuntCount, huntFlightCounters } from '../lib/huntFlight'
+import { type CSSProperties, memo, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
+import { createHuntFlights, crowdedHuntCount, huntFlightCounters, huntFlightStrength } from '../lib/huntFlight'
 import { huntPowerPerKo, type HuntEnemy } from '../lib/monsterHunt'
 import type { SoundCue } from '../lib/soundEffects'
 import { useReducedEffects } from '../lib/useEffectTimeline'
@@ -22,7 +22,7 @@ export const HuntField = memo(function HuntField({ enemies, filtered = false }: 
   )
 })
 
-const releaseMs = 240
+const chargeMs = 1_000
 const climaxMs = 650
 const reducedClimaxMs = 200
 const counterTickMs = 50
@@ -37,49 +37,58 @@ export function HuntFinale({ enemies, power, lowPower, onSound, onComplete }: {
   const field = useRef<HTMLDivElement>(null)
   const animations = useRef<Animation[]>([])
   const skipped = useRef(false)
-  const [elapsed, setElapsed] = useState(0)
-  const [phase, setPhase] = useState<'flight' | 'landed' | 'skipped'>('flight')
-  const climax = phase !== 'flight'
   const weakRelease = power < huntPowerPerKo
   const reduced = useReducedEffects() || lowPower || weakRelease
-  const releaseDelay = reduced ? 0 : releaseMs
+  const [elapsed, setElapsed] = useState(0)
+  const [phase, setPhase] = useState<'charge' | 'flight' | 'landed' | 'skipped'>(reduced ? 'flight' : 'charge')
+  const climax = phase === 'landed' || phase === 'skipped'
+  const strength = huntFlightStrength(power, enemies.length)
   const flights = useMemo(() => createHuntFlights(enemies, power, reduced), [enemies, power, reduced])
   const flightMs = Math.max(0, ...flights.map(({ duration }) => duration))
   const play = useEffectEvent((cue: SoundCue) => onSound?.(cue))
   const complete = useEffectEvent(onComplete)
+  const hasEnded = useEffectEvent(() => climax)
 
   useEffect(() => {
     const sprites = field.current!.querySelectorAll<HTMLImageElement>('.hunt-enemy')
     const active: Animation[] = []
     sprites.forEach((sprite, index) => {
       const { duration, keyframes } = flights[index]
-      const animation = sprite.animate?.(keyframes, { duration, delay: releaseDelay, fill: 'both' })
+      const animation = sprite.animate?.(keyframes, { duration, fill: 'both' })
       if (animation) {
+        if (hasEnded()) animation.finish()
+        else animation.pause()
         void animation.finished.catch(() => { /* Cancellation is expected on cleanup. */ })
         active.push(animation)
       }
     })
     animations.current = active
     return () => active.forEach((animation) => animation.cancel())
-  }, [flights, releaseDelay])
+  }, [flights])
 
   useEffect(() => {
-    if (climax) return
-    const start = performance.now()
-    const impact = reduced ? undefined : window.setTimeout(() => play('ultimateSlash'), releaseDelay)
+    if (phase !== 'charge') return
     if (!reduced) play('ultimateGather')
-    const interval = reduced ? undefined : window.setInterval(() => setElapsed(performance.now() - start), counterTickMs)
-    const landing = window.setTimeout(() => {
-      window.clearInterval(interval)
-      setPhase('landed')
-    }, releaseDelay + flightMs)
+    const release = window.setTimeout(() => setPhase('flight'), reduced ? 0 : chargeMs)
     return () => {
-      window.clearTimeout(impact)
+      window.clearTimeout(release)
+      play('silence')
+    }
+  }, [phase, reduced])
+
+  useEffect(() => {
+    if (phase !== 'flight') return
+    animations.current.forEach((animation) => animation.play())
+    const start = performance.now()
+    if (!reduced) play('ultimateSlash')
+    const interval = reduced ? undefined : window.setInterval(() => setElapsed(performance.now() - start), counterTickMs)
+    const landing = window.setTimeout(() => setPhase('landed'), flightMs)
+    return () => {
       window.clearTimeout(landing)
       window.clearInterval(interval)
       if (!reduced) play('silence')
     }
-  }, [climax, flightMs, reduced, releaseDelay])
+  }, [phase, flights, flightMs, reduced])
 
   useEffect(() => {
     if (!climax) return
@@ -94,21 +103,38 @@ export function HuntFinale({ enemies, power, lowPower, onSound, onComplete }: {
     setPhase('skipped')
   }
 
-  const { ko, distance } = huntFlightCounters(flights, climax ? flightMs : elapsed - releaseDelay)
+  const { ko, distance } = huntFlightCounters(flights, climax ? flightMs : elapsed)
   return (
     <main className="hunt-finale" aria-label="一括攻撃" data-mode="monster" data-reduced={reduced}
-      data-phase={phase} data-crowded={enemies.length >= crowdedHuntCount}>
+      data-phase={phase} data-crowded={enemies.length >= crowdedHuntCount}
+      style={{
+        '--hunt-charge-duration': `${chargeMs}ms`,
+        '--hunt-charge-shake': `${1 + strength * 2}px`,
+        '--hunt-release-shake': `${4 + strength * 20}px`,
+        '--hunt-flash-opacity': 0.4 + strength * 0.55,
+        '--hunt-lines-opacity': 0.35 + strength * 0.6,
+      } as CSSProperties}>
       <div className="hunt-finale-stage" ref={field}>
         <HuntField enemies={enemies} />
+        {!reduced && phase === 'charge' && (
+          <div className="hunt-charge" aria-hidden="true">
+            <div className="hunt-charge-aura" />
+            {[0, 1, 2].map((wave) => (
+              <div key={wave} className="hunt-charge-rays" style={{ '--hunt-wave': wave } as CSSProperties} />
+            ))}
+          </div>
+        )}
         <div className="hunt-release" aria-hidden="true" />
         <div className="hunt-speed-lines" aria-hidden="true" />
       </div>
-      <div className="hunt-finale-counters">
-        {!reduced && <p className="hunt-distance">飛距離 {distance.toLocaleString('ja-JP')}m</p>}
-        <p className="hunt-ko" role="status" aria-live={climax ? 'polite' : 'off'}>
-          {ko.toLocaleString('ja-JP')}体 KO!
-        </p>
-      </div>
+      {phase !== 'charge' && (
+        <div className="hunt-finale-counters">
+          {!reduced && <p className="hunt-distance">飛距離 {distance.toLocaleString('ja-JP')}m</p>}
+          <p className="hunt-ko" role="status" aria-live={climax ? 'polite' : 'off'}>
+            {ko.toLocaleString('ja-JP')}体 KO!
+          </p>
+        </div>
+      )}
       <button type="button" className="hunt-skip" aria-label="フィナーレをスキップ"
         aria-disabled={climax} tabIndex={climax ? -1 : 0} onClick={skip} />
     </main>
