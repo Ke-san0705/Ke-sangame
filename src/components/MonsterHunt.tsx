@@ -1,3 +1,4 @@
+import { useMenuNavigation } from '../lib/useMenuNavigation'
 import { type CSSProperties, memo, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { createHuntFlights, crowdedHuntCount, huntFlightCounters, huntFlightStrength } from '../lib/huntFlight'
 import { huntPowerPerKo, type HuntEnemy } from '../lib/monsterHunt'
@@ -103,9 +104,10 @@ export function HuntFinale({ enemies, power, lowPower, onSound, onComplete }: {
     setPhase('skipped')
   }
 
+  const menuRef = useMenuNavigation({ initial: '.hunt-skip' })
   const { ko, distance } = huntFlightCounters(flights, climax ? flightMs : elapsed)
   return (
-    <main className="hunt-finale" aria-label="一括攻撃" data-mode="monster" data-reduced={reduced}
+    <main ref={menuRef} className="hunt-finale" aria-label="一括攻撃" data-mode="monster" data-reduced={reduced}
       data-phase={phase} data-crowded={enemies.length >= crowdedHuntCount}
       style={{
         '--hunt-charge-duration': `${chargeMs}ms`,

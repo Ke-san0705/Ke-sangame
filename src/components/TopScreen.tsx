@@ -10,6 +10,7 @@ import { durations, levels, operations, presentations, type GamePresentation, ty
 import { scoreAttackRules } from '../lib/scoreAttack'
 import { dojoQuestionGenerators, type DojoDomain } from '../lib/dojoQuestions'
 import { SOUND_CONFIG } from '../lib/soundConfig'
+import { focusMenuChoice, useMenuNavigation } from '../lib/useMenuNavigation'
 import type { ReplayRecords } from '../lib/replayRecords'
 
 type TopScreenProps = {
@@ -49,9 +50,11 @@ const modeCards = [
   { mode: 'scoreAttack', description: '毎日変わる問題で60秒のスコア勝負' },
 ] as const satisfies readonly { mode: GamePresentation; description: string }[]
 
-function focusSettingsHeading(heading: HTMLHeadingElement | null) {
-  heading?.focus()
-}
+const domainsSelector = '.domain-options button'
+const levelsSelector = '.level-options button'
+const timesSelector = '.duration-options button'
+const startSelector = '.start-button'
+const setupSteps = [levelsSelector, timesSelector, startSelector]
 
 export function TopScreen({
   mode, replayRecords, presentation, showSettings, chooseGenre, onDomainChange, onBack, onPresentationChange, setsunaDifficulty, onSetsunaDifficultyChange,
@@ -69,6 +72,30 @@ export function TopScreen({
   const availableDomains = monster ? monsterDomains : undefined
   const arithmetic = domain === 'arithmetic'
   const unavailable = !setsuna && !dojoQuestionGenerators[domain]
+  const initial = !showSettings ? '.mode-card'
+    : chooseGenre || scoreAttack ? domainsSelector : levelsSelector
+  const menuRef = useMenuNavigation({
+    initial,
+    onBack: (control, root) => {
+      if (!showSettings) return
+      const step = setupSteps.findIndex((selector) => control?.matches(selector))
+      if (scoreAttack && step === 2) focusMenuChoice(root, domainsSelector)
+      else if (step > 0) {
+        focusMenuChoice(root, setupSteps[step - 1]!)
+      } else onBack()
+    },
+    afterConfirm: (control, root) => {
+      if (!showSettings || chooseGenre) return
+      if (control.matches(domainsSelector)) {
+        focusMenuChoice(root, scoreAttack ? startSelector : levelsSelector)
+      } else if (control.matches('.operation-options button')) {
+        focusMenuChoice(root, levelsSelector)
+      } else {
+        const step = setupSteps.findIndex((selector) => control.matches(selector))
+        if (step >= 0 && step < setupSteps.length - 1) focusMenuChoice(root, setupSteps[step + 1]!)
+      }
+    },
+  })
   const volumePercent = Math.round(volume * max)
   const accuracyDescription = <p id="dojo-accuracy-description">時間無制限・ミス1回（パス含む）で終了</p>
   const startButton = (
@@ -79,7 +106,7 @@ export function TopScreen({
     </>
   )
   return (
-    <main className="top-screen" data-mode={showSettings ? presentation : undefined}>
+    <main ref={menuRef} className="top-screen" data-mode={showSettings ? presentation : undefined}>
       <header className="top-header">
         <div className="top-controls">
           <button type="button" className="mute-button" aria-pressed={muted} onClick={onToggleMute}>
@@ -101,7 +128,7 @@ export function TopScreen({
         {showSettings && (
           <div className="mode-settings-header">
             <button type="button" onClick={onBack}>{setsuna ? 'モード選択に戻る' : '1つ戻る'}</button>
-            <h1 key={chooseGenre ? 'genre' : presentation} ref={focusSettingsHeading} tabIndex={-1}>{presentations[presentation]}</h1>
+            <h1>{presentations[presentation]}</h1>
           </div>
         )}
       </header>

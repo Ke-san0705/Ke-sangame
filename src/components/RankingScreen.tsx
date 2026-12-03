@@ -1,3 +1,4 @@
+import { useMenuNavigation } from '../lib/useMenuNavigation'
 import { useEffect, useState } from 'react'
 import { presentations } from '../lib/gameMode'
 import { domains, type DojoDomain } from '../lib/dojoQuestions'
@@ -93,15 +94,22 @@ function DailyRanking({ domain, online }: { domain: DojoDomain; online: boolean 
   )
 }
 
-type Props = { initialMode: RankingMode; initialScoreAttackDomain?: DojoDomain; online: boolean; onBack: () => void }
+type Props = {
+  initialMode: RankingMode
+  initialScoreAttackDomain?: DojoDomain
+  online: boolean
+  onBack: () => void
+  onKeyboardBack: () => void
+}
 
-export function RankingScreen({ initialMode, initialScoreAttackDomain, online, onBack }: Props) {
+export function RankingScreen({ initialMode, initialScoreAttackDomain, online, onBack, onKeyboardBack }: Props) {
+  const menuRef = useMenuNavigation({ initial: '.ranking-back', onBack: onKeyboardBack })
   const [mode, setMode] = useState(initialMode)
   const [domain, setDomain] = useState<DojoDomain>(initialScoreAttackDomain ?? 'arithmetic')
   const configured = rankingConfigured()
 
   return (
-    <main className="secondary-screen ranking-screen">
+    <main ref={menuRef} className="secondary-screen ranking-screen">
       <h1>ランキング</h1>
       {configured && (
         <div className="ranking-filters" role="group" aria-label="ランキングの条件">

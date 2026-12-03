@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useMenuNavigation } from './lib/useMenuNavigation'
 import { readAutoConfirm, saveAutoConfirm } from './lib/autoConfirm'
 import { GameScreen, type GameResult } from './components/GameScreen'
 import { RankingRegistration } from './components/RankingRegistration'
@@ -32,7 +33,8 @@ type Screen =
   | { name: 'game'; mode: PlayMode; skipCountdown: boolean; bestCurve?: number[]; scoreAttackDay?: string }
   | { name: 'result'; mode: PlayMode; result: GameResult; personalBest: ReturnType<typeof savePersonalBest>; playedOnline: boolean; scoreAttackDay?: string }
   | { name: 'huntResult'; mode: PlayMode; koCount: number }
-  | { name: 'ranking'; mode: RankingMode; scoreAttackDomain?: DojoDomain }
+
+type RankingView = { mode: RankingMode; scoreAttackDomain?: DojoDomain }
 
 function subscribeOnline(onChange: () => void) {
   window.addEventListener('online', onChange)
@@ -57,6 +59,20 @@ export function App() {
   const [setsunaDifficulty, setSetsunaDifficulty] = useState(defaultSetsunaDifficulty)
   const [mode, setMode] = useState<PlayMode>(defaultMode)
   const [screen, setScreen] = useState<Screen>({ name: 'top' })
+  const [ranking, setRanking] = useState<RankingView | null>(null)
+  const rankingOrigin = useRef<HTMLElement | null>(null)
+  useLayoutEffect(() => {
+    if (!ranking && rankingOrigin.current) {
+      rankingOrigin.current.focus()
+      rankingOrigin.current = null
+    }
+  }, [ranking])
+
+  const openRanking = (view: RankingView) => {
+    rankingOrigin.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    setRanking(view)
+  }
+
   const online = useSyncExternalStore(subscribeOnline, isOnline)
   const playedOnline = useRef(false)
   useEffect(() => {
@@ -76,6 +92,9 @@ export function App() {
   }
   const hasGenreStep = presentation === 'calculation' || presentation === 'monster'
   const goBack = () => setScreen({ name: 'top' })
+  const huntResultMenu = useMenuNavigation({
+    initial: '.result-replay', enabled: screen.name === 'huntResult', onBack: goBack,
+  })
 
   const startSetsuna = (attempt = 0, rematch = false) => {
     if (!muted) sound.unlock()
@@ -87,144 +106,161 @@ export function App() {
       <RankingRegistration
         submit={(nickname) => submitPlayRanking(mode, nickname, count)}
         online={online}
-        onViewRanking={() => setScreen({ name: 'ranking', mode })}
+        onViewRanking={() => openRanking({ mode })}
       />
     ) : null
 
-  if (screen.name === 'setsuna') {
-    return (
-      <SetsunaScreen
-        key={screen.attempt}
-        difficulty={setsunaDifficulty}
-        accuracyMode={setsunaAccuracy}
-        onBack={goBack}
-        rematch={screen.rematch}
-        renderRanking={(count) => renderPlayRegistration('setsuna', count)}
-        onReplay={() => startSetsuna(screen.attempt + 1, screen.rematch)}
-        autoConfirm={autoConfirm}
-        onSound={muted ? undefined : sound.play}
-      />
-    )
-  }
-
-  if (screen.name === 'game') {
-    const gameMode = screen.mode
-    return (
-      <GameScreen
-        showMonsterBattle={presentation === 'monster'}
-        domain={gameMode.domain}
-        scoreAttackDay={screen.scoreAttackDay}
-        geometryMode={gameMode.geometryMode}
-        algebraMode={gameMode.algebraMode}
-        calculusMode={gameMode.calculusMode}
-        level={gameMode.level}
-        mode={questionModes[gameMode.operation]}
-        duration={gameMode.duration}
-        skipCountdown={screen.skipCountdown}
-        bestCurve={screen.bestCurve}
-        autoConfirm={autoConfirm}
-        onSound={muted ? undefined : sound.play}
-        onFinish={(result) => {
-          if (result.huntKoCount !== undefined) {
-            saveHuntResult(result.huntKoCount)
-            setScreen({ name: 'huntResult', mode: gameMode, koCount: result.huntKoCount })
-            return
-          }
-          const personalBest = savePersonalBest(
-            gameMode, result.score, result.paceCurve,
-          )
-          setScreen({
-            name: 'result', mode: gameMode, result, personalBest,
-            scoreAttackDay: screen.scoreAttackDay,
-            playedOnline: playedOnline.current && isOnline(),
-          })
-        }}
-      />
-    )
-  }
-
-  if (screen.name === 'huntResult') {
-    return (
-      <main className="result-screen" data-mode="monster">
-        <h1>{screen.koCount.toLocaleString('ja-JP')}体撃破しました</h1>
-        <div className="result-actions">
-          <button type="button" className="result-replay" onClick={() => startGame(screen.mode, true)}>もう1回</button>
-          <button type="button" className="result-back" onClick={goBack}>モード選択に戻る</button>
-        </div>
-        {renderPlayRegistration('smash', screen.koCount)}
-      </main>
-    )
-  }
-
-  if (screen.name === 'result') {
-    return (
-      <ResultScreen
-        result={screen.result}
-        personalBest={screen.personalBest}
-        mode={screen.mode}
-        scoreAttackDay={screen.scoreAttackDay}
-        playedOnline={screen.playedOnline}
-        online={online}
-        onViewRanking={(scoreAttackDomain) => setScreen({ name: 'ranking', mode: 'scoreAttack', scoreAttackDomain })}
-        onReplay={() => startGame(screen.mode, true)}
-        onBack={goBack}
-      />
-    )
-  }
-
-  if (screen.name === 'ranking') {
-    return <RankingScreen initialMode={screen.mode} initialScoreAttackDomain={screen.scoreAttackDomain} online={online} onBack={goBack} />
-  }
-
   return (
-    <TopScreen
-      mode={mode}
-      replayRecords={readReplayRecords()}
-      presentation={presentation}
-      showSettings={screen.name !== 'top'}
-      chooseGenre={screen.name === 'genre'}
-      onBack={() => {
-        if (screen.name === 'setup' && hasGenreStep) setScreen({ name: 'genre' })
-        else goBack()
-      }}
-      onDomainChange={(domain) => {
-        if (presentation !== 'monster') setMode({ ...mode, domain })
-        if (screen.name === 'genre') setScreen({ name: 'setup' })
-      }}
-      setsunaDifficulty={setsunaDifficulty}
-      setsunaAccuracy={setsunaAccuracy}
-      onSetsunaAccuracyChange={setSetsunaAccuracy}
-      onSetsunaDifficultyChange={setSetsunaDifficulty}
-      onSetsunaRematch={() => startSetsuna(0, true)}
-      onPresentationChange={(selection) => {
-        setPresentation(selection)
-        saveGamePresentation(selection)
-        setScreen({ name: selection === 'calculation' || selection === 'monster' ? 'genre' : 'setup' })
-      }}
-      volume={volume}
-      onVolumeChange={(value) => {
-        setVolume(value)
-        sound.setVolume(value)
-        saveVolume(value)
-      }}
-      autoConfirm={autoConfirm}
-      onAutoConfirmChange={(enabled) => {
-        setAutoConfirm(enabled)
-        saveAutoConfirm(enabled)
-      }}
-      muted={muted}
-      onToggleMute={() => {
-        setMuted(!muted)
-        saveMuted(!muted)
-        if (!muted) sound.play('silence')
-      }}
-      onModeChange={setMode}
-      onStart={() => {
-        if (presentation === 'setsuna') startSetsuna()
-        else if (presentation === 'scoreAttack') startGame({ ...scoreAttackRules, domain: mode.domain })
-        else startGame(presentation === 'monster' ? { ...mode, domain: 'arithmetic' } : mode)
-      }}
-      onRanking={() => setScreen({ name: 'ranking', mode: 'smash' })}
-    />
+    <>
+      <div hidden={ranking !== null}>{renderScreen()}</div>
+      {ranking && (
+        <RankingScreen
+          initialMode={ranking.mode}
+          initialScoreAttackDomain={ranking.scoreAttackDomain}
+          online={online}
+          onKeyboardBack={() => setRanking(null)}
+          onBack={() => {
+            rankingOrigin.current = null
+            setRanking(null)
+            goBack()
+          }}
+        />
+      )}
+    </>
   )
+
+  function renderScreen() {
+    if (screen.name === 'setsuna') {
+      return (
+        <SetsunaScreen
+          key={screen.attempt}
+          difficulty={setsunaDifficulty}
+          accuracyMode={setsunaAccuracy}
+          onBack={goBack}
+          rematch={screen.rematch}
+          renderRanking={(count) => renderPlayRegistration('setsuna', count)}
+          onReplay={() => startSetsuna(screen.attempt + 1, screen.rematch)}
+          autoConfirm={autoConfirm}
+          onSound={muted ? undefined : sound.play}
+        />
+      )
+    }
+
+    if (screen.name === 'game') {
+      const gameMode = screen.mode
+      return (
+        <GameScreen
+          showMonsterBattle={presentation === 'monster'}
+          domain={gameMode.domain}
+          scoreAttackDay={screen.scoreAttackDay}
+          geometryMode={gameMode.geometryMode}
+          algebraMode={gameMode.algebraMode}
+          calculusMode={gameMode.calculusMode}
+          level={gameMode.level}
+          mode={questionModes[gameMode.operation]}
+          duration={gameMode.duration}
+          skipCountdown={screen.skipCountdown}
+          bestCurve={screen.bestCurve}
+          autoConfirm={autoConfirm}
+          onSound={muted ? undefined : sound.play}
+          onFinish={(result) => {
+            if (result.huntKoCount !== undefined) {
+              saveHuntResult(result.huntKoCount)
+              setScreen({ name: 'huntResult', mode: gameMode, koCount: result.huntKoCount })
+              return
+            }
+            const personalBest = savePersonalBest(
+              gameMode, result.score, result.paceCurve,
+            )
+            setScreen({
+              name: 'result', mode: gameMode, result, personalBest,
+              scoreAttackDay: screen.scoreAttackDay,
+              playedOnline: playedOnline.current && isOnline(),
+            })
+          }}
+        />
+      )
+    }
+
+    if (screen.name === 'huntResult') {
+      return (
+        <main ref={huntResultMenu} className="result-screen" data-mode="monster">
+          <h1>{screen.koCount.toLocaleString('ja-JP')}体撃破しました</h1>
+          <div className="result-actions">
+            <button type="button" className="result-replay" onClick={() => startGame(screen.mode, true)}>もう1回</button>
+            <button type="button" className="result-back" onClick={goBack}>モード選択に戻る</button>
+          </div>
+          {renderPlayRegistration('smash', screen.koCount)}
+        </main>
+      )
+    }
+
+    if (screen.name === 'result') {
+      return (
+        <ResultScreen
+          result={screen.result}
+          personalBest={screen.personalBest}
+          mode={screen.mode}
+          scoreAttackDay={screen.scoreAttackDay}
+          playedOnline={screen.playedOnline}
+          online={online}
+          onViewRanking={(scoreAttackDomain) => openRanking({ mode: 'scoreAttack', scoreAttackDomain })}
+          onReplay={() => startGame(screen.mode, true)}
+          onBack={goBack}
+        />
+      )
+    }
+
+    return (
+      <TopScreen
+        mode={mode}
+        replayRecords={readReplayRecords()}
+        presentation={presentation}
+        showSettings={screen.name !== 'top'}
+        chooseGenre={screen.name === 'genre'}
+        onBack={() => {
+          if (screen.name === 'setup' && hasGenreStep) setScreen({ name: 'genre' })
+          else goBack()
+        }}
+        onDomainChange={(domain) => {
+          if (presentation !== 'monster') setMode({ ...mode, domain })
+          if (screen.name === 'genre') setScreen({ name: 'setup' })
+        }}
+        setsunaDifficulty={setsunaDifficulty}
+        setsunaAccuracy={setsunaAccuracy}
+        onSetsunaAccuracyChange={setSetsunaAccuracy}
+        onSetsunaDifficultyChange={setSetsunaDifficulty}
+        onSetsunaRematch={() => startSetsuna(0, true)}
+        onPresentationChange={(selection) => {
+          setPresentation(selection)
+          saveGamePresentation(selection)
+          setScreen({ name: selection === 'calculation' || selection === 'monster' ? 'genre' : 'setup' })
+        }}
+        volume={volume}
+        onVolumeChange={(value) => {
+          setVolume(value)
+          sound.setVolume(value)
+          saveVolume(value)
+        }}
+        autoConfirm={autoConfirm}
+        onAutoConfirmChange={(enabled) => {
+          setAutoConfirm(enabled)
+          saveAutoConfirm(enabled)
+        }}
+        muted={muted}
+        onToggleMute={() => {
+          setMuted(!muted)
+          saveMuted(!muted)
+          if (!muted) sound.play('silence')
+        }}
+        onModeChange={setMode}
+        onStart={() => {
+          if (presentation === 'setsuna') startSetsuna()
+          else if (presentation === 'scoreAttack') startGame({ ...scoreAttackRules, domain: mode.domain })
+          else startGame(presentation === 'monster' ? { ...mode, domain: 'arithmetic' } : mode)
+        }}
+        onRanking={() => openRanking({ mode: 'smash' })}
+      />
+    )
+  }
 }
