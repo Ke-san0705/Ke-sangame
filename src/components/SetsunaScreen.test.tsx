@@ -57,17 +57,26 @@ it('抜刀の後は静寂を保ち、倒れ込みと納刀に合わせて再開�
   expect(play).toHaveBeenLastCalledWith('duelSheathe')
 })
 
-it('演出をスキップすると、再生中の音と残りの決着音を止める', () => {
+it('決着演出はタップや Escape で飛ばせず、納刀まで再生される', () => {
   const play = vi.fn()
-  render(<SetsunaScreen {...actions} difficulty="normal" onSound={play} />)
+  const { container } = render(<SetsunaScreen {...actions} difficulty="normal" onSound={play} />)
   advance(SETSUNA.wait.minMs)
-  input('1')
+  input('9')
   input('Enter')
-  advance(SETSUNA.finish.stepMs)
-  play.mockClear()
-  fireEvent.click(screen.getByRole('button', { name: '演出をスキップ' }))
-  advance(setsunaFinishMs)
-  expect(play).toHaveBeenCalledExactlyOnceWith('silence')
+  const stage = container.querySelector('.setsuna-stage')!
+  const replay = screen.getByRole<HTMLButtonElement>('button', { name: 'もう一度' })
+  expect(screen.queryByRole('button', { name: '演出をスキップ' })).toBeNull()
+  fireEvent.click(stage)
+  input('Escape')
+  advance(setsunaFinishMs - 1)
+  expect(stage.getAttribute('data-finished')).toBe('false')
+  expect(replay.disabled).toBe(true)
+  expect(play).toHaveBeenCalledWith('duelFall')
+  expect(play).not.toHaveBeenCalledWith('duelSheathe')
+  advance(1)
+  expect(stage.getAttribute('data-finished')).toBe('true')
+  expect(replay.disabled).toBe(false)
+  expect(play).toHaveBeenLastCalledWith('duelSheathe')
 })
 
 it('強敵として開始した場合だけ登場音を鳴らす', () => {

@@ -44,7 +44,7 @@ test('計算道場の設定から結果までキーボードで操作できる',
   focused('計算道場')
 })
 
-test('刹那は難易度から制限時間、START の順に進める', () => {
+test('刹那は難易度と START の間をキーボードで移動できる', () => {
   render(<App />)
   press('d')
   press('ArrowRight')
@@ -54,14 +54,7 @@ test('刹那は難易度から制限時間、START の順に進める', () => {
   const level = document.activeElement
   expect(levels.getAllByRole('button')).toContain(level)
   press('Enter')
-  focused('通常')
-  press('D')
-  focused('正確')
-  press('Enter')
   focused('START')
-  press('Backspace')
-  focused('正確')
-  expect(button('正確').getAttribute('aria-pressed')).toBe('true')
   press('Backspace')
   expect(document.activeElement).toBe(level)
   press('Backspace')

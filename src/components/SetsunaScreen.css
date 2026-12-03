@@ -45,8 +45,7 @@ main.setsuna-screen {
   font-size: 0.875rem;
 }
 
-.setsuna-actions button,
-.setsuna-pass {
+.setsuna-actions button {
   min-block-size: 44px;
   padding-inline: 12px;
 }
@@ -191,15 +190,6 @@ main.setsuna-screen {
   }
 }
 
-.setsuna-skip {
-  min-block-size: 44px;
-  margin-block-start: 8px;
-}
-
-.setsuna-skip button {
-  color: #b8ebff;
-}
-
 .setsuna-key-hint {
   display: none;
   color: var(--battle-muted);
@@ -279,10 +269,6 @@ main.setsuna-screen[data-outcome] {
 .setsuna-screen[data-outcome] .setsuna-controls {
   grid-area: controls;
   min-block-size: 0;
-}
-
-.setsuna-skip:empty {
-  display: none;
 }
 
 @media (min-width: 768px) {

@@ -55,7 +55,6 @@ export function App() {
   useEffect(() => sound.dispose, [sound])
 
   const [presentation, setPresentation] = useState(readGamePresentation)
-  const [setsunaAccuracy, setSetsunaAccuracy] = useState(false)
   const [setsunaDifficulty, setSetsunaDifficulty] = useState(defaultSetsunaDifficulty)
   const [mode, setMode] = useState<PlayMode>(defaultMode)
   const [screen, setScreen] = useState<Screen>({ name: 'top' })
@@ -135,7 +134,6 @@ export function App() {
         <SetsunaScreen
           key={screen.attempt}
           difficulty={setsunaDifficulty}
-          accuracyMode={setsunaAccuracy}
           onBack={goBack}
           rematch={screen.rematch}
           renderRanking={(count) => renderPlayRegistration('setsuna', count)}
@@ -227,8 +225,6 @@ export function App() {
           if (screen.name === 'genre') setScreen({ name: 'setup' })
         }}
         setsunaDifficulty={setsunaDifficulty}
-        setsunaAccuracy={setsunaAccuracy}
-        onSetsunaAccuracyChange={setSetsunaAccuracy}
         onSetsunaDifficultyChange={setSetsunaDifficulty}
         onSetsunaRematch={() => startSetsuna(0, true)}
         onPresentationChange={(selection) => {
