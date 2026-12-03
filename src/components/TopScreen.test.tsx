@@ -183,6 +183,7 @@ test('道場のジャンル選択から全分野の難易度表を開閉でき�
   render(<App />)
   fireEvent.click(screen.getByRole('button', { name: '計算道場' }))
   const trigger = screen.getByRole('button', { name: '難易度表' })
+  expect(trigger.previousElementSibling).toBe(screen.getByRole('button', { name: '1つ戻る' }))
   fireEvent.click(trigger)
 
   const dialog = within(screen.getByRole('dialog', { name: '難易度表' }))
