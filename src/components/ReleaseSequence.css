@@ -51,11 +51,11 @@
 }
 
 .release-enemy[data-motion="approach"] {
-  animation: release-approach var(--release-phase-ms) ease-out both;
+  animation: release-approach var(--release-phase-ms) var(--ease-standard) both;
 }
 
 .release-enemy[data-motion="flight"] {
-  animation: release-flight var(--release-phase-ms) cubic-bezier(.18, .65, .38, 1) both;
+  animation: release-flight var(--release-phase-ms) var(--ease-standard) both;
 }
 
 .release-blade,
@@ -77,7 +77,7 @@
   border-radius: 50%;
   background: white;
   box-shadow: 0 0 0.65rem var(--release-color), 0 0 2.8rem 0.65rem #f6bc6b;
-  animation: release-gather var(--release-phase-ms) ease-in both;
+  animation: release-gather var(--release-phase-ms) var(--ease-standard) both;
 }
 
 .release-slash {
@@ -88,7 +88,7 @@
   border-bottom: clamp(0.65rem, 3vmin, 2.5rem) solid var(--release-color);
   border-radius: 50%;
   filter: drop-shadow(0 0 0.9rem #fff) drop-shadow(0 0 2rem #ef9c4e);
-  animation: release-slash var(--release-phase-ms) ease-out both;
+  animation: release-slash var(--release-phase-ms) var(--ease-standard) both;
 }
 
 .release-ring {
@@ -103,7 +103,7 @@
 .release-ring {
   border: clamp(2px, 0.55vmin, 6px) solid var(--release-color);
   box-shadow: 0 0 2rem #ed9b5e, inset 0 0 2rem #ed9b5e;
-  animation: release-ring var(--release-phase-ms) ease-out both;
+  animation: release-ring var(--release-phase-ms) var(--ease-standard) both;
 }
 
 .release-spark {
@@ -116,11 +116,11 @@
   background: var(--release-color);
   box-shadow: 0 0 0.55rem #ffdda1;
   rotate: var(--spark-angle);
-  animation: release-scatter-spark var(--release-phase-ms) var(--spark-delay) ease-out both;
+  animation: release-scatter-spark var(--release-phase-ms) var(--spark-delay) var(--ease-standard) both;
 }
 
 .release-scene:is([data-phase="slash"], [data-phase="blast"]) .release-camera {
-  animation: release-shake var(--release-phase-ms) ease-out;
+  animation: release-shake var(--release-phase-ms) var(--ease-standard);
 }
 
 .release-scene[data-beat="0"][data-phase="blast"] .release-camera {
@@ -138,7 +138,7 @@
 
 .release-planet[data-broken="true"] {
   background: linear-gradient(35deg, #36242b 39%, #fefaeb 41%, #f6804b 45%, #39272b 48%);
-  animation: release-ring var(--release-phase-ms) ease-out both;
+  animation: release-ring var(--release-phase-ms) var(--ease-standard) both;
 }
 
 .release-status {
@@ -146,7 +146,7 @@
   inset: max(1.5rem, 8dvh) 0 auto;
   display: grid;
   justify-items: center;
-  gap: 0.4rem;
+  gap: 8px;
   padding-inline: 1rem;
   font-size: clamp(1.25rem, 5vmin, 3rem);
   letter-spacing: 0.16em;

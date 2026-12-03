@@ -9,7 +9,7 @@ import { DifficultyInfo } from './DifficultyInfo'
 import { DomainList, GenreSelection } from './GenreSelection'
 import { durations, levels, operations, presentations, type GamePresentation, type PlayMode } from '../lib/gameMode'
 import { scoreAttackRules } from '../lib/scoreAttack'
-import { domains, dojoQuestionGenerators, type DojoDomain } from '../lib/dojoQuestions'
+import { dojoQuestionGenerators, type DojoDomain } from '../lib/dojoQuestions'
 import { SOUND_CONFIG } from '../lib/soundConfig'
 import type { ReplayRecords } from '../lib/replayRecords'
 
@@ -116,11 +116,11 @@ export function TopScreen({
           onClick={() => onAutoConfirmChange(!autoConfirm)}>
           自動で確定する<span aria-hidden="true">{autoConfirm ? ' ON' : ' OFF'}</span>
         </button>
-        <h1>計算無双</h1>
+        {!showSettings && <h1>計算無双</h1>}
         {showSettings && (
           <div className="mode-settings-header">
             <button type="button" onClick={onBack}>{setsuna ? 'モード選択に戻る' : '1つ戻る'}</button>
-            <h2 key={chooseGenre ? 'genre' : presentation} ref={focusSettingsHeading} tabIndex={-1}>{presentations[presentation]}</h2>
+            <h1 key={chooseGenre ? 'genre' : presentation} ref={focusSettingsHeading} tabIndex={-1}>{presentations[presentation]}</h1>
           </div>
         )}
       </header>
@@ -186,8 +186,7 @@ export function TopScreen({
           {scoreAttack && (
             <>
               <p id="score-attack-rules">
-                選択中の分野 {domains[domain]}<br />
-                Lv.{scoreAttackRules.level}・{scoreAttackRules.duration}秒・MIX 固定（出題は日本時間0時に更新）
+                Lv.{scoreAttackRules.level}・{scoreAttackRules.duration}秒・MIX 固定（日本時間0時更新）
               </p>
               {startButton}
             </>

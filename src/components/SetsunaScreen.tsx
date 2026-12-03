@@ -288,7 +288,7 @@ export function SetsunaScreen({ difficulty, rematch = false, accuracyMode = fals
             {accuracyMode && (
               <button type="button" className="setsuna-pass" onClick={() => handleKey('pass')}>パス</button>
             )}
-            <p className="setsuna-key-hint">{autoConfirm ? '数字キーで入力・桁数が合うと確定' : '数字キーで入力・Enterで確定'}</p>
+            <p className="setsuna-key-hint">{autoConfirm ? '桁数が合うと確定' : 'Enter：決定'}</p>
           </>
         )}
       </div>

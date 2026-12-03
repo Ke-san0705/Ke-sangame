@@ -76,7 +76,7 @@ test('結果に正確率・回答時間・スコア・称号を表示し、同�
   const [passed, missed, timedOut] = review.getAllByRole('listitem')
   expect(passed.textContent).toContain('パス')
   expect(passed.textContent).toContain(first().expression + ' = ' + first().answer)
-  expect(missed.textContent).toContain('ミス')
+  expect(missed.textContent).not.toContain('ミス')
   expect(missed.textContent).toContain('自分の誤答：0')
   expect(missed.textContent).toContain(second.expression + ' = ' + second.answer)
   expect(timedOut.textContent).toContain('時間切れ')

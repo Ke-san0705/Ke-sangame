@@ -107,11 +107,10 @@ export function ResultScreen({
               {reviewQuestions.map(({ expression, answer, outcome, wrongAnswers }, index) => (
                 <li key={index}>
                   <div className="result-review-labels">
-                    {wrongAnswers.length > 0 && <span>ミス</span>}
                     {outcome === 'pass' && <span>パス</span>}
                     {outcome === 'timeout' && <span>時間切れ</span>}
                   </div>
-                  <div><QuestionExpression expression={expression} /> = <strong>{answer.replace('-', '−')}</strong></div>
+                  <div className="result-review-expression"><QuestionExpression expression={expression} /> = <strong>{answer.replace('-', '−')}</strong></div>
                   {wrongAnswers.length > 0 && (
                     <div className="result-review-answers">
                       自分の誤答：{wrongAnswers.map((value) => value.replace('-', '−')).join('、')}

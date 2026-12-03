@@ -13,6 +13,7 @@
   --color-on-accent: var(--color-background);
   --duration-feedback: 120ms;
   --duration-transition: 200ms;
+  --ease-standard: ease-out;
   --radius-control: 12px;
   --radius-panel: 16px;
   font-family: "Noto Sans JP", system-ui, sans-serif;
@@ -33,6 +34,8 @@ body {
 }
 
 button {
+  min-inline-size: 44px;
+  min-block-size: 44px;
   border: 0;
   border-radius: var(--radius-control);
   background: var(--color-card);
@@ -43,7 +46,7 @@ button {
 
 button:focus-visible {
   outline: 2px solid var(--color-text);
-  outline-offset: 3px;
+  outline-offset: 4px;
 }
 
 button[aria-pressed="true"],
@@ -74,6 +77,7 @@ button[aria-pressed="true"],
 .top-controls {
   display: flex;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 8px;
 }
 
@@ -111,7 +115,7 @@ button[aria-pressed="true"],
   border: 1px solid var(--color-border);
   border-radius: var(--radius-panel);
   text-align: start;
-  transition: border-color var(--duration-feedback) ease-out;
+  transition: border-color var(--duration-feedback) var(--ease-standard);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -150,8 +154,10 @@ button[aria-pressed="true"],
   padding-inline: 16px;
 }
 
-.mode-settings-header h2 {
+.mode-settings-header h1 {
   margin: 0;
+  font-size: clamp(1.5rem, 4vw, 2rem);
+  line-height: 1.25;
 }
 
 .operation-options,
@@ -163,7 +169,7 @@ button[aria-pressed="true"],
 .operation-options {
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 8px;
-  margin-block-start: 43px;
+  margin-block-start: 44px;
 }
 
 .operation-options button {
@@ -289,7 +295,7 @@ button[aria-pressed="true"],
 }
 
 .setsuna-setup h2 {
-  margin: 0 0 10px;
+  margin: 0 0 8px;
   font-size: 1rem;
 }
 
@@ -299,7 +305,7 @@ button[aria-pressed="true"],
 }
 
 .setsuna-setup .level-options button {
-  padding-inline: 6px;
+  padding-inline: 8px;
   text-align: center;
 }
 
@@ -329,7 +335,7 @@ button[aria-pressed="true"],
 .secondary-screen {
   max-inline-size: 390px;
   margin-inline: auto;
-  padding: 26px 24px;
+  padding: 24px;
   text-align: center;
 }
 
@@ -451,7 +457,7 @@ button[aria-pressed="true"],
 }
 
 .genre-preview {
-  padding: clamp(12px, 3vw, 24px);
+  padding: clamp(12px, round(down, 3vw, 4px), 24px);
   border-radius: var(--radius-control);
   background: var(--color-card);
   overflow-wrap: anywhere;
@@ -479,6 +485,7 @@ button[aria-pressed="true"],
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 8px;
 }
 
@@ -559,7 +566,7 @@ button[aria-pressed="true"],
   .top-screen {
     --desktop-control-height: clamp(56px, 4.5vw, 72px);
     max-inline-size: 1600px;
-    padding: 24px clamp(24px, 3vw, 48px) 32px;
+    padding: 24px clamp(24px, round(down, 3vw, 4px), 48px) 32px;
     row-gap: 24px;
   }
 
@@ -573,7 +580,7 @@ button[aria-pressed="true"],
     grid-column: 1 / -1;
   }
 
-  .top-header h1 {
+  .top-header > h1 {
     font-size: clamp(48px, 4.5vw, 72px);
     line-height: 1.25;
   }
@@ -605,12 +612,12 @@ button[aria-pressed="true"],
   }
 
   .mode-cards {
-    gap: clamp(16px, 1.75vw, 32px);
+    gap: clamp(16px, round(down, 1.75vw, 4px), 32px);
   }
 
   .mode-card {
     min-block-size: clamp(168px, 15vw, 248px);
-    padding: clamp(16px, 2vw, 32px);
+    padding: clamp(16px, round(down, 2vw, 4px), 32px);
   }
 
   .mode-card-name {
@@ -633,7 +640,7 @@ button[aria-pressed="true"],
 
   .genre-layout {
     grid-template-columns: clamp(152px, 16vw, 240px) minmax(0, 1fr);
-    gap: clamp(16px, 2vw, 32px);
+    gap: clamp(16px, round(down, 2vw, 4px), 32px);
   }
 
   .genre-preview {
@@ -666,4 +673,9 @@ button[aria-pressed="true"],
   .setsuna-setup + .start-button {
     max-inline-size: min(720px, 80%);
   }
+}
+
+/* HUD values, records, rankings and numeric labels share stable digit widths. */
+:where(main, dialog) {
+  font-variant-numeric: tabular-nums;
 }
