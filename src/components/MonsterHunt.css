@@ -121,11 +121,13 @@
 }
 
 .hunt-screen .game-shortcuts {
-  color: #172839;
+  color: #fff;
+  font-size: 1.125rem;
+  font-weight: 600;
   border-radius: 1rem;
   justify-self: center;
   padding: 0.5rem 1rem;
-  background: rgb(255 255 255 / 86%);
+  background: #172839;
 }
 
 

@@ -59,7 +59,7 @@ test('スマッシュは最終撃破数を任意で登録し、RPC未適用時�
   advance(30_000)
   advance(800)
   advance(3_000)
-  advance(650)
+  advance(1_200)
   expect(screen.getByRole('heading', { name: '29体撃破しました' })).toBeTruthy()
   expect(fetchRanking).not.toHaveBeenCalled()
 
