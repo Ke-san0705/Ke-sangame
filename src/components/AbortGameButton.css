@@ -1,0 +1,30 @@
+.abort-game {
+  position: fixed;
+  inset-block-start: max(12px, env(safe-area-inset-top));
+  inset-inline-start: max(12px, env(safe-area-inset-left));
+  z-index: 20;
+  box-sizing: border-box;
+  inline-size: 68px;
+  min-block-size: 44px;
+  padding: 4px;
+  border: 1px solid #aab7cd;
+  border-radius: 8px;
+  background: #172239;
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.abort-game:hover {
+  background: #263755;
+}
+
+.abort-game:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+.game-with-abort :is(.game-status, .hunt-hud, .hunt-finale-counters) {
+  padding-inline-start: max(92px, calc(env(safe-area-inset-left) + 80px));
+}

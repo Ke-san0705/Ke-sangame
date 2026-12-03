@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { useMenuNavigation } from './lib/useMenuNavigation'
 import { readAutoConfirm, saveAutoConfirm } from './lib/autoConfirm'
+import { AbortGameButton } from './components/AbortGameButton'
 import { GameScreen, type GameResult } from './components/GameScreen'
 import { RankingRegistration } from './components/RankingRegistration'
 import { rankingConfigured, submitPlayRanking, type PlayRankingMode, type RankingMode } from './lib/ranking'
@@ -91,6 +92,10 @@ export function App() {
   }
   const hasGenreStep = presentation === 'calculation' || presentation === 'monster'
   const goBack = () => setScreen({ name: 'top' })
+  const abortGame = () => {
+    sound.play('silence')
+    setScreen({ name: 'setup' })
+  }
   const huntResultMenu = useMenuNavigation({
     initial: '.result-replay', enabled: screen.name === 'huntResult', onBack: goBack,
   })
@@ -135,6 +140,7 @@ export function App() {
           key={screen.attempt}
           difficulty={setsunaDifficulty}
           onBack={goBack}
+          onAbort={abortGame}
           rematch={screen.rematch}
           renderRanking={(count) => renderPlayRegistration('setsuna', count)}
           onReplay={() => startSetsuna(screen.attempt + 1, screen.rematch)}
@@ -147,36 +153,39 @@ export function App() {
     if (screen.name === 'game') {
       const gameMode = screen.mode
       return (
-        <GameScreen
-          showMonsterBattle={presentation === 'monster'}
-          domain={gameMode.domain}
-          scoreAttackDay={screen.scoreAttackDay}
-          geometryMode={gameMode.geometryMode}
-          algebraMode={gameMode.algebraMode}
-          calculusMode={gameMode.calculusMode}
-          level={gameMode.level}
-          mode={questionModes[gameMode.operation]}
-          duration={gameMode.duration}
-          skipCountdown={screen.skipCountdown}
-          bestCurve={screen.bestCurve}
-          autoConfirm={autoConfirm}
-          onSound={muted ? undefined : sound.play}
-          onFinish={(result) => {
-            if (result.huntKoCount !== undefined) {
-              saveHuntResult(result.huntKoCount)
-              setScreen({ name: 'huntResult', mode: gameMode, koCount: result.huntKoCount })
-              return
-            }
-            const personalBest = savePersonalBest(
-              gameMode, result.score, result.paceCurve,
-            )
-            setScreen({
-              name: 'result', mode: gameMode, result, personalBest,
-              scoreAttackDay: screen.scoreAttackDay,
-              playedOnline: playedOnline.current && isOnline(),
-            })
-          }}
-        />
+        <div className="game-with-abort">
+          <AbortGameButton onAbort={abortGame} />
+          <GameScreen
+            showMonsterBattle={presentation === 'monster'}
+            domain={gameMode.domain}
+            scoreAttackDay={screen.scoreAttackDay}
+            geometryMode={gameMode.geometryMode}
+            algebraMode={gameMode.algebraMode}
+            calculusMode={gameMode.calculusMode}
+            level={gameMode.level}
+            mode={questionModes[gameMode.operation]}
+            duration={gameMode.duration}
+            skipCountdown={screen.skipCountdown}
+            bestCurve={screen.bestCurve}
+            autoConfirm={autoConfirm}
+            onSound={muted ? undefined : sound.play}
+            onFinish={(result) => {
+              if (result.huntKoCount !== undefined) {
+                saveHuntResult(result.huntKoCount)
+                setScreen({ name: 'huntResult', mode: gameMode, koCount: result.huntKoCount })
+                return
+              }
+              const personalBest = savePersonalBest(
+                gameMode, result.score, result.paceCurve,
+              )
+              setScreen({
+                name: 'result', mode: gameMode, result, personalBest,
+                scoreAttackDay: screen.scoreAttackDay,
+                playedOnline: playedOnline.current && isOnline(),
+              })
+            }}
+          />
+        </div>
       )
     }
 

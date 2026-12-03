@@ -277,6 +277,8 @@ export function GameScreen({
   }
 
   const handleKeyboard = useEffectEvent((event: KeyboardEvent) => {
+    if (event.key === 'Enter' && event.target instanceof Element && event.target.closest('.abort-game')) return
+    if (event.key === 'Tab' && event.shiftKey) return
     const key = gameKey(event)
     if (!key) return
     event.preventDefault()
