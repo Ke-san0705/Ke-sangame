@@ -114,11 +114,11 @@ test('タッチ用テンキーで負数・小数を入力し、Cでミスを増�
   })
 })
 
-test('Lv.3の小数問題にテンキーで末尾ゼロを付けて正解できる', () => {
+test('Lv.4の小数問題にテンキーで末尾ゼロを付けて正解できる', () => {
   vi.useFakeTimers()
   vi.spyOn(Math, 'random').mockReturnValue(0)
-  const { answer } = createQuestionGenerator()(3, 'addition')
-  render(<GameScreen level={3} mode="addition" duration={30} onFinish={vi.fn()} />)
+  const { answer } = createQuestionGenerator()(4, 'addition')
+  render(<GameScreen level={4} mode="addition" duration={30} onFinish={vi.fn()} />)
   act(() => vi.advanceTimersByTime(3_000))
   expect(answer).toContain('.')
   for (const key of answer + '0') {
@@ -406,15 +406,12 @@ function finishReleaseWithoutInput() {
 }
 
 test.each([
-  { signDraw: 0.5, answer: '0.2', automatic: true },
-  { signDraw: 0, answer: '-0.2', automatic: false },
-] as const)('自動確定ONで $answer を入力する', ({ signDraw, answer, automatic }) => {
+  { level: 4, answer: '2000.2', expression: '1000.1 + 1000.1', automatic: true },
+  { level: 5, answer: '-2000.2', expression: '(−1000.1) + (−1000.1)', automatic: false },
+] as const)('自動確定ONで $answer を入力する', ({ level, answer, expression, automatic }) => {
   vi.useFakeTimers()
   vi.spyOn(Math, 'random').mockReturnValue(0)
-    .mockReturnValueOnce(0).mockReturnValueOnce(0).mockReturnValueOnce(0)
-    .mockReturnValueOnce(signDraw).mockReturnValueOnce(signDraw)
-  render(<GameScreen level={3} mode="addition" duration={30} skipCountdown autoConfirm onFinish={vi.fn()} />)
-  const expression = signDraw === 0 ? '(−0.1) + (−0.1)' : '0.1 + 0.1'
+  render(<GameScreen level={level} mode="addition" duration={30} skipCountdown autoConfirm onFinish={vi.fn()} />)
   expect(screen.getByText(expression + ' =')).toBeTruthy()
   const input = (key: string) => fireEvent.keyDown(window, { key })
   for (const key of answer.slice(0, -1)) input(key)

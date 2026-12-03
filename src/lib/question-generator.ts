@@ -53,12 +53,12 @@ const definitions = {
   addition: {
     symbol: '+',
     commutative: true,
-    decimalsFrom: 3,
+    decimalsFrom: 4,
     ranges: {
       1: [[1, 9], [1, 9]],
       2: [[10, 99], [10, 99]],
-      3: [[1, 9999], [1, 999]],
-      4: [[1000, 9999], [1000, 9999]],
+      3: [[100, 999], [100, 999]],
+      4: [[1000, 2000], [1000, 2000]],
       5: [[1000, 9999], [1000, 9999]],
     },
     sample: samplePair,
@@ -67,12 +67,12 @@ const definitions = {
   subtraction: {
     symbol: '−',
     commutative: false,
-    decimalsFrom: 3,
+    decimalsFrom: 4,
     ranges: {
       1: [[2, 18], [1, 9]],
       2: [[10, 99], [10, 99]],
-      3: [[1, 9999], [1, 999]],
-      4: [[1000, 9999], [1000, 9999]],
+      3: [[100, 999], [100, 999]],
+      4: [[1000, 2000], [1000, 2000]],
       5: [[1000, 9999], [1000, 9999]],
     },
     sample: (random, [leftRange, rightRange], level) => {
@@ -87,12 +87,12 @@ const definitions = {
   multiplication: {
     symbol: '×',
     commutative: true,
-    decimalsFrom: 3,
+    decimalsFrom: 4,
     ranges: {
       1: [[1, 9], [1, 9]],
       2: [[10, 99], [1, 99]],
       3: [[1, 99], [1, 99]],
-      4: [[1, 99], [1, 999]],
+      4: [[1, 999], [1, 99]],
       5: [[1, 999], [1, 999]],
     },
     sample: (random, ranges, level) => {
@@ -157,28 +157,25 @@ function signed(random: Random, value: bigint) {
   return random() < 0.3 ? -value : value
 }
 
-function sampleExpression(operation: Operation, level: Level, random: Random, plain = false) {
+function decimalOperand(random: Random, [min, max]: Range) {
+  // Each whole-number step has nine non-integer tenths below the upper bound.
+  const index = draw(random, [0, (max - min) * 9 - 1])
+  return BigInt((min + Math.floor(index / 9)) * 10 + (index % 9) + 1) * 10n
+}
+
+function sampleExpression(operation: Operation, level: Level, random: Random, plain: boolean, decimalRanges?: Ranges) {
   const definition: OperationDefinition = definitions[operation]
   const ranges = definition.ranges[level]
   const decimal = !plain && definition.decimalsFrom !== undefined
     && level >= definition.decimalsFrom
     && random() < 0.25
 
-  function decimalOperand(range: Range) {
-    const wholeLimit = Math.min(100, range[1])
-    const index = draw(random, [0, wholeLimit * 9 - 1])
-    return BigInt(Math.floor(index / 9) * 10 + (index % 9) + 1) * 10n
-  }
-
-  const useIntegerFactor = level === 3 && operation === 'multiplication'
+  const [leftRange, rightRange] = decimalRanges ?? ranges
   let [left, right] = decimal
-    ? [
-        decimalOperand(ranges[0]),
-        useIntegerFactor ? BigInt(draw(random, ranges[1])) * SCALE : decimalOperand(ranges[1]),
-      ]
+    ? [decimalOperand(random, leftRange), decimalOperand(random, rightRange)]
     : definition.sample(random, ranges, level)
 
-  if (!plain && level >= 3) {
+  if (!plain && level === 5) {
     left = signed(random, left)
     right = signed(random, right)
   }
@@ -186,11 +183,14 @@ function sampleExpression(operation: Operation, level: Level, random: Random, pl
   return combine(operation, literal(left), literal(right))
 }
 
-// Lv.4 parentheses retain their original integer operand ranges.
+// Grouped MIX questions retain their original operand ranges.
 const level4GroupedRanges: Record<'addition' | 'subtraction', Ranges> = {
   addition: [[1, 99], [1, 9]],
   subtraction: [[10, 99], [1, 9]],
 }
+
+const groupedOuterRange: Range = [1000, 9999]
+const groupedDecimalRanges: Ranges = [[0, 100], [0, 100]]
 
 function sampleGroupedExpression(operation: Operation, level: Level, random: Random, plain: boolean) {
   const innerOperation = random() < 0.5 ? 'addition' : 'subtraction'
@@ -199,9 +199,9 @@ function sampleGroupedExpression(operation: Operation, level: Level, random: Ran
     const [left, right] = samplePair(random, level4GroupedRanges[innerOperation])
     inner = combine(innerOperation, literal(left), literal(right))
   } else {
-    inner = sampleExpression(innerOperation, level, random, plain)
+    inner = sampleExpression(innerOperation, level, random, plain, groupedDecimalRanges)
   }
-  const outerValue = BigInt(draw(random, definitions[operation].ranges[level][0])) * SCALE
+  const outerValue = BigInt(draw(random, groupedOuterRange)) * SCALE
   const left = literal(level === 5 && !plain ? signed(random, outerValue) : outerValue)
   return combine(operation, left, { ...inner, text: `(${inner.text})` })
 }

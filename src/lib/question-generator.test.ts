@@ -17,8 +17,8 @@ const symbols = { addition: '+', subtraction: '−', multiplication: '×', divis
 const maxima = [
   [[9, 9], [18, 9], [9, 9], [81, 9]],
   [[99, 99], [99, 99], [99, 99], [999, 9]],
-  [[9999, 999], [9999, 999], [99, 99], [9999, 99]],
-  [[9999, 9999], [9999, 9999], [99, 999], [9999, 99]],
+  [[999, 999], [999, 999], [99, 99], [9999, 99]],
+  [[2000, 2000], [2000, 2000], [999, 99], [9999, 99]],
   [[9999, 9999], [9999, 9999], [999, 999], [9999, 999]],
 ]
 
@@ -113,9 +113,8 @@ describe.each(levels)('Lv.%i', (level) => {
         expect(left).toBeGreaterThanOrEqual(10)
         expect(right < 10 || right === 11 || right % 10 === 0).toBe(true)
       }
-      expect(question.answer.replace(/[^0-9]/g, '').length).toBeLessThanOrEqual(6)
-      if (level >= 4 && (operation === 'addition' || operation === 'subtraction') && !question.expression.includes('.')) {
-        expect(values.every((value) => value >= 1000)).toBe(true)
+      if (level >= 3 && (operation === 'addition' || operation === 'subtraction')) {
+        expect(values.every((value) => value >= (level === 3 ? 100 : 1000))).toBe(true)
       }
     }
   })
@@ -131,12 +130,15 @@ describe.each(levels)('Lv.%i', (level) => {
     for (const { operation, expression, answer } of questions) {
       const [leftMax, rightMax] = maxima[level - 1][operations.indexOf(operation)]
       const [left, ...rest] = expression.match(/\d+(?:\.\d+)?/g)!.map(Number)
-      expect(left).toBeLessThanOrEqual(leftMax)
       const grouped = groupedExpression.test(expression)
       expect(rest).toHaveLength(grouped ? 2 : 1)
       if (grouped) {
         expect(level).toBeGreaterThanOrEqual(4)
         expect(['addition', 'subtraction']).toContain(operation)
+        expect(left).toBeGreaterThanOrEqual(1000)
+        expect(left).toBeLessThanOrEqual(9999)
+      } else {
+        expect(left).toBeLessThanOrEqual(leftMax)
       }
       expect(rest.every((value) => value <= rightMax)).toBe(true)
       expect(Number(answer)).toBeCloseTo(evaluate(expression), 7)
@@ -158,9 +160,8 @@ describe.each(levels)('Lv.%i', (level) => {
         expect(answer).toMatch(/^\d+$/)
         if (operation === 'subtraction') expect(rest[0]).toBeLessThanOrEqual(left)
       }
-      if (level === 3 && operation === 'multiplication') {
-        expect([left, ...rest].some(Number.isInteger)).toBe(true)
-      }
+      if (level < 4) expect(expression).not.toContain('.')
+      if (level < 5) expect(expression).not.toContain('(−')
     }
   })
 })
@@ -176,13 +177,17 @@ it.each([
   })
 })
 
-it('preserves the seeded Lv.4 grouped operands', () => {
-  const questions = nextMany(4, 'mix', 20).filter(({ expression }) => groupedExpression.test(expression))
-  expect(questions.map(({ expression }) => expression)).toEqual([
-    '8464 − (83 − 2)',
-    '8945 − (28 + 4)',
-    '1695 − (48 − 1)',
-  ])
+it('preserves the original Lv.4 grouped operand ranges', () => {
+  for (const { expression } of nextMany(4, 'mix').filter(({ expression }) => groupedExpression.test(expression))) {
+    const [outer, innerLeft, innerRight] = expression.match(/\d+(?:\.\d+)?/g)!.map(Number)
+    expect(expression).not.toMatch(/[.]|\(−/)
+    expect(outer).toBeGreaterThanOrEqual(1000)
+    expect(outer).toBeLessThanOrEqual(9999)
+    expect(innerLeft).toBeGreaterThanOrEqual(expression.includes(' − ', expression.indexOf('(')) ? 10 : 1)
+    expect(innerLeft).toBeLessThanOrEqual(99)
+    expect(innerRight).toBeGreaterThanOrEqual(1)
+    expect(innerRight).toBeLessThanOrEqual(9)
+  }
 })
 
 it.each([4, 5] as const)('includes grouped two-step questions in a 20-question Lv.%i mix', (level) => {
@@ -196,15 +201,32 @@ it.each([4, 5] as const)('includes grouped two-step questions in a 20-question L
   if (level === 5) expect(grouped.some(({ expression }) => expression.includes('(−'))).toBe(true)
 })
 
-it('preserves decimals and signed operands at their respective levels', () => {
-  expect(nextMany(1, 'mix').every(({ expression }) => !/[.()-]/.test(expression))).toBe(true)
-  for (const operation of ['addition', 'subtraction'] as const) {
-    for (const level of [3, 4, 5] as const) {
-      const questions = nextMany(level, operation)
-      expect(questions.some(({ expression }) => expression.includes('.'))).toBe(true)
-      expect(questions.some(({ expression }) => expression.includes('(−'))).toBe(true)
-    }
+it.each(operations)('unlocks decimal and signed operands at the specified levels for %s', (operation) => {
+  for (const level of levels) {
+    const questions = nextMany(level, operation)
+    expect(questions.some(({ expression }) => expression.includes('.')))
+      .toBe(level >= 4 && operation !== 'division')
+    expect(questions.some(({ expression }) => expression.includes('(−'))).toBe(level === 5)
   }
+})
+
+it.each([
+  { level: 2, operation: 'subtraction', draws: [0, 0.9999], expression: '10 − 10', answer: '0' },
+  { level: 3, operation: 'addition', draws: [0, 0.9999], expression: '100 + 999', answer: '1099' },
+  { level: 3, operation: 'subtraction', draws: [0.9999, 0], expression: '999 − 100', answer: '899' },
+  { level: 4, operation: 'addition', draws: [0.25, 0, 0.9999], expression: '1000 + 2000', answer: '3000' },
+  { level: 4, operation: 'subtraction', draws: [0.25, 0.9999, 0], expression: '2000 − 1000', answer: '1000' },
+  { level: 4, operation: 'multiplication', draws: [0.25, 0.9999, 0.9999], expression: '999 × 99', answer: '98901' },
+  { level: 4, operation: 'multiplication', draws: [0.25, 0, 0], expression: '1 × 1', answer: '1' },
+  { level: 4, operation: 'addition', draws: [0.2499, 0, 0.9999], expression: '1000.1 + 1999.9', answer: '3000' },
+  { level: 4, operation: 'division', draws: [0, 0.9999], expression: '9998 ÷ 2', answer: '4999' },
+  { level: 5, operation: 'addition', draws: [0.25, 0, 0.9999, 0.2999, 0.3], expression: '(−1000) + 9999', answer: '8999' },
+  { level: 5, operation: 'subtraction', draws: [0.25, 0.9999, 0, 0.3, 0.2999], expression: '9999 − (−1000)', answer: '10999' },
+] as const)('reaches the Lv.$level $operation boundary $expression', ({ level, operation, draws, expression, answer }) => {
+  const samples = [...draws]
+  expect(createQuestionGenerator(() => samples.shift() ?? 0)(level, operation)).toEqual({
+    operation, expression, answer,
+  })
 })
 
 it('generates both easy multiplication forms in Lv.2 and unrestricted two-digit pairs in Lv.3', () => {
@@ -214,8 +236,7 @@ it('generates both easy multiplication forms in Lv.2 and unrestricted two-digit 
   expect(level2.some(([, right]) => right < 10)).toBe(true)
   expect(level2.some(([, right]) => right >= 10)).toBe(true)
   const level3 = factors(3)
-  expect(level3.every((pair) => pair.some(Number.isInteger))).toBe(true)
-  expect(level3.some((pair) => pair.some((value) => !Number.isInteger(value)))).toBe(true)
+  expect(level3.every((pair) => pair.every(Number.isInteger))).toBe(true)
   expect(level3.some((pair) => pair.every((value) =>
     Number.isInteger(value) && value > 11 && value % 10 !== 0,
   ))).toBe(true)
@@ -257,17 +278,6 @@ it('keeps Lv.5 division in range even when the random source repeats', () => {
   }
 })
 
-it.each([
-  { level: 3, operation: 'division', draws: [0, 0, 0, 0], expression: '(−20) ÷ (−2)' },
-  { level: 4, operation: 'subtraction', draws: [0.5, 0.82175, 0.9338, 0.5, 0, 0.5], expression: '8395 − (−9404)' },
-  { level: 4, operation: 'addition', draws: [0.5, 0, 0, 0, 0, 0, 0, 0], expression: '(−1000) + (−1000)' },
-  { level: 5, operation: 'addition', draws: [0.5, 0.809, 0.6967, 0.5, 0, 0, 0.1975, 0.5, 0.5], expression: '8281 + (−7270)' },
-] as const)('formats Lv.$level $operation as $expression', ({ level, operation, draws, expression }) => {
-  const samples = [...draws]
-  const next = createQuestionGenerator(() => samples.shift()!)
-  expect(next(level, operation).expression).toBe(expression)
-})
-
 it.each(operations)('excludes the last five %s questions even when the random source repeats', (operation) => {
   const next = createQuestionGenerator(() => 0)
   const expressions = Array.from({ length: 16 }, () => next(1, operation).expression)
@@ -290,26 +300,26 @@ it.each([
 })
 
 it('calculates decimals exactly and accepts equivalent decimal input', () => {
-  const draws = [0, 0, 0.002, 0.5, 0.5]
-  const question = createQuestionGenerator(() => draws.shift() ?? 0)(3, 'addition')
-  expect(question).toEqual({ operation: 'addition', expression: '0.1 + 0.2', answer: '0.3' })
-  expect(isCorrectAnswer(question, '0.300')).toBe(true)
+  const draws = [0, 0, 0.00012]
+  const question = createQuestionGenerator(() => draws.shift() ?? 0)(4, 'addition')
+  expect(question).toEqual({ operation: 'addition', expression: '1000.1 + 1000.2', answer: '2000.3' })
+  expect(isCorrectAnswer(question, '2000.300')).toBe(true)
   expect(isCorrectAnswer({ answer: '1.5' }, '1.50')).toBe(true)
   expect(isCorrectAnswer({ answer: '-1.5' }, '-01.500')).toBe(true)
   expect(isCorrectAnswer({ answer: '0' }, '-0.00')).toBe(true)
-  for (const input of ['', '3/10', '3e-1', '0.3000000000000000001']) {
+  for (const input of ['', '3/10', '3e-1', '2000.3000000000000000001']) {
     expect(isCorrectAnswer(question, input)).toBe(false)
   }
 })
 
 it('keeps exact answers when subtracting and multiplying decimal operands', () => {
-  const subtractionDraws = [0, 0.002, 0, 0.5, 0.5]
-  const subtraction = createQuestionGenerator(() => subtractionDraws.shift() ?? 0)(3, 'subtraction')
-  expect(subtraction.expression).toBe('0.2 − 0.1')
+  const subtractionDraws = [0, 0.00012, 0]
+  const subtraction = createQuestionGenerator(() => subtractionDraws.shift() ?? 0)(4, 'subtraction')
+  expect(subtraction.expression).toBe('1000.2 − 1000.1')
   expect(subtraction.answer).toBe('0.1')
 
-  const multiplicationDraws = [0, 0, 0.002, 0.5, 0]
-  const multiplication = createQuestionGenerator(() => multiplicationDraws.shift() ?? 0)(4, 'multiplication')
-  expect(multiplication.expression).toBe('0.1 × (−0.2)')
-  expect(multiplication.answer).toBe('-0.02')
+  const multiplicationDraws = [0, 0, 0.00201, 0.5, 0]
+  const multiplication = createQuestionGenerator(() => multiplicationDraws.shift() ?? 0)(5, 'multiplication')
+  expect(multiplication.expression).toBe('1.1 × (−3.1)')
+  expect(multiplication.answer).toBe('-3.41')
 })
