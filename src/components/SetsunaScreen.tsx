@@ -43,6 +43,8 @@ export function SetsunaScreen({ difficulty, rematch = false, accuracyMode = fals
   const playing = finishPlaying && !reducedEffects
   const waiting = !ready && !signal && result === null
   const won = result?.outcome === 'win'
+  const canPause = won && !rematch
+  const showReplay = Boolean(result) && !canPause
   const cpuLimit = accuracyMode ? Infinity : strongEnemy ? setsunaStrongEnemy.reactionMs : reactionLimit(defeated)
   const roundStart = useRef(0)
   const signalTime = useRef<number | null>(null)
@@ -225,9 +227,23 @@ export function SetsunaScreen({ difficulty, rematch = false, accuracyMode = fals
   return (
     <main className="setsuna-screen battle-screen" data-mode="setsuna" data-outcome={result ? (won ? 'win' : 'loss') : undefined}>
       <header className="setsuna-header">
-        {!result && <button type="button" onClick={onBack}>モード選択</button>}
-        <h1>{presentations.setsuna}</h1>
-        <span>{rematch ? '個別再戦' : strongEnemy ? '強敵戦' : `第${defeated + 1}戦`}</span>
+        <hgroup>
+          <h1>{presentations.setsuna}</h1>
+          <p>{rematch ? '個別再戦' : strongEnemy ? '強敵戦' : `第${defeated + 1}戦`}</p>
+        </hgroup>
+        {ready ? (
+          <button type="button" className="result-replay" onClick={() => {
+            roundStart.current = performance.now()
+            setReady(false)
+          }}>強敵戦を開始</button>
+        ) : showReplay ? (
+          <button type="button" className="result-replay" disabled={playing} onClick={onReplay}>もう一度</button>
+        ) : (
+          <button type="button" className="result-replay" disabled={!canPause} onClick={() => setPaused(!paused)}>
+            {paused ? '再開' : '一時停止'}
+          </button>
+        )}
+        <button type="button" className="result-back" onClick={onBack}>モード選択に戻る</button>
       </header>
       <SetsunaArena key={`${defeated}:${strongEnemy}`} strongEnemy={strongEnemy} waiting={waiting} winner={result ? (won ? 'player' : 'opponent') : null} playing={playing} />
       <div className="game-problem setsuna-problem">
@@ -244,9 +260,8 @@ export function SetsunaScreen({ difficulty, rematch = false, accuracyMode = fals
           ) : ready ? (
             <strong className="setsuna-enemy-name">{setsunaStrongEnemy.label}</strong>
           ) : (
-            <strong className="setsuna-equation">
-              {signal ? <><span className="setsuna-signal">！</span><span>{duel.expression}</span></>
-                : earlyCount ? `お手つき ${earlyCount} / ${SETSUNA.maxFalseStarts}` : '合図を待て'}
+            <strong>
+              {signal ? duel.expression : earlyCount ? `お手つき ${earlyCount} / ${SETSUNA.maxFalseStarts}` : '合図を待て'}
             </strong>
           )}
         </div>
@@ -255,24 +270,9 @@ export function SetsunaScreen({ difficulty, rematch = false, accuracyMode = fals
         )}
       </div>
       <div className="setsuna-controls">
-        {ready ? (
-          <div className="setsuna-actions">
-            <button type="button" className="setsuna-primary-action" onClick={() => {
-              roundStart.current = performance.now()
-              setReady(false)
-            }}>強敵戦を開始</button>
-          </div>
-        ) : result ? (
+        {result ? (
           <div className="setsuna-actions">
             {!rematch && <p>{won && !strongEnemy ? defeated + 1 : defeated}人抜き</p>}
-            <div className="result-actions">
-              {won && !rematch ? (
-                <button type="button" className="result-replay" onClick={() => setPaused(!paused)}>{paused ? '再開' : '一時停止'}</button>
-              ) : (
-                <button type="button" className="result-replay" disabled={playing} onClick={onReplay}>もう一度</button>
-              )}
-              <button type="button" className="result-back" onClick={onBack}>モード選択に戻る</button>
-            </div>
             {(!won || rematch) && (
               rematch
                 ? <SetsunaDuelRecord record={strongRecord.rematch} />
@@ -282,7 +282,7 @@ export function SetsunaScreen({ difficulty, rematch = false, accuracyMode = fals
               {playing && <button type="button" onClick={() => setFinishPlaying(false)}>演出をスキップ</button>}
             </div>
           </div>
-        ) : (
+        ) : !ready && (
           <>
             <GameKeypad keys={keys} onKey={handleKey} />
             {accuracyMode && (

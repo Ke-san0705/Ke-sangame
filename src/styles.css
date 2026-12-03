@@ -106,28 +106,20 @@ button[aria-pressed="true"],
 }
 
 .mode-card {
+  --mode-card-border: 1px;
   display: grid;
   align-content: start;
   justify-items: start;
   gap: 8px;
   min-block-size: 120px;
-  padding: 12px;
-  border: 1px solid var(--color-border);
+  padding: calc(13px - var(--mode-card-border));
+  border: var(--mode-card-border) solid var(--color-accent);
   border-radius: var(--radius-panel);
   text-align: start;
-  transition: border-color var(--duration-feedback) var(--ease-standard);
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .mode-card {
-    transition: none;
-  }
-}
-
-.mode-card[data-selected="true"],
-.mode-card:hover,
-.mode-card:focus-visible {
-  border-color: var(--color-accent);
+.mode-card[data-selected="true"] {
+  --mode-card-border: 3px;
 }
 
 .mode-card-name {
@@ -149,9 +141,12 @@ button[aria-pressed="true"],
   margin-block-start: 12px;
 }
 
-.mode-settings-header button {
+.mode-settings-header > button {
   min-block-size: 44px;
   padding-inline: 16px;
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  font-weight: 700;
 }
 
 .mode-settings-header h1 {
@@ -617,7 +612,7 @@ button[aria-pressed="true"],
 
   .mode-card {
     min-block-size: clamp(168px, 15vw, 248px);
-    padding: clamp(16px, round(down, 2vw, 4px), 32px);
+    padding: calc(clamp(16px, round(down, 2vw, 4px), 32px) + 1px - var(--mode-card-border));
   }
 
   .mode-card-name {
