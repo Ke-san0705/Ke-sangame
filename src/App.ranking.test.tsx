@@ -48,7 +48,7 @@ test('ランキングで3モードを切り替え、それぞれの指標を表�
 test('スマッシュは最終撃破数を任意で登録し、RPC未適用時も再試行できる', async () => {
   const fetchRanking = vi.fn<(url: string, options: RequestInit) => Promise<Response>>()
     .mockResolvedValueOnce(new Response(null, { status: 404 }))
-    .mockImplementation(async () => Response.json([{ id: 1, nickname: '計算好き', score: 23 }]))
+    .mockImplementation(async () => Response.json([{ id: 1, nickname: '計算好き', score: 29 }]))
   vi.stubGlobal('fetch', fetchRanking)
   render(<App />)
   click('スマッシュモード')
@@ -60,7 +60,7 @@ test('スマッシュは最終撃破数を任意で登録し、RPC未適用時�
   advance(800)
   advance(3_000)
   advance(650)
-  expect(screen.getByRole('heading', { name: '23体撃破しました' })).toBeTruthy()
+  expect(screen.getByRole('heading', { name: '29体撃破しました' })).toBeTruthy()
   expect(fetchRanking).not.toHaveBeenCalled()
 
   fireEvent.change(screen.getByRole('textbox', { name: 'ニックネーム' }), { target: { value: ' 計算好き ' } })
@@ -69,12 +69,12 @@ test('スマッシュは最終撃破数を任意で登録し、RPC未適用時�
   expect(screen.getByRole('button', { name: 'もう1回' })).toBeTruthy()
   expect(fetchRanking.mock.calls[0]?.[0]).toMatch(/\/submit_play_ranking$/)
   expect(JSON.parse(String(fetchRanking.mock.calls[0]?.[1].body))).toMatchObject({
-    p_mode: 'smash', p_score: 23, p_nickname: '計算好き',
+    p_mode: 'smash', p_score: 29, p_nickname: '計算好き',
   })
 
   await act(async () => click('登録'))
   await act(async () => click('ランキングを見る'))
-  expect(screen.getByRole('row', { name: /計算好き 23 体/ })).toBeTruthy()
+  expect(screen.getByRole('row', { name: /計算好き 29 体/ })).toBeTruthy()
 })
 
 test('刹那は連戦終了後に表示した抜き数で登録できる', async () => {

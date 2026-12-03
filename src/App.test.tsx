@@ -381,7 +381,7 @@ test('討伐は撃破数だけを表示し、再戦ではパワーをリセッ�
   advance(1_000)
   advance(3_000)
   advance(650)
-  expect(screen.getByRole('heading', { name: '23体撃破しました' })).toBeTruthy()
+  expect(screen.getByRole('heading', { name: '30体撃破しました' })).toBeTruthy()
   expect(screen.queryByText(/ pt$|称号|ランク|正確率|飛距離/)).toBeNull()
   expect(JSON.parse(localStorage.getItem(oldScoreKey) ?? '{}').score).toBe(999)
 
@@ -392,8 +392,8 @@ test('討伐は撃破数だけを表示し、再戦ではパワーをリセッ�
   advance(800)
   advance(3_000)
   advance(650)
-  expect(screen.getByRole('heading', { name: '23体撃破しました' })).toBeTruthy()
-  expect(readReplayRecords()).toMatchObject({ bestKoCount: 23, totalKoCount: 46 })
+  expect(screen.getByRole('heading', { name: '29体撃破しました' })).toBeTruthy()
+  expect(readReplayRecords()).toMatchObject({ bestKoCount: 30, totalKoCount: 59 })
 })
 
 test.each(['30秒', '正確'])('計算道場の%sでチャージ画面とチャージ結果を表示しない', (duration) => {

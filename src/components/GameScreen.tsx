@@ -14,7 +14,8 @@ import { HuntField, HuntFinale } from './MonsterHunt'
 import { GameKeypad, gameKey, keypadRows } from './GameKeypad'
 import { ENEMY_STAGE } from '../lib/enemyApproachConfig'
 import { HUNT_TIMING } from '../lib/huntConfig'
-import { huntEnemies, huntKoCount, huntPowerPerKo } from '../lib/monsterHunt'
+import { chargeForMaxSpawnBoost, huntEnemies, huntKoCount, huntPowerPerKo, type HuntCharge } from '../lib/monsterHunt'
+import { useReducedEffects } from '../lib/useEffectTimeline'
 
 const FINAL_INPUT_DRAIN_MS = 50
 const START_COUNTDOWN_SECONDS = 3
@@ -59,6 +60,9 @@ export function GameScreen({
 }: GameScreenProps) {
   const presentation = showMonsterBattle ? 'monster' : scoreAttackDay === undefined ? 'calculation' : 'scoreAttack'
   const accuracyMode = duration === 'accuracy'
+  const reducedEffects = useReducedEffects()
+  // Keep the cap fixed for the round so a preference change cannot remove enemies.
+  const [limitHuntSprites] = useState(lowPower || reducedEffects)
   const [huntElapsedMs, setHuntElapsedMs] = useState(0)
   const initialTimeMs = accuracyMode ? 0 : duration * 1000
   const [{ generateQuestion, firstQuestion }] = useState(() => {
@@ -77,7 +81,7 @@ export function GameScreen({
   const currentQuestion = useRef(firstQuestion)
   const wrongAnswers = useRef<string[]>([])
   const currentQuestionResolved = useRef(false)
-  const [counts, setCounts] = useState({ correctCount: 0, incorrectCount: 0, passCount: 0, combo: 0, maxCombo: 0, criticalCount: 0 })
+  const [counts, setCounts] = useState({ correctCount: 0, incorrectCount: 0, passCount: 0, combo: 0, maxCombo: 0, criticalCount: 0, huntCharge: [] as HuntCharge[] })
   const latestCounts = useRef(counts)
   const { correctCount, incorrectCount, passCount } = counts
   const [countdown, setCountdown] = useState(skipCountdown ? 0 : START_COUNTDOWN_SECONDS)
@@ -109,7 +113,7 @@ export function GameScreen({
     setAnswer(value)
   }
 
-  function recordAnswer(kind: 'correctCount' | 'incorrectCount' | 'passCount', critical = false) {
+  function recordAnswer(kind: 'correctCount' | 'incorrectCount' | 'passCount', critical = false, huntAnswerMs?: number) {
     const current = latestCounts.current
     const combo = kind === 'correctCount' ? current.combo + 1 : 0
     const next = {
@@ -118,6 +122,9 @@ export function GameScreen({
       combo,
       maxCombo: Math.max(current.maxCombo, combo),
       criticalCount: current.criticalCount + Number(critical),
+    }
+    if (huntAnswerMs !== undefined && (current.huntCharge.at(-1)?.power ?? 0) < chargeForMaxSpawnBoost) {
+      next.huntCharge = [...current.huntCharge, { elapsedMs: huntAnswerMs, power: calculateCharge(next) }]
     }
     latestCounts.current = next
     setCounts(next)
@@ -152,8 +159,8 @@ export function GameScreen({
     }
     if (showMonsterBattle) {
       const elapsed = Math.min(performance.now(), deadline.current) - gameStartedAt.current
-      const enemies = huntEnemies(elapsed, level)
       const charge = { power: calculateCharge(finalCounts), criticalCount: finalCounts.criticalCount }
+      const enemies = huntEnemies(elapsed, level, finalCounts.huntCharge, limitHuntSprites)
       if (accuracyMode) {
         onFinish({ ...result, charge, huntKoCount: huntKoCount(charge.power, enemies.length) })
       } else {
@@ -239,7 +246,7 @@ export function GameScreen({
             correctPerSecond.current[second] += 1
           }
           const critical = showMonsterBattle && elapsedMs <= HUNT_TIMING.criticalWindowMs[level]
-          recordAnswer('correctCount', critical)
+          recordAnswer('correctCount', critical, showMonsterBattle ? answerTime - gameStartedAt.current : undefined)
           onSound?.('correct', latestCounts.current.combo)
           if (wrongAnswers.current.length > 0) recordReviewQuestion('miss')
           if (now < deadline.current) {
@@ -375,8 +382,8 @@ export function GameScreen({
 
   const paceDifference = bestCurve ? correctCount - bestCurve[elapsedSecond] : undefined
   const remainingSeconds = Math.ceil(remaining / 1000)
-  const enemies = showMonsterBattle ? ending?.enemies ?? huntEnemies(huntElapsedMs, level) : []
   const power = showMonsterBattle ? calculateCharge(counts) : 0
+  const enemies = showMonsterBattle ? ending?.enemies ?? huntEnemies(huntElapsedMs, level, counts.huntCharge, limitHuntSprites) : []
   const powerCapacity = Math.max(100, enemies.length * huntPowerPerKo)
   const score = showMonsterBattle ? 0 : calculateScore({ ...counts, level }).score
   const percentage = accuracyMode ? 0 : Math.min(100, remaining / initialTimeMs * 100)

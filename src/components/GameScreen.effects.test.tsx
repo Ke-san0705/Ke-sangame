@@ -34,10 +34,10 @@ test('敵は手前に向かって増え続け、誤答・接触・パスでも�
 
   advance(3_000)
   const first = enemies()[0]
-  const position = parseFloat(first.style.top)
+  const position = parseFloat(first.style.getPropertyValue('--hunt-y'))
   advance(10_000)
   expect(enemies().length).toBeGreaterThan(3)
-  expect(parseFloat(first.style.top)).toBeGreaterThan(position)
+  expect(parseFloat(first.style.getPropertyValue('--hunt-y'))).toBeGreaterThan(position)
 
   for (let i = 0; i < 12; i++) submit('0')
   const enemyCount = enemies().length
@@ -55,6 +55,36 @@ test('敵は手前に向かって増え続け、誤答・接触・パスでも�
   expect(onFinish).not.toHaveBeenCalled()
   advance(1)
   expect(screen.getByText('FINISH')).toBeTruthy()
+})
+
+test('同じ残り時間でもパワーを溜めると敵が増え、終了時の全員がKOになる', () => {
+  const answer = createQuestionGenerator()(1, 'addition').answer
+  const playRound = (correct: number) => {
+    const onFinish = vi.fn()
+    const { container, unmount } = render(<GameScreen level={1} duration={30} mode="addition" skipCountdown
+      showMonsterBattle onFinish={onFinish} />)
+    for (let i = 0; i < correct; i++) {
+      advance(1_000)
+      submit(answer)
+    }
+    advance(20_000 - correct * 1_000)
+    const duringPlay = container.querySelectorAll('.hunt-enemy').length
+    advance(10_000)
+    const atFinish = container.querySelectorAll('.hunt-enemy').length
+    advance(800)
+    fireEvent.click(screen.getByRole('button', { name: 'フィナーレをスキップ' }))
+    expect(screen.getByRole('status').textContent).toBe(`${atFinish}体 KO!`)
+    advance(650)
+    expect(onFinish).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ huntKoCount: atFinish }))
+    unmount()
+    return { duringPlay, atFinish }
+  }
+
+  const uncharged = playRound(0)
+  const charged = playRound(10)
+  expect(uncharged.atFinish).toBeGreaterThan(23)
+  expect(charged.duringPlay).toBeGreaterThan(uncharged.duringPlay)
+  expect(charged.atFinish).toBeGreaterThan(uncharged.atFinish)
 })
 
 test.each(['charge', 'flight', 'none'])('フィナーレは終了時点の敵全員をKOとして数える（スキップ: %s）', (skip) => {
