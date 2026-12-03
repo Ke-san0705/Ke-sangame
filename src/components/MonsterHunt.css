@@ -134,7 +134,7 @@
 }
 
 .hunt-finale[data-crowded="true"] .hunt-enemy {
-  inline-size: clamp(1.75rem, 5vmin, 3rem);
+  inline-size: clamp(1.25rem, 5vmin, 3rem);
 }
 
 .hunt-finale-counters {
