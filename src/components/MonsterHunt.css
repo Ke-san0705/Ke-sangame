@@ -25,6 +25,19 @@
   grid-area: 1 / 1 / 3 / 2;
 }
 
+.hunt-field[data-filtered="true"] {
+  container-type: size;
+}
+
+/* Move sprites within the field without animating layout. */
+.hunt-field[data-filtered="true"] .hunt-enemy {
+  top: 0;
+  left: 0;
+  translate: calc(-50% + var(--hunt-x)) calc(-100% + var(--hunt-y));
+  transition: translate var(--duration-feedback) var(--ease-standard),
+    scale var(--duration-feedback) var(--ease-standard);
+}
+
 .hunt-field[data-filtered="true"]::after {
   content: "";
   position: absolute;

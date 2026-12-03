@@ -8,6 +8,16 @@ import './MonsterHunt.css'
 
 const asset = (name: string) => `${import.meta.env.BASE_URL}monsters/${name}.png`
 
+// Settled enemies keep the same coordinates across play ticks.
+const HuntSprite = memo(function HuntSprite({ sprite, x, depth, moving }: Omit<HuntEnemy, 'id'> & { moving: boolean }) {
+  const y = 43 + depth * 52
+  const position = moving ? { '--hunt-x': `${x}cqw`, '--hunt-y': `${y}cqh` } : { left: `${x}%`, top: `${y}%` }
+  return (
+    <img className="hunt-enemy" src={asset(sprite)} alt="" decoding="async"
+      style={{ ...position, scale: 0.45 + depth * 0.78, zIndex: Math.round(depth * 100) } as CSSProperties} />
+  )
+})
+
 export const HuntField = memo(function HuntField({ enemies, filtered = false }: {
   enemies: readonly HuntEnemy[]
   filtered?: boolean
@@ -15,8 +25,7 @@ export const HuntField = memo(function HuntField({ enemies, filtered = false }: 
   return (
     <div className="hunt-field" aria-hidden="true" data-filtered={filtered}>
       {enemies.map(({ id, sprite, x, depth }) => (
-        <img key={id} className="hunt-enemy" src={asset(sprite)} alt="" decoding="async"
-          style={{ left: `${x}%`, top: `${43 + depth * 52}%`, scale: 0.45 + depth * 0.78, zIndex: Math.round(depth * 100) }} />
+        <HuntSprite key={id} sprite={sprite} x={x} depth={depth} moving={filtered} />
       ))}
       <img className="hunt-hero" src={asset('hero')} alt="" />
     </div>
