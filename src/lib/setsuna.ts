@@ -5,27 +5,31 @@ export function reactionLimit(defeated: number) {
   return Math.max(minMs, initialMs - fasterPerWinMs * defeated)
 }
 
-export function createDuel(difficulty: SetsunaDifficulty, defeated: number, random = Math.random) {
+export function createDuel(difficulty: SetsunaDifficulty, random = Math.random) {
   const { minMs, maxMs } = SETSUNA.wait
-  const { additionChance, maxOperand, twoDigitMin } = SETSUNA.question
+  const { maxDigit, twoDigitMin, twoDigitMax } = SETSUNA.question
   const waitMs = minMs + Math.floor(random() * (maxMs - minMs + 1))
-  const { twoDigitAfterWins, initialChance, chancePerWin, maxChance } = setsunaDifficulties[difficulty]
-  const winsPastThreshold = defeated - twoDigitAfterWins
-  if (winsPastThreshold >= 0 && random() < Math.min(maxChance, initialChance + winsPastThreshold * chancePerWin)) {
-    const minLeft = twoDigitMin - maxOperand
-    const left = minLeft + Math.floor(random() * (maxOperand - minLeft + 1))
-    const minRight = twoDigitMin - left
-    const right = minRight + Math.floor(random() * (maxOperand - minRight + 1))
-    return { waitMs, expression: `${left} ＋ ${right}`, answer: left + right }
+  const { operators } = setsunaDifficulties[difficulty]
+  const operator = operators[Math.floor(random() * operators.length)]
+
+  if (operator === '×' || operator === '÷') {
+    const left = 1 + Math.floor(random() * maxDigit)
+    const right = 1 + Math.floor(random() * maxDigit)
+    const product = left * right
+    return operator === '×'
+      ? { waitMs, expression: `${left} × ${right}`, answer: product }
+      : { waitMs, expression: `${product} ÷ ${right}`, answer: left }
   }
 
-  const addition = random() < additionChance
-  const left = Math.floor(random() * (maxOperand + 1))
-  const right = Math.floor(random() * (addition ? maxOperand - left + 1 : left + 1))
+  const minLeft = difficulty === 'hard' ? twoDigitMin : 0
+  const maxLeft = difficulty === 'hard' ? twoDigitMax : maxDigit
+  const left = minLeft + Math.floor(random() * (maxLeft - minLeft + 1))
+  const maxRight = operator === '＋' ? maxDigit : Math.min(left, maxDigit)
+  const right = Math.floor(random() * (maxRight + 1))
   return {
     waitMs,
-    expression: `${left} ${addition ? '＋' : '−'} ${right}`,
-    answer: addition ? left + right : left - right,
+    expression: `${left} ${operator} ${right}`,
+    answer: operator === '＋' ? left + right : left - right,
   }
 }
 
