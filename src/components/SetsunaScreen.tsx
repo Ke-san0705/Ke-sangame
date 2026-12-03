@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
 import { DEFAULT_AUTO_CONFIRM, matchesAnswerDigitCount } from '../lib/autoConfirm'
 import { createDuel, formatReaction, judgeDuel, reactionLimit, readSetsunaBest, saveSetsunaBest } from '../lib/setsuna'
@@ -22,10 +22,11 @@ type SetsunaScreenProps = {
   autoConfirm?: boolean
   onBack: () => void
   onReplay: () => void
+  renderRanking?: (count: number) => ReactNode
   onSound?: (cue: SoundCue) => void
 }
 
-export function SetsunaScreen({ difficulty, rematch = false, accuracyMode = false, autoConfirm = DEFAULT_AUTO_CONFIRM, onBack, onReplay, onSound }: SetsunaScreenProps) {
+export function SetsunaScreen({ difficulty, rematch = false, accuracyMode = false, autoConfirm = DEFAULT_AUTO_CONFIRM, onBack, onReplay, renderRanking, onSound }: SetsunaScreenProps) {
   const [defeated, setDefeated] = useState(0)
   const [strongEnemy, setStrongEnemy] = useState(rematch)
   const [ready, setReady] = useState(rematch)
@@ -206,6 +207,7 @@ export function SetsunaScreen({ difficulty, rematch = false, accuracyMode = fals
       else if (won) setPaused(!paused)
       return
     }
+    if (event.target instanceof Element && event.target.closest('.result-registration')) return
     const key = gameKey(event)
     if (ready || !key || !keys.includes(key)) return
     if (key === 'Enter' && event.target instanceof Element && event.target.closest('.setsuna-pass')) return
@@ -277,6 +279,7 @@ export function SetsunaScreen({ difficulty, rematch = false, accuracyMode = fals
                 ? <SetsunaDuelRecord record={strongRecord.rematch} />
                 : <SetsunaRecords best={best} rank={setsunaRank(difficulty, best, strongRecord)} />
             )}
+            {!won && !rematch && !playing && renderRanking?.(defeated)}
             <div className="setsuna-skip">
               {playing && <button type="button" onClick={() => setFinishPlaying(false)}>演出をスキップ</button>}
             </div>

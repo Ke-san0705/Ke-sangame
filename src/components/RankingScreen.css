@@ -4,12 +4,7 @@
 
 .ranking-filters {
   display: grid;
-  grid-template-columns: repeat(3, minmax(44px, 1fr));
   gap: 8px;
-}
-
-.ranking-category {
-  grid-column: 1 / -1;
 }
 
 .ranking-filters select {

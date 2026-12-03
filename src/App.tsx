@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { readAutoConfirm, saveAutoConfirm } from './lib/autoConfirm'
 import { GameScreen, type GameResult } from './components/GameScreen'
+import { RankingRegistration } from './components/RankingRegistration'
+import { rankingConfigured, submitPlayRanking, type PlayRankingMode, type RankingMode } from './lib/ranking'
 import { RankingScreen } from './components/RankingScreen'
 import { ResultScreen } from './components/ResultScreen'
 import { readPersonalBestCurve, savePersonalBest } from './lib/personalBest'
@@ -16,8 +18,6 @@ import { dojoQuestionGenerators, type DojoDomain } from './lib/dojoQuestions'
 import { getScoreAttackDay, scoreAttackRules } from './lib/scoreAttack'
 import type { QuestionMode } from './lib/question-generator'
 
-const featuredRankingMode: GameMode = { operation: 'mix', level: 1, duration: 60 }
-
 const questionModes = {
   add: 'addition',
   subtract: 'subtraction',
@@ -32,7 +32,7 @@ type Screen =
   | { name: 'game'; mode: PlayMode; skipCountdown: boolean; bestCurve?: number[]; scoreAttackDay?: string }
   | { name: 'result'; mode: PlayMode; result: GameResult; personalBest: ReturnType<typeof savePersonalBest>; playedOnline: boolean; scoreAttackDay?: string }
   | { name: 'huntResult'; mode: PlayMode; koCount: number }
-  | { name: 'ranking'; mode: GameMode; scoreAttackDomain?: DojoDomain }
+  | { name: 'ranking'; mode: RankingMode; scoreAttackDomain?: DojoDomain }
 
 function subscribeOnline(onChange: () => void) {
   window.addEventListener('online', onChange)
@@ -82,6 +82,15 @@ export function App() {
     setScreen({ name: 'setsuna', attempt, rematch })
   }
 
+  const renderPlayRegistration = (mode: PlayRankingMode, count: number) =>
+    rankingConfigured() ? (
+      <RankingRegistration
+        submit={(nickname) => submitPlayRanking(mode, nickname, count)}
+        online={online}
+        onViewRanking={() => setScreen({ name: 'ranking', mode })}
+      />
+    ) : null
+
   if (screen.name === 'setsuna') {
     return (
       <SetsunaScreen
@@ -90,6 +99,7 @@ export function App() {
         accuracyMode={setsunaAccuracy}
         onBack={goBack}
         rematch={screen.rematch}
+        renderRanking={(count) => renderPlayRegistration('setsuna', count)}
         onReplay={() => startSetsuna(screen.attempt + 1, screen.rematch)}
         autoConfirm={autoConfirm}
         onSound={muted ? undefined : sound.play}
@@ -141,6 +151,7 @@ export function App() {
           <button type="button" className="result-replay" onClick={() => startGame(screen.mode, true)}>もう1回</button>
           <button type="button" className="result-back" onClick={goBack}>モード選択に戻る</button>
         </div>
+        {renderPlayRegistration('smash', screen.koCount)}
       </main>
     )
   }
@@ -154,7 +165,7 @@ export function App() {
         scoreAttackDay={screen.scoreAttackDay}
         playedOnline={screen.playedOnline}
         online={online}
-        onViewRanking={(mode, scoreAttackDomain) => setScreen({ name: 'ranking', mode, scoreAttackDomain })}
+        onViewRanking={(scoreAttackDomain) => setScreen({ name: 'ranking', mode: 'scoreAttack', scoreAttackDomain })}
         onReplay={() => startGame(screen.mode, true)}
         onBack={goBack}
       />
@@ -213,7 +224,7 @@ export function App() {
         else if (presentation === 'scoreAttack') startGame({ ...scoreAttackRules, domain: mode.domain })
         else startGame(presentation === 'monster' ? { ...mode, domain: 'arithmetic' } : mode)
       }}
-      onRanking={() => setScreen({ name: 'ranking', mode: featuredRankingMode })}
+      onRanking={() => setScreen({ name: 'ranking', mode: 'smash' })}
     />
   )
 }
