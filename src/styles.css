@@ -554,3 +554,116 @@ button[aria-pressed="true"],
     grid-column: 1 / -1;
   }
 }
+
+@media (min-width: 1024px) {
+  .top-screen {
+    --desktop-control-height: clamp(56px, 4.5vw, 72px);
+    max-inline-size: 1600px;
+    padding: 24px clamp(24px, 3vw, 48px) 32px;
+    row-gap: 24px;
+  }
+
+  .top-header {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px 16px;
+  }
+
+  .top-header h1,
+  .mode-settings-header {
+    grid-column: 1 / -1;
+  }
+
+  .top-header h1 {
+    font-size: clamp(48px, 4.5vw, 72px);
+    line-height: 1.25;
+  }
+
+  .top-controls {
+    justify-content: start;
+    gap: 16px;
+  }
+
+  .top-controls button,
+  .auto-confirm-button,
+  .mode-settings-header button {
+    min-block-size: clamp(48px, 3.8vw, 60px);
+    padding-inline: 16px;
+    font-size: 1rem;
+  }
+
+  .ranking-button {
+    inline-size: auto;
+  }
+
+  .volume-control {
+    gap: 8px;
+    font-size: 1rem;
+  }
+
+  .volume-control input {
+    inline-size: clamp(96px, 10vw, 160px);
+  }
+
+  .mode-cards {
+    gap: clamp(16px, 1.75vw, 32px);
+  }
+
+  .mode-card {
+    min-block-size: clamp(168px, 15vw, 248px);
+    padding: clamp(16px, 2vw, 32px);
+  }
+
+  .mode-card-name {
+    font-size: clamp(22px, 2vw, 32px);
+  }
+
+  .mode-card-description {
+    font-size: clamp(16px, 1.3vw, 20px);
+  }
+
+  .mode-settings-header {
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    margin-block-start: 0;
+  }
+
+  .mode-settings-header button {
+    justify-self: start;
+  }
+
+  .genre-layout {
+    grid-template-columns: clamp(152px, 16vw, 240px) minmax(0, 1fr);
+    gap: clamp(16px, 2vw, 32px);
+  }
+
+  .genre-preview {
+    font-size: clamp(16px, 1.3vw, 20px);
+  }
+
+  .top-screen :is(.domain-options, .level-options, .duration-options) button {
+    min-block-size: var(--desktop-control-height);
+    font-size: clamp(16px, 1.3vw, 20px);
+  }
+
+  .dojo-settings .operation-options button {
+    min-block-size: max(64px, var(--desktop-control-height));
+  }
+
+  .dojo-settings .domain-operation-options {
+    grid-template-columns: repeat(auto-fit, minmax(72px, 1fr));
+  }
+
+  .dojo-settings .domain-operation-options button {
+    font-size: clamp(16px, 1.25vw, 20px);
+  }
+
+  .top-screen .start-button {
+    min-block-size: clamp(72px, 6vw, 96px);
+    font-size: clamp(28px, 2.5vw, 36px);
+  }
+
+  .setsuna-setup,
+  .setsuna-setup + .start-button {
+    max-inline-size: min(720px, 80%);
+  }
+}
