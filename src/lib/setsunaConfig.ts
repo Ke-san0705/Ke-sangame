@@ -5,7 +5,7 @@ export const SETSUNA = {
   cpu: { initialMs: 1_500, fasterPerWinMs: 75, minMs: 650 },
   betweenRoundsMs: 1_250,
   maxFalseStarts: 2,
-  question: { additionChance: 0.5, maxOperand: 9, twoDigitMin: 10, maxInputLength: 2 },
+  question: { maxDigit: 9, twoDigitMin: 10, twoDigitMax: 20, maxInputLength: 2 },
   heartbeatIntervalMs: 720,
   arena: {
     fighterScale: 0.7,
@@ -31,9 +31,9 @@ const { stepMs, slashMs, hitStopMs, silenceMs, fallMs } = SETSUNA.finish
 export const setsunaFinishMs = stepMs + slashMs + hitStopMs + silenceMs + fallMs
 
 export const setsunaDifficulties = {
-  easy: { label: '初級', twoDigitAfterWins: 4, initialChance: 0.10, chancePerWin: 0.05, maxChance: 0.40 },
-  normal: { label: '中級', twoDigitAfterWins: 3, initialChance: 0.20, chancePerWin: 0.06, maxChance: 0.60 },
-  hard: { label: '上級', twoDigitAfterWins: 2, initialChance: 0.35, chancePerWin: 0.08, maxChance: 0.75 },
+  easy: { label: '初級', operators: ['＋', '−'] },
+  normal: { label: '中級', operators: ['×', '÷'] },
+  hard: { label: '上級', operators: ['＋', '−', '×', '÷'] },
 } as const
 
 export type SetsunaDifficulty = keyof typeof setsunaDifficulties

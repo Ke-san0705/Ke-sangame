@@ -29,7 +29,7 @@ export function SetsunaScreen({ difficulty, rematch = false, accuracyMode = fals
   const [defeated, setDefeated] = useState(0)
   const [strongEnemy, setStrongEnemy] = useState(rematch)
   const [ready, setReady] = useState(rematch)
-  const [duel, setDuel] = useState(() => createDuel(difficulty, rematch ? setsunaStrongEnemy.afterWins : 0))
+  const [duel, setDuel] = useState(() => createDuel(difficulty))
   const missedRolls = useRef(0)
   const [signal, setSignal] = useState(false)
   const [earlyCount, setEarlyCount] = useState(0)
@@ -148,8 +148,7 @@ export function SetsunaScreen({ difficulty, rematch = false, accuracyMode = fals
     setDefeated(nextDefeated)
     setStrongEnemy(encounter)
     setReady(encounter)
-    // Encounter and rematch use the same question difficulty and reaction limit.
-    setDuel(createDuel(difficulty, encounter ? setsunaStrongEnemy.afterWins : nextDefeated))
+    setDuel(createDuel(difficulty))
   })
   useEffect(() => {
     if (!won || playing || paused || rematch) return

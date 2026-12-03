@@ -22,16 +22,48 @@ describe('刹那', () => {
     expect(reactionLimit(100_000)).toBe(SETSUNA.cpu.minMs)
   })
 
-  it('初戦は1桁で、同じ戦数でも設定の難易度で2桁問題の出現が変わる', () => {
-    expect(createDuel('easy', 0, () => 0).waitMs).toBe(SETSUNA.wait.minMs)
-    expect(createDuel('easy', 0, () => 0.999999).waitMs).toBe(SETSUNA.wait.maxMs)
-    expect(createDuel('hard', 0, () => 0.25).answer).toBeLessThan(10)
-    expect(createDuel('easy', 2, () => 0.25).answer).toBeLessThan(10)
-    const duel = createDuel('hard', 2, () => 0.25)
-    expect(duel.answer).toBeGreaterThanOrEqual(10)
-    const [left, , right] = duel.expression.split(' ')
-    expect(duel.answer).toBe(Number(left) + Number(right))
-    expect(createDuel('hard', 100, () => 0.999999).answer).toBeLessThan(10)
+  it('合図までの待ち時間は従来の範囲を使う', () => {
+    expect(createDuel('easy', () => 0).waitMs).toBe(SETSUNA.wait.minMs)
+    expect(createDuel('easy', () => 0.999999).waitMs).toBe(SETSUNA.wait.maxMs)
+  })
+
+  it.each([
+    ['easy', ['＋', '−']],
+    ['normal', ['×', '÷']],
+    ['hard', ['＋', '−', '×', '÷']],
+  ] as const)('%s は指定された演算と範囲で出題する', (difficulty, operators) => {
+    const seen = new Set<string>()
+    const samples = [0, 0.26, 0.51, 0.76, 0.999999]
+    for (const operation of samples) {
+      for (const leftSample of samples) {
+        for (const rightSample of samples) {
+          const draws = [0, operation, leftSample, rightSample].values()
+          const { expression, answer } = createDuel(difficulty, () => draws.next().value ?? 0)
+          const [leftText, operator, rightText] = expression.split(' ')
+          const left = Number(leftText)
+          const right = Number(rightText)
+          seen.add(operator)
+
+          expect(answer).toBeGreaterThanOrEqual(0)
+          if (operator === '＋' || operator === '−') {
+            expect(left).toBeGreaterThanOrEqual(difficulty === 'hard' ? 10 : 0)
+            expect(left).toBeLessThanOrEqual(difficulty === 'hard' ? 20 : 9)
+            expect(right).toBeGreaterThanOrEqual(0)
+            expect(right).toBeLessThanOrEqual(9)
+            expect(answer).toBe(operator === '＋' ? left + right : left - right)
+          } else {
+            expect(right).toBeGreaterThanOrEqual(1)
+            expect(right).toBeLessThanOrEqual(9)
+            const factor = operator === '×' ? left : answer
+            expect(Number.isInteger(factor)).toBe(true)
+            expect(factor).toBeGreaterThanOrEqual(1)
+            expect(factor).toBeLessThanOrEqual(9)
+            expect(answer).toBe(operator === '×' ? left * right : left / right)
+          }
+        }
+      }
+    }
+    expect(seen).toEqual(new Set(operators))
   })
 
   it('従来の記録を読み、6人以上の記録を保存して再読込できる', () => {
