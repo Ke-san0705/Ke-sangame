@@ -342,10 +342,13 @@ export function GameScreen({
     }
   }, [accuracyMode, duration, initialTimeMs, playing, showMonsterBattle])
 
+  const completeHunt = useEffectEvent(onFinish)
+
   useEffect(() => {
     if (ending?.phase !== 'finish') return
     const timeout = window.setTimeout(() => {
-      setEnding({ ...ending, phase: 'attack' })
+      if (ending.enemies.length === 0) completeHunt(ending.result)
+      else setEnding({ ...ending, phase: 'attack' })
     }, HUNT_TIMING.finishDisplayMs)
     return () => window.clearTimeout(timeout)
   }, [ending])

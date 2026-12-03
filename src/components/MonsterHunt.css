@@ -129,6 +129,14 @@
   isolation: isolate;
 }
 
+.hunt-finale .hunt-enemy {
+  transition: none;
+}
+
+.hunt-finale[data-crowded="true"] .hunt-enemy {
+  inline-size: clamp(1.75rem, 7vmin, 4rem);
+}
+
 .hunt-finale-counters {
   z-index: 1;
   margin: clamp(1rem, 5dvh, 3rem) 1rem 0;
@@ -160,6 +168,11 @@
   border: 0;
   background: transparent;
   cursor: pointer;
+  touch-action: manipulation;
+}
+
+.hunt-skip[aria-disabled="true"] {
+  cursor: auto;
 }
 
 .hunt-skip:focus-visible {
@@ -232,5 +245,10 @@
 }
 
 .hunt-finale[data-reduced="true"] .hunt-release {
-  animation: none;
+  animation: hunt-soft-release var(--duration-transition) var(--ease-standard);
+}
+
+@keyframes hunt-soft-release {
+  25% { opacity: 0.2; }
+  to { opacity: 0; }
 }
