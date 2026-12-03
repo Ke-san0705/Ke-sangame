@@ -472,53 +472,12 @@ test('スマッシュの正確では失敗時に直接結果へ進み、撃破�
   expect(screen.getByText('最多撃破数 1')).toBeTruthy()
 })
 
-test.each(['誤答', 'パス', 'お手つき1回'])('刹那の正確で%sは即敗北になる', (reason) => {
+test('刹那の設定では計算難易度を選べるが正確モードは表示しない', () => {
   render(<App />)
   click('刹那の見切り')
-  click('正確')
-  click('START')
-
-  if (reason === 'お手つき1回') {
-    fireEvent.keyDown(window, { key: 'Enter' })
-  } else {
-    advance(2125)
-    expect(screen.getByText('3 × 3')).toBeTruthy()
-    advance(180_000)
-    expect(screen.queryByText('敗北')).toBeNull()
-    if (reason === 'パス') {
-      const pass = screen.getByRole('button', { name: 'パス' })
-      expect(fireEvent.keyDown(pass, { key: 'Tab' })).toBe(true)
-      expect(fireEvent.keyDown(pass, { key: 'Enter' })).toBe(true)
-      fireEvent.click(pass)
-    } else enter('0')
-  }
-
-  expect(screen.getByText('敗北')).toBeTruthy()
-  expect(screen.getByText(reason)).toBeTruthy()
-  expect(screen.getByText('0人抜き')).toBeTruthy()
-  expect(screen.getByRole<HTMLButtonElement>('button', { name: 'もう一度' }).disabled).toBe(false)
-})
-
-test('刹那の正確はCPUの制限時間を過ぎても正解で続き、専用の自己ベストを保存する', () => {
-  const clock = vi.spyOn(performance, 'now').mockReturnValue(0)
-  render(<App />)
-  click('刹那の見切り')
-  click('正確')
-  click('START')
-
-  advance(2125)
-  clock.mockReturnValue(reactionLimit(0) + 1)
-  advance(reactionLimit(0) + 1)
-  enter('9')
-  expect(screen.getByText('勝利')).toBeTruthy()
-  advance(setsunaFinishMs)
-  advance(SETSUNA.betweenRoundsMs)
-  expect(screen.getByText('第2戦')).toBeTruthy()
-  click('モード選択に戻る')
-  click('刹那の見切り')
-  expect(screen.getByText('1人')).toBeTruthy()
-  click('通常')
-  expect(screen.getByText('0人')).toBeTruthy()
+  expect(screen.getByRole('group', { name: '計算難易度' })).toBeTruthy()
+  expect(screen.queryByRole('group', { name: '制限時間' })).toBeNull()
+  expect(screen.queryByRole('button', { name: '正確' })).toBeNull()
 })
 
 test('刹那は6人抜きの先まで自動進行し、敗北後も自己ベストを保存する', () => {
@@ -558,6 +517,7 @@ test('刹那は6人抜きの先まで自動進行し、敗北後も自己ベス�
   const replay = screen.getByRole('button', { name: 'もう一度' })
   const back = screen.getByRole('button', { name: 'モード選択に戻る' })
   expect(replay.nextElementSibling).toBe(back)
+  advance(setsunaFinishMs)
   fireEvent.click(back)
   click('刹那の見切り')
   expect(screen.getByText('6人')).toBeTruthy()
@@ -575,7 +535,7 @@ test('刹那では長押しを除き、合図前の2回の入力で敗北する'
   click('4')
   expect(screen.getByText('お手つき2回')).toBeTruthy()
   expect(screen.getByText('0人抜き')).toBeTruthy()
-  click('演出をスキップ')
+  advance(setsunaFinishMs)
   click('もう一度')
   expect(screen.getByText('合図を待て')).toBeTruthy()
   advance(2125)
@@ -615,7 +575,8 @@ test('刹那は合図と問題を同時表示し、決着後の対戦間だけ�
   expect(screen.getByRole('button', { name: '一時停止' })).toBe(pause)
   expect(screen.getByRole('button', { name: 'モード選択に戻る' })).toBe(back)
   advance(setsunaFinishMs - 1)
-  expect(screen.getByRole('button', { name: '演出をスキップ' })).toBeTruthy()
+  expect(pause.disabled).toBe(true)
+  expect(document.querySelector('.setsuna-stage')?.getAttribute('data-finished')).toBe('false')
   advance(1)
   click('一時停止')
   fireEvent.keyDown(window, { key: '8' })
@@ -641,7 +602,7 @@ test('刹那では連戦中のお手つきは累積するが、次戦の回答�
   advance(2125)
   expect(screen.getByLabelText('入力した答え').textContent).toBe('')
   enter('9')
-  click('演出をスキップ')
+  advance(setsunaFinishMs)
   advance(SETSUNA.betweenRoundsMs)
   expect(screen.getByText('お手つき 1 / 2')).toBeTruthy()
   click('Enter')
@@ -660,7 +621,7 @@ test('刹那は開始前に選んだ難易度を初戦から反映する', () =>
     advance(2125)
     expect(screen.getByText('12 − 2')).toBeTruthy()
     enter('10')
-    click('演出をスキップ')
+    advance(setsunaFinishMs)
     advance(SETSUNA.betweenRoundsMs)
   }
   advance(2125)
@@ -693,7 +654,7 @@ test.each(['誤答', 'お手つき2回', 'CPUに先を越された'])('刹那の
   }
   expect(screen.getByText(reason)).toBeTruthy()
   expect(document.querySelector('[data-duel-winner="opponent"]')).toBeTruthy()
-  expect(screen.getByRole('button', { name: '演出をスキップ' })).toBeTruthy()
+  expect(document.querySelector('.setsuna-stage')?.getAttribute('data-finished')).toBe('false')
 })
 
 test('刹那の段位と強敵の解放を復元し、個別再戦の勝敗・最速を難易度別に保存する', () => {
@@ -710,7 +671,7 @@ test('刹那の段位と強敵の解放を復元し、個別再戦の勝敗・�
     advance(SETSUNA.wait.minMs)
     clock.mockReturnValue(performance.now() + 150)
     enter('1')
-    click('演出をスキップ')
+    advance(setsunaFinishMs)
     advance(SETSUNA.betweenRoundsMs)
   }
   expect(screen.getByRole('button', { name: '強敵戦を開始' })).toBeTruthy()
@@ -728,7 +689,7 @@ test('刹那の段位と強敵の解放を復元し、個別再戦の勝敗・�
   enter('9')
   expect(screen.getByText('誤答')).toBeTruthy()
   expect(screen.getByText('0勝 1敗 ・ 最速 —')).toBeTruthy()
-  click('演出をスキップ')
+  advance(setsunaFinishMs)
   click('もう一度')
   click('強敵戦を開始')
   advance(SETSUNA.wait.minMs)

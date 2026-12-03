@@ -22,8 +22,6 @@ type TopScreenProps = {
   onDomainChange: (domain: DojoDomain) => void
   onBack: () => void
   setsunaDifficulty: SetsunaDifficulty
-  setsunaAccuracy: boolean
-  onSetsunaAccuracyChange: (enabled: boolean) => void
   onSetsunaRematch: () => void
   onSetsunaDifficultyChange: (difficulty: SetsunaDifficulty) => void
   onPresentationChange: (presentation: GamePresentation) => void
@@ -54,18 +52,19 @@ const domainsSelector = '.domain-options button'
 const levelsSelector = '.level-options button'
 const timesSelector = '.duration-options button'
 const startSelector = '.start-button'
-const setupSteps = [levelsSelector, timesSelector, startSelector]
+const timedSetupSteps = [levelsSelector, timesSelector, startSelector]
+const setsunaSetupSteps = [levelsSelector, startSelector]
 
 export function TopScreen({
   mode, replayRecords, presentation, showSettings, chooseGenre, onDomainChange, onBack, onPresentationChange, setsunaDifficulty, onSetsunaDifficultyChange,
-  setsunaAccuracy, onSetsunaAccuracyChange,
   autoConfirm, onAutoConfirmChange, volume, onVolumeChange, muted, onToggleMute, onModeChange, onStart, onRanking, onSetsunaRematch,
 }: TopScreenProps) {
   const { min, max, step } = SOUND_CONFIG.volumeControl
   const setsuna = showSettings && presentation === 'setsuna' ? {
-    best: readSetsunaBest(setsunaDifficulty, setsunaAccuracy),
-    strongEnemy: readStrongEnemy(setsunaDifficulty, setsunaAccuracy),
+    best: readSetsunaBest(setsunaDifficulty),
+    strongEnemy: readStrongEnemy(setsunaDifficulty),
   } : null
+  const setupSteps = setsuna ? setsunaSetupSteps : timedSetupSteps
   const monster = presentation === 'monster'
   const scoreAttack = presentation === 'scoreAttack'
   const domain = monster ? 'arithmetic' : mode.domain ?? 'arithmetic'
@@ -173,16 +172,6 @@ export function TopScreen({
               </button>
             ))}
           </div>
-          <div className="duration-options" role="group" aria-label="制限時間">
-            <button type="button" aria-pressed={!setsunaAccuracy} onClick={() => onSetsunaAccuracyChange(false)}>
-              通常
-            </button>
-            <button type="button" className="accuracy-option" aria-pressed={setsunaAccuracy}
-              aria-describedby="setsuna-accuracy-description" onClick={() => onSetsunaAccuracyChange(true)}>
-              正確
-            </button>
-          </div>
-          <p id="setsuna-accuracy-description">時間無制限・ミス1回（パス含む）で終了</p>
           <SetsunaRecords best={setsuna.best} rank={setsunaRank(setsunaDifficulty, setsuna.best, setsuna.strongEnemy)} />
           <details className="setsuna-rematches">
             <summary>強敵・個別再戦</summary>

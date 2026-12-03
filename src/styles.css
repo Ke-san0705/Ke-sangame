@@ -319,15 +319,6 @@ button[aria-pressed="true"],
   text-align: center;
 }
 
-.setsuna-setup .duration-options {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  margin-block-start: 8px;
-}
-
-.setsuna-setup .duration-options .accuracy-option {
-  grid-column: auto;
-}
-
 .setsuna-setup + .start-button {
   min-block-size: 64px;
 }

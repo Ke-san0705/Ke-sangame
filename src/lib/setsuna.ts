@@ -43,14 +43,14 @@ type SetsunaBest = { fastestMs: number | null; defeated: number }
 
 const bestKey = 'ke-sangame:setsuna-best'
 
-const setsunaBestKey = (difficulty: SetsunaDifficulty, accuracyMode: boolean) =>
-  `${bestKey}:${difficulty}${accuracyMode ? ':accuracy' : ''}`
+const setsunaBestKey = (difficulty: SetsunaDifficulty) =>
+  `${bestKey}:${difficulty}`
 
-export function readSetsunaBest(difficulty = defaultSetsunaDifficulty, accuracyMode = false): SetsunaBest {
+export function readSetsunaBest(difficulty = defaultSetsunaDifficulty): SetsunaBest {
   try {
-    const saved = localStorage.getItem(setsunaBestKey(difficulty, accuracyMode))
+    const saved = localStorage.getItem(setsunaBestKey(difficulty))
     // Earlier releases used one shared record. Keep it under the default difficulty.
-    const legacy = !accuracyMode && difficulty === defaultSetsunaDifficulty ? localStorage.getItem(bestKey) : null
+    const legacy = difficulty === defaultSetsunaDifficulty ? localStorage.getItem(bestKey) : null
     const best: Partial<SetsunaBest> | null = JSON.parse(saved ?? legacy ?? 'null')
     const fastestMs = best?.fastestMs
     const defeated = best?.defeated
@@ -64,14 +64,14 @@ export function readSetsunaBest(difficulty = defaultSetsunaDifficulty, accuracyM
   }
 }
 
-export function saveSetsunaBest(reactionMs: number | null, defeated: number, difficulty = defaultSetsunaDifficulty, accuracyMode = false): SetsunaBest {
-  const previous = readSetsunaBest(difficulty, accuracyMode)
+export function saveSetsunaBest(reactionMs: number | null, defeated: number, difficulty = defaultSetsunaDifficulty): SetsunaBest {
+  const previous = readSetsunaBest(difficulty)
   const best = {
     fastestMs: reactionMs === null ? previous.fastestMs : Math.min(reactionMs, previous.fastestMs ?? Infinity),
     defeated: Math.max(defeated, previous.defeated),
   }
   try {
-    localStorage.setItem(setsunaBestKey(difficulty, accuracyMode), JSON.stringify(best))
+    localStorage.setItem(setsunaBestKey(difficulty), JSON.stringify(best))
   } catch {
     // The result can still show the record when storage is unavailable.
   }
