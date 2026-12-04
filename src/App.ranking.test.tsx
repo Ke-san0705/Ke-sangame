@@ -20,7 +20,7 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-const click = (name: string) => fireEvent.click(screen.getByRole('button', { name }))
+const click = (name: string | RegExp) => fireEvent.click(screen.getByRole('button', { name }))
 const advance = (ms: number) => act(() => vi.advanceTimersByTime(ms))
 const finish = () => advance(30_050)
 
@@ -233,7 +233,7 @@ test('正確の自己ベストは独立して保存し、ランキングには�
   expect(fetchRanking).not.toHaveBeenCalled()
 })
 
-test('スコアアタックは登録失敗後に再試行でき、当日のジャンル別ランキングを表示する', async () => {
+test('スコアアタックは登録失敗後に再試行でき、当日のジャンル・レベル別ランキングを表示する', async () => {
   vi.setSystemTime(new Date('2026-12-02T15:30:00Z'))
   const entries = [{ id: 42, nickname: '計算好き', score: 0 }]
   const fetchRanking = vi.fn<(url: string, options: RequestInit) => Promise<Response>>()
@@ -243,6 +243,7 @@ test('スコアアタックは登録失敗後に再試行でき、当日のジ�
   render(<App />)
   click('スコアアタック')
   click('図形')
+  click(/^Lv\.5/)
   click('START')
   advance(3_000)
   advance(60_050)
@@ -259,7 +260,7 @@ test('スコアアタックは登録失敗後に再試行でき、当日のジ�
   expect(screen.getByRole('alert')).toBeTruthy()
   expect(screen.getByRole('button', { name: 'もう1回' })).toBeTruthy()
   expect(JSON.parse(String(fetchRanking.mock.calls[0]?.[1].body))).toEqual({
-    p_day: '2026-12-03', p_domain: 'geometry', p_score: 0, p_nickname: '計算好き',
+    p_day: '2026-12-03', p_domain: 'geometry', p_level: 5, p_score: 0, p_nickname: '計算好き',
     p_correct_count: 0, p_miss_count: 0, p_max_combo: 0,
     p_device_id: localStorage.getItem('ke-sangame:ranking-device'),
   })
@@ -267,13 +268,17 @@ test('スコアアタックは登録失敗後に再試行でき、当日のジ�
 
   await act(async () => click('登録'))
   await act(async () => click('ランキングを見る'))
+  const level = screen.getByRole<HTMLSelectElement>('combobox', { name: 'レベル' })
+  expect(level.value).toBe('5')
   expect(screen.getByText('2026-12-03（JST）')).toBeTruthy()
   expect(screen.getByRole('rowheader', { name: '計算好き' })).toBeTruthy()
   expect(fetchRanking.mock.calls[2]?.[0]).toMatch(/\/get_score_attack_rankings$/)
-  expect(JSON.parse(String(fetchRanking.mock.calls[2]?.[1].body))).toEqual({ p_day: '2026-12-03', p_domain: 'geometry' })
+  expect(JSON.parse(String(fetchRanking.mock.calls[2]?.[1].body))).toEqual({ p_day: '2026-12-03', p_domain: 'geometry', p_level: 5 })
 
   await act(async () => fireEvent.change(screen.getByRole('combobox', { name: 'ジャンル' }), { target: { value: 'calculus' } }))
-  expect(JSON.parse(String(fetchRanking.mock.calls[3]?.[1].body))).toEqual({ p_day: '2026-12-03', p_domain: 'calculus' })
+  expect(JSON.parse(String(fetchRanking.mock.calls[3]?.[1].body))).toEqual({ p_day: '2026-12-03', p_domain: 'calculus', p_level: 5 })
+  await act(async () => fireEvent.change(level, { target: { value: '1' } }))
+  expect(JSON.parse(String(fetchRanking.mock.calls[4]?.[1].body))).toEqual({ p_day: '2026-12-03', p_domain: 'calculus', p_level: 1 })
 })
 
 test('日付をまたいだプレイの結果は翌日のランキングに送らない', async () => {
@@ -289,4 +294,26 @@ test('日付をまたいだプレイの結果は翌日のランキングに送�
   await act(async () => click('登録'))
   expect(screen.getByRole('alert').textContent).toContain('日付が変わったため')
   expect(fetchRanking).not.toHaveBeenCalled()
+})
+
+test('マイグレーション前の登録データは Lv.3 のランキングにだけ表示する', async () => {
+  const fetchRanking = vi.fn(async (_url: string, options: RequestInit) => {
+    const { p_level } = JSON.parse(String(options.body))
+    return p_level === undefined
+      ? Response.json([{ id: 42, nickname: '旧記録', score: 204 }])
+      : Response.json({ code: 'PGRST202' }, { status: 404 })
+  })
+  vi.stubGlobal('fetch', fetchRanking)
+  render(<App />)
+  await act(async () => click('ランキング'))
+  await act(async () => fireEvent.change(screen.getByRole('combobox', { name: 'ランキングのモード' }), {
+    target: { value: 'scoreAttack' },
+  }))
+  expect(screen.getByRole('rowheader', { name: '旧記録' })).toBeTruthy()
+
+  await act(async () => fireEvent.change(screen.getByRole('combobox', { name: 'レベル' }), {
+    target: { value: '5' },
+  }))
+  expect(screen.queryByRole('rowheader', { name: '旧記録' })).toBeNull()
+  expect(screen.getByText('この条件の登録はまだありません。')).toBeTruthy()
 })

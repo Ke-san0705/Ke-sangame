@@ -16,6 +16,8 @@ export const levels = {
   5: '無双',
 } as const
 
+export const levelKeys = Object.keys(levels).map(Number) as GameMode['level'][]
+
 export const durations = [30, 60, 120] as const
 
 export type GameMode = {

@@ -13,8 +13,8 @@ test('日替わりの境界は日本時間の午前0時', () => {
 test.each(Object.keys(domains) as DojoDomain[])('%s の問題列は同じ JST 日付で再現できる', (domain) => {
   const sequence = (start: Date) => {
     const generate = dojoQuestionGenerators[domain]!(
-      scoreAttackRules.level, scoreAttackRules.operation, undefined,
-      createScoreAttackRandom(getScoreAttackDay(start), domain),
+      3, scoreAttackRules.operation, undefined,
+      createScoreAttackRandom(getScoreAttackDay(start), domain, 3),
     )
     return Array.from({ length: 80 }, () => generate())
   }
@@ -28,4 +28,12 @@ test.each(Object.keys(domains) as DojoDomain[])('%s の問題列は同じ JST �
   } finally {
     random.mockRestore()
   }
+})
+
+test('同じ日付とジャンルでもレベルがシードに反映される', () => {
+  const day = getScoreAttackDay(beforeMidnight)
+  const firstSamples = ([1, 2, 3, 4, 5] as const).map((level) =>
+    createScoreAttackRandom(day, 'arithmetic', level)(),
+  )
+  expect(new Set(firstSamples).size).toBe(5)
 })

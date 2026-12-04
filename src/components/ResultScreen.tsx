@@ -4,7 +4,6 @@ import type { GameResult } from './GameScreen'
 import { getRankProgress } from '../lib/score'
 import type { savePersonalBest } from '../lib/personalBest'
 import type { PlayMode } from '../lib/gameMode'
-import type { DojoDomain } from '../lib/dojoQuestions'
 import { rankingConfigured, submitScoreAttackScore } from '../lib/ranking'
 import { RankingRegistration } from './RankingRegistration'
 import './ResultScreen.css'
@@ -16,7 +15,7 @@ type ResultScreenProps = {
   scoreAttackDay?: string
   playedOnline: boolean
   online: boolean
-  onViewRanking: (domain: DojoDomain) => void
+  onViewRanking: () => void
   onReplay: () => void
   onBack: () => void
 }
@@ -33,7 +32,7 @@ export function ResultScreen({
   const { isNewRecord, pointsToBest } = personalBest
   const { title, pointsToNextRank } = getRankProgress(score)
   const domain = mode.domain ?? 'arithmetic'
-  const scoreAttack = scoreAttackDay ? { day: scoreAttackDay, domain } : undefined
+  const scoreAttack = scoreAttackDay ? { day: scoreAttackDay, domain, level: mode.level } : undefined
 
   return (
     <main ref={menuRef} className="result-screen" data-mode={scoreAttack ? 'scoreAttack' : 'calculation'}>
@@ -48,7 +47,7 @@ export function ResultScreen({
           <RankingRegistration
             submit={(nickname) => submitScoreAttackScore(scoreAttack, nickname, score, correctCount, missCount, maxCombo)}
             online={online}
-            onViewRanking={() => onViewRanking(scoreAttack.domain)}
+            onViewRanking={onViewRanking}
           />
         )}
       </div>

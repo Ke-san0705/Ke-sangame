@@ -6,7 +6,7 @@ import { algebraOptions, calculusOptions, geometryOptions } from '../lib/dojoGen
 import { DojoDifficultyTable } from './DojoDifficultyTable'
 import { DifficultyInfo } from './DifficultyInfo'
 import { DomainList, GenreSelection } from './GenreSelection'
-import { durations, levels, operations, presentations, type GamePresentation, type PlayMode } from '../lib/gameMode'
+import { durations, levelKeys, levels, operations, presentations, type GamePresentation, type PlayMode } from '../lib/gameMode'
 import { scoreAttackRules } from '../lib/scoreAttack'
 import { dojoQuestionGenerators, type DojoDomain } from '../lib/dojoQuestions'
 import { SOUND_CONFIG } from '../lib/soundConfig'
@@ -37,7 +37,6 @@ type TopScreenProps = {
 }
 
 const operationKeys = Object.keys(operations) as PlayMode['operation'][]
-const levelKeys = Object.keys(levels).map(Number) as PlayMode['level'][]
 
 const monsterDomains = ['arithmetic'] as const
 const setsunaDifficultyKeys = Object.keys(setsunaDifficulties) as SetsunaDifficulty[]
@@ -53,6 +52,7 @@ const levelsSelector = '.level-options button'
 const timesSelector = '.duration-options button'
 const startSelector = '.start-button'
 const timedSetupSteps = [levelsSelector, timesSelector, startSelector]
+const scoreAttackSetupSteps = [domainsSelector, levelsSelector, startSelector]
 const setsunaSetupSteps = [levelsSelector, startSelector]
 
 export function TopScreen({
@@ -64,9 +64,9 @@ export function TopScreen({
     best: readSetsunaBest(setsunaDifficulty),
     strongEnemy: readStrongEnemy(setsunaDifficulty),
   } : null
-  const setupSteps = setsuna ? setsunaSetupSteps : timedSetupSteps
   const monster = presentation === 'monster'
   const scoreAttack = presentation === 'scoreAttack'
+  const setupSteps = setsuna ? setsunaSetupSteps : scoreAttack ? scoreAttackSetupSteps : timedSetupSteps
   const domain = monster ? 'arithmetic' : mode.domain ?? 'arithmetic'
   const availableDomains = monster ? monsterDomains : undefined
   const arithmetic = domain === 'arithmetic'
@@ -78,16 +78,13 @@ export function TopScreen({
     onBack: (control, root) => {
       if (!showSettings) return
       const step = setupSteps.findIndex((selector) => control?.matches(selector))
-      if (scoreAttack && step === 2) focusMenuChoice(root, domainsSelector)
-      else if (step > 0) {
+      if (step > 0) {
         focusMenuChoice(root, setupSteps[step - 1]!)
       } else onBack()
     },
     afterConfirm: (control, root) => {
       if (!showSettings || chooseGenre) return
-      if (control.matches(domainsSelector)) {
-        focusMenuChoice(root, scoreAttack ? startSelector : levelsSelector)
-      } else if (control.matches('.operation-options button')) {
+      if (control.matches(domainsSelector) || control.matches('.operation-options button')) {
         focusMenuChoice(root, levelsSelector)
       } else {
         const step = setupSteps.findIndex((selector) => control.matches(selector))
@@ -97,6 +94,20 @@ export function TopScreen({
   })
   const volumePercent = Math.round(volume * max)
   const accuracyDescription = <p id="dojo-accuracy-description">時間無制限・ミス1回（パス含む）で終了</p>
+  const levelOptions = (
+    <div className="level-options" role="group" aria-label="レベル">
+      {levelKeys.map((level) => (
+        <button
+          key={level}
+          type="button"
+          aria-pressed={mode.level === level}
+          onClick={() => onModeChange({ ...mode, level })}
+        >
+          Lv.{level}{'\u3000'}{levels[level]}
+        </button>
+      ))}
+    </div>
+  )
   const startButton = (
     <>
       <button type="button" className="start-button" onClick={onStart} disabled={unavailable}
@@ -187,8 +198,9 @@ export function TopScreen({
         <GenreSelection availableDomains={availableDomains} domain={domain} onSelect={onDomainChange}>
           {scoreAttack && (
             <>
+              {levelOptions}
               <p id="score-attack-rules">
-                Lv.{scoreAttackRules.level}・{scoreAttackRules.duration}秒・MIX 固定（日本時間0時更新）
+                {scoreAttackRules.duration}秒・MIX 固定（日本時間0時更新）
               </p>
               {startButton}
             </>
@@ -264,18 +276,7 @@ export function TopScreen({
               </div>
             )}
 
-            <div className="level-options" role="group" aria-label="レベル">
-              {levelKeys.map((level) => (
-                <button
-                  key={level}
-                  type="button"
-                  aria-pressed={mode.level === level}
-                  onClick={() => onModeChange({ ...mode, level })}
-                >
-                  Lv.{level}{'\u3000'}{levels[level]}
-                </button>
-              ))}
-            </div>
+            {levelOptions}
 
             <div className="duration-options" role="group" aria-label="制限時間">
               {durations.map((duration) => (

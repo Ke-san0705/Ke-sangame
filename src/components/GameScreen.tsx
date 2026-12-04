@@ -68,7 +68,7 @@ export function GameScreen({
   const [{ generateQuestion, firstQuestion }] = useState(() => {
     const createGenerator = dojoQuestionGenerators[domain]
     if (!createGenerator) throw new Error(`No question generator for ${domain}`)
-    const random = scoreAttackDay === undefined ? undefined : createScoreAttackRandom(scoreAttackDay, domain)
+    const random = scoreAttackDay === undefined ? undefined : createScoreAttackRandom(scoreAttackDay, domain, level)
     const generateQuestion = createGenerator(level, mode, { geometryMode, algebraMode, calculusMode }, random)
     return { generateQuestion, firstQuestion: generateQuestion() }
   })
@@ -104,8 +104,9 @@ export function GameScreen({
   const finished = useRef(false)
 
   const acceptsDecimal = level >= 2
+  const algebraRange = algebraMode ?? 'mix'
   const acceptsNegative = level >= 3 || domain === 'calculus'
-    || (domain === 'algebra' && algebraMode === 'quadratic' && level === 2)
+    || (domain === 'algebra' && level === 2 && (algebraRange === 'quadratic' || algebraRange === 'mix'))
   const autoConfirmNegative = domain === 'calculus' && !showMonsterBattle
 
   function updateAnswer(value: string) {
