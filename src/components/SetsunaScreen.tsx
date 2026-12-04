@@ -7,6 +7,7 @@ import { readStrongEnemy, rollsStrongEnemy, saveStrongEnemy, setsunaRank } from 
 import type { SoundCue } from '../lib/soundEffects'
 import { presentations } from '../lib/gameMode'
 import { useMenuNavigation } from '../lib/useMenuNavigation'
+import { useVisibilityAbort } from '../lib/useVisibilityAbort'
 import { useReducedEffects } from '../lib/useEffectTimeline'
 import { AbortGameButton } from './AbortGameButton'
 import { SetsunaArena } from './SetsunaArena'
@@ -23,12 +24,13 @@ type SetsunaScreenProps = {
   autoConfirm?: boolean
   onBack: () => void
   onAbort?: () => void
+  onAbortOnHide?: () => void
   onReplay: () => void
   renderRanking?: (count: number) => ReactNode
   onSound?: (cue: SoundCue) => void
 }
 
-export function SetsunaScreen({ difficulty, rematch = false, autoConfirm = DEFAULT_AUTO_CONFIRM, onBack, onAbort = onBack, onReplay, renderRanking, onSound }: SetsunaScreenProps) {
+export function SetsunaScreen({ difficulty, rematch = false, autoConfirm = DEFAULT_AUTO_CONFIRM, onBack, onAbort = onBack, onAbortOnHide, onReplay, renderRanking, onSound }: SetsunaScreenProps) {
   const [defeated, setDefeated] = useState(0)
   const [strongEnemy, setStrongEnemy] = useState(rematch)
   const [ready, setReady] = useState(rematch)
@@ -62,6 +64,12 @@ export function SetsunaScreen({ difficulty, rematch = false, autoConfirm = DEFAU
   const earlyInputs = useRef(0)
   const answerBuffer = useRef('')
   const settled = useRef(false)
+
+  useVisibilityAbort(() => {
+    if (signal && !settled.current && signalTime.current !== null && performance.now() - signalTime.current < cpuLimit) {
+      onAbortOnHide?.()
+    }
+  })
 
   const playSound = useEffectEvent((cue: SoundCue) => onSound?.(cue))
   useEffect(() => () => playSound('silence'), [])

@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { flushSync } from 'react-dom'
 import { useMenuNavigation } from './lib/useMenuNavigation'
 import { readAutoConfirm, saveAutoConfirm } from './lib/autoConfirm'
 import { AbortGameButton } from './components/AbortGameButton'
@@ -29,7 +30,8 @@ const questionModes = {
 } satisfies Record<GameMode['operation'], QuestionMode>
 
 type Screen =
-  | { name: 'top' | 'genre' | 'setup' }
+  | { name: 'top' | 'genre' }
+  | { name: 'setup'; abortedOnHide?: boolean }
   | { name: 'setsuna'; attempt: number; rematch: boolean }
   | { name: 'game'; mode: PlayMode; skipCountdown: boolean; bestCurve?: number[]; scoreAttackDay?: string }
   | { name: 'result'; mode: PlayMode; result: GameResult; personalBest: ReturnType<typeof savePersonalBest>; playedOnline: boolean; scoreAttackDay?: string }
@@ -94,10 +96,12 @@ export function App() {
   const scoreAttackMode = { ...scoreAttackRules, domain: mode.domain, level: scoreAttackLevel }
   const hasGenreStep = presentation === 'calculation' || presentation === 'monster'
   const goBack = () => setScreen({ name: 'top' })
-  const abortGame = () => {
+  const abortGame = (abortedOnHide = false) => {
     sound.play('silence')
-    setScreen({ name: 'setup' })
+    setScreen({ name: 'setup', abortedOnHide })
   }
+  // Unmount gameplay and clear its timers before the browser suspends the page.
+  const abortOnHide = () => flushSync(() => abortGame(true))
   const huntResultMenu = useMenuNavigation({
     initial: '.result-replay', enabled: screen.name === 'huntResult', onBack: goBack,
   })
@@ -143,7 +147,8 @@ export function App() {
           key={screen.attempt}
           difficulty={setsunaDifficulty}
           onBack={goBack}
-          onAbort={abortGame}
+          onAbort={() => abortGame()}
+          onAbortOnHide={abortOnHide}
           rematch={screen.rematch}
           renderRanking={(count) => renderPlayRegistration('setsuna', count)}
           onReplay={() => startSetsuna(screen.attempt + 1, screen.rematch)}
@@ -157,7 +162,7 @@ export function App() {
       const gameMode = screen.mode
       return (
         <div className="game-with-abort">
-          <AbortGameButton onAbort={abortGame} />
+          <AbortGameButton onAbort={() => abortGame()} />
           <GameScreen
             showMonsterBattle={presentation === 'monster'}
             domain={gameMode.domain}
@@ -172,6 +177,7 @@ export function App() {
             bestCurve={screen.bestCurve}
             autoConfirm={autoConfirm}
             onSound={muted ? undefined : sound.play}
+            onAbortOnHide={abortOnHide}
             onFinish={(result) => {
               if (result.huntKoCount !== undefined) {
                 saveHuntResult(result.huntKoCount)
@@ -229,6 +235,7 @@ export function App() {
         replayRecords={readReplayRecords()}
         presentation={presentation}
         showSettings={screen.name !== 'top'}
+        abortedOnHide={screen.name === 'setup' && screen.abortedOnHide}
         chooseGenre={screen.name === 'genre'}
         onBack={() => {
           if (screen.name === 'setup' && hasGenreStep) setScreen({ name: 'genre' })
@@ -244,7 +251,7 @@ export function App() {
         onPresentationChange={(selection) => {
           setPresentation(selection)
           saveGamePresentation(selection)
-          setScreen({ name: selection === 'calculation' || selection === 'monster' ? 'genre' : 'setup' })
+          setScreen(selection === 'calculation' || selection === 'monster' ? { name: 'genre' } : { name: 'setup' })
         }}
         volume={volume}
         onVolumeChange={(value) => {

@@ -43,6 +43,11 @@ test('ランキングで3モードを切り替え、それぞれの指標を表�
   await act(async () => fireEvent.change(select, { target: { value: 'scoreAttack' } }))
   expect(screen.getByRole('columnheader', { name: 'スコア' })).toBeTruthy()
   expect(screen.getByText('23 pt')).toBeTruthy()
+
+  vi.spyOn(document, 'hidden', 'get').mockReturnValue(true)
+  fireEvent(document, new Event('visibilitychange'))
+  expect(select).toBe(screen.getByRole('combobox', { name: 'ランキングのモード' }))
+  expect(screen.queryByText('タブを離れたため中断しました')).toBeNull()
 })
 
 test('スマッシュは最終撃破数を任意で登録し、RPC未適用時も再試行できる', async () => {

@@ -141,3 +141,92 @@ it('刹那の個別再戦を決着演出中に中断しても、既存の強敵�
   expect(button('START')).toBeTruthy()
   expect(localStorage.getItem(key)).toBe(before)
 })
+
+const visibilityNotice = 'タブを離れたため中断しました'
+const changeVisibility = (hidden: boolean) => {
+  vi.spyOn(document, 'hidden', 'get').mockReturnValue(hidden)
+  fireEvent(document, new Event('visibilitychange'))
+}
+
+it.each([
+  ['計算道場', true, 3_000],
+  ['スマッシュモード', true, 3_000],
+  ['刹那の見切り', false, SETSUNA.wait.minMs],
+  ['スコアアタック', false, 3_000],
+] as const)('%s は回答中の非表示で即時中断し、結果を記録しない', (mode, hasGenre, readyAfter) => {
+  render(<App />)
+  click(mode)
+  if (hasGenre) {
+    click('四則演算')
+    click('30秒')
+  }
+  const before = records()
+  click('START')
+  advance(readyAfter)
+  changeVisibility(false)
+  expect(button('中断')).toBeTruthy()
+
+  changeVisibility(true)
+  expect(button('START')).toBeTruthy()
+  expect(screen.getByRole('heading', { name: mode })).toBeTruthy()
+  expect(screen.getByText(visibilityNotice)).toBeTruthy()
+  if (hasGenre) expect(button('30秒').getAttribute('aria-pressed')).toBe('true')
+
+  advance(120_000)
+  expect(button('START')).toBeTruthy()
+  expect(records()).toEqual(before)
+
+  changeVisibility(false)
+  click('START')
+  click('中断')
+  expect(screen.queryByText(visibilityNotice)).toBeNull()
+})
+
+it('設定、開始カウントダウン、FINISH表示、スマッシュのフィナーレ、結果では中断しない', () => {
+  const { container } = render(<App />)
+  click('スマッシュモード')
+  click('四則演算')
+  click('30秒')
+  changeVisibility(true)
+  expect(button('START')).toBeTruthy()
+  expect(screen.queryByText(visibilityNotice)).toBeNull()
+  changeVisibility(false)
+
+  click('START')
+  changeVisibility(true)
+  expect(screen.getByLabelText('開始までの秒数')).toBeTruthy()
+  changeVisibility(false)
+  advance(3_000)
+  advance(30_000)
+
+  changeVisibility(true)
+  expect(screen.getByText('FINISH')).toBeTruthy()
+  changeVisibility(false)
+  advance(HUNT_TIMING.finishDisplayMs)
+  expect(container.querySelector('.hunt-finale')).toBeTruthy()
+  changeVisibility(true)
+  expect(container.querySelector('.hunt-finale')).toBeTruthy()
+
+  advance(3_000)
+  advance(1_200)
+  expect(screen.getByRole('heading', { name: /体撃破しました/ })).toBeTruthy()
+  changeVisibility(false)
+  changeVisibility(true)
+  expect(button('もう1回')).toBeTruthy()
+  expect(screen.queryByText(visibilityNotice)).toBeNull()
+})
+
+it('刹那は問題が出る前と決着演出中に中断しない', () => {
+  render(<App />)
+  click('刹那の見切り')
+  click('START')
+  changeVisibility(true)
+  expect(screen.getByText('合図を待て')).toBeTruthy()
+  changeVisibility(false)
+  advance(SETSUNA.wait.minMs)
+  click('1')
+  fireEvent.keyDown(window, { key: 'Enter' })
+  changeVisibility(true)
+  expect(screen.getByText('勝利')).toBeTruthy()
+  expect(screen.queryByText(visibilityNotice)).toBeNull()
+})

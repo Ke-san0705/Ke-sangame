@@ -15,6 +15,7 @@ import { GameKeypad, gameKey, keypadRows } from './GameKeypad'
 import { ENEMY_STAGE } from '../lib/enemyApproachConfig'
 import { HUNT_TIMING } from '../lib/huntConfig'
 import { chargeForMaxSpawnBoost, huntEnemies, huntKoCount, huntPowerPerKo, type HuntCharge } from '../lib/monsterHunt'
+import { useVisibilityAbort } from '../lib/useVisibilityAbort'
 import { useReducedEffects } from '../lib/useEffectTimeline'
 
 const FINAL_INPUT_DRAIN_MS = 50
@@ -51,12 +52,13 @@ type GameScreenProps = DojoQuestionOptions & {
   lowPower?: boolean
   bestCurve?: number[]
   onSound?: (cue: SoundCue, combo?: number) => void
+  onAbortOnHide?: () => void
   onFinish: (result: GameResult) => void
 }
 
 export function GameScreen({
   domain = 'arithmetic', scoreAttackDay, geometryMode, algebraMode, calculusMode, level, mode, duration, skipCountdown = false, showMonsterBattle = false, lowPower = false,
-  autoConfirm = DEFAULT_AUTO_CONFIRM, bestCurve, onSound, onFinish,
+  autoConfirm = DEFAULT_AUTO_CONFIRM, bestCurve, onSound, onAbortOnHide, onFinish,
 }: GameScreenProps) {
   const presentation = showMonsterBattle ? 'monster' : scoreAttackDay === undefined ? 'calculation' : 'scoreAttack'
   const accuracyMode = duration === 'accuracy'
@@ -356,6 +358,12 @@ export function GameScreen({
       window.removeEventListener('keydown', onKeyDown)
     }
   }, [accuracyMode, duration, initialTimeMs, playing, showMonsterBattle])
+
+  useVisibilityAbort(() => {
+    if (playing && !finished.current && !currentQuestionResolved.current && performance.now() < deadline.current) {
+      onAbortOnHide?.()
+    }
+  })
 
   const completeHunt = useEffectEvent(onFinish)
 
