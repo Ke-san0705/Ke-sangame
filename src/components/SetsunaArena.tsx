@@ -1,4 +1,4 @@
-import { useRef, type CSSProperties } from 'react'
+import { memo, useRef, type CSSProperties } from 'react'
 import samuraiJson from '../../public/assets/initial/characters/samurai.json?raw'
 import swordmasterJson from '../../public/assets/initial/characters/swordmaster.json?raw'
 import opponentJson from '../../public/assets/initial/characters/enemy-swordsman.json?raw'
@@ -47,7 +47,7 @@ function fighterStyle(sheet: SpriteAnimation, pose: 'sheathed' | 'defeat') {
   } as CSSProperties
 }
 
-export function SetsunaArena({ waiting, winner, playing, strongEnemy }: {
+export const SetsunaArena = memo(function SetsunaArena({ waiting, winner, playing, strongEnemy }: {
   strongEnemy: boolean
   waiting: boolean
   winner: Fighter | null
@@ -164,4 +164,4 @@ export function SetsunaArena({ waiting, winner, playing, strongEnemy }: {
       />
     </div>
   )
-}
+})
