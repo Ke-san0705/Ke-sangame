@@ -1,16 +1,18 @@
 main.setsuna-screen {
   align-content: start;
+  grid-template-areas: "header" "stage" "message" "controls";
   text-align: center;
   background: var(--color-background);
 }
 
 @media (orientation: portrait) {
   main.setsuna-screen {
-    grid-template-rows: auto minmax(64px, min(calc((100vw - 24px) * 9 / 16), 35dvh)) auto auto;
+    grid-template-rows: auto minmax(64px, min(calc((100vw - 24px) * 9 / 16), calc(35 * var(--battle-viewport-unit)))) auto auto;
   }
 }
 
 .setsuna-header {
+  grid-area: header;
   display: grid;
   box-sizing: border-box;
   inline-size: min(100%, var(--battle-width));
@@ -72,6 +74,7 @@ main.setsuna-screen {
 }
 
 .setsuna-stage {
+  grid-area: stage;
   display: grid;
   min-block-size: 0;
 }
@@ -171,6 +174,7 @@ main.setsuna-screen {
 }
 
 .setsuna-problem.game-problem {
+  grid-area: message;
   white-space: normal;
 }
 
@@ -179,6 +183,7 @@ main.setsuna-screen {
 }
 
 .setsuna-controls {
+  grid-area: controls;
   display: grid;
   align-items: center;
   gap: 8px;
@@ -247,29 +252,24 @@ main.setsuna-screen {
   font-variant-numeric: tabular-nums;
 }
 
-main.setsuna-screen[data-outcome] {
-  grid-template-areas: "header" "message" "controls" "stage";
-  grid-template-rows: auto auto auto minmax(64px, 1fr);
-  align-content: start;
-}
+@media (width < 768px) {
+  main.setsuna-screen {
+    --battle-viewport-unit: 1svh;
+  }
 
-.setsuna-screen[data-outcome] .setsuna-header {
-  grid-area: header;
-}
+  /* Keep the duel grid and its keypad until the slash sequence ends. */
+  main.setsuna-screen[data-outcome]:not([data-finishing]) {
+    grid-template-areas: "header" "message" "controls" "stage";
+    grid-template-rows: auto auto auto minmax(64px, 1fr);
+  }
 
-.setsuna-screen[data-outcome] .setsuna-stage {
-  grid-area: stage;
-}
+  .setsuna-screen[data-outcome]:not([data-finishing]) .setsuna-controls {
+    min-block-size: 0;
+  }
 
-.setsuna-screen[data-outcome] .setsuna-problem {
-  grid-area: message;
-  min-block-size: 0;
-  margin: 0;
-}
-
-.setsuna-screen[data-outcome] .setsuna-controls {
-  grid-area: controls;
-  min-block-size: 0;
+  .setsuna-screen[data-finishing] .setsuna-actions {
+    display: none;
+  }
 }
 
 @media (min-width: 768px) {
@@ -283,5 +283,10 @@ main.setsuna-screen[data-outcome] {
 
   .setsuna-screen[data-outcome] .setsuna-controls {
     align-items: start;
+    min-block-size: 0;
+  }
+
+  .setsuna-screen[data-finishing] :is(.game-keypad, .setsuna-key-hint, .game-answer:empty) {
+    display: none;
   }
 }

@@ -243,7 +243,13 @@ export function SetsunaScreen({ difficulty, rematch = false, autoConfirm = DEFAU
   }, [])
 
   return (
-    <main ref={menuRef} className="setsuna-screen battle-screen" data-mode="setsuna" data-outcome={result ? (won ? 'win' : 'loss') : undefined}>
+    <main
+      ref={menuRef}
+      className="setsuna-screen battle-screen"
+      data-mode="setsuna"
+      data-finishing={playing || undefined}
+      data-outcome={result ? (won ? 'win' : 'loss') : undefined}
+    >
       <header className="setsuna-header" data-playing={!completed}>
         {!completed && <AbortGameButton onAbort={onAbort} />}
         <hgroup>
@@ -284,12 +290,12 @@ export function SetsunaScreen({ difficulty, rematch = false, autoConfirm = DEFAU
             </strong>
           )}
         </div>
-        {((!ready && !result) || answer) && (
+        {((!ready && (!result || playing)) || answer) && (
           <span className="game-answer" aria-label="入力した答え">{answer}</span>
         )}
       </div>
       <div className="setsuna-controls">
-        {result ? (
+        {result && (
           <div className="setsuna-actions">
             {!rematch && <p>{won && !strongEnemy ? defeated + 1 : defeated}人抜き</p>}
             {(!won || rematch) && (
@@ -299,9 +305,10 @@ export function SetsunaScreen({ difficulty, rematch = false, autoConfirm = DEFAU
             )}
             {!won && !rematch && !playing && renderRanking?.(defeated)}
           </div>
-        ) : !ready && (
+        )}
+        {!ready && (!result || playing) && (
           <>
-            <GameKeypad keys={keys} onKey={handleKey} />
+            <GameKeypad keys={keys} disabled={playing} onKey={handleKey} />
             <p className="setsuna-key-hint">{autoConfirm ? '桁数が合うと確定' : 'Enter：決定'}</p>
           </>
         )}
