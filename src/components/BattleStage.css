@@ -1,8 +1,9 @@
 main.battle-screen {
+  --battle-viewport-unit: 1dvh;
   --battle-width: 58rem;
   --battle-ratio: calc(16 / 9);
   --battle-gap: 8px;
-  --battle-key-height: clamp(44px, 7.5dvh, 70px);
+  --battle-key-height: clamp(44px, calc(7.5 * var(--battle-viewport-unit)), 70px);
   --battle-key-gap: 8px;
   --battle-panel: #141d34;
   --battle-line: var(--color-border);
@@ -13,7 +14,7 @@ main.battle-screen {
   grid-template-rows: auto minmax(64px, 1fr) auto auto;
   justify-content: center;
   gap: var(--battle-gap);
-  block-size: 100dvh;
+  block-size: calc(100 * var(--battle-viewport-unit));
   padding: max(8px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
     max(8px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
   background: #090e20;
@@ -139,15 +140,15 @@ main.battle-screen {
 }
 
 .battle-screen .game-problem {
-  block-size: clamp(92px, 16dvh, 130px);
+  block-size: clamp(92px, calc(16 * var(--battle-viewport-unit)), 130px);
   min-block-size: 0;
   padding-block: 8px;
   margin: 0;
   border: 1px solid var(--battle-line);
   border-radius: 14px;
   background: var(--battle-panel);
-  --game-expression-size: clamp(1.65rem, min(7vw, 6.5dvh), 3.25rem);
-  --game-answer-size: clamp(1.5rem, min(6vw, 4dvh), 2.25rem);
+  --game-expression-size: clamp(1.65rem, min(7vw, calc(6.5 * var(--battle-viewport-unit))), 3.25rem);
+  --game-answer-size: clamp(1.5rem, min(6vw, calc(4 * var(--battle-viewport-unit))), 2.25rem);
 }
 
 .battle-screen .game-problem-lines {
