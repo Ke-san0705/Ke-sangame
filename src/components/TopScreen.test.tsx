@@ -253,8 +253,8 @@ test('スコアアタックでもタッチでプレビューしてから分野�
   expect(geometry.getAttribute('aria-pressed')).toBe('false')
   tap()
   expect(geometry.getAttribute('aria-pressed')).toBe('true')
-  expect(screen.getByText(/Lv\.3・60秒・MIX 固定/)).toBeTruthy()
-  expect(screen.queryByRole('group', { name: 'レベル' })).toBeNull()
+  expect(screen.getByText(/60秒・MIX 固定/)).toBeTruthy()
+  expect(screen.getAllByRole('button', { name: /^Lv\.[1-5]/ })).toHaveLength(5)
 })
 
 test.each(['mouse', 'touch'])('スマッシュモードは %s でプレビューから難易度設定へ進み、一段ずつ戻れる', (pointerType) => {

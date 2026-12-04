@@ -17,7 +17,7 @@ import {
 import { createSoundEffects, readMuted, readVolume, saveMuted, saveVolume } from './lib/soundEffects'
 import { readReplayRecords, saveHuntResult } from './lib/replayRecords'
 import { dojoQuestionGenerators, type DojoDomain } from './lib/dojoQuestions'
-import { getScoreAttackDay, scoreAttackRules } from './lib/scoreAttack'
+import { defaultScoreAttackLevel, getScoreAttackDay, scoreAttackRules } from './lib/scoreAttack'
 import type { QuestionMode } from './lib/question-generator'
 
 const questionModes = {
@@ -35,7 +35,7 @@ type Screen =
   | { name: 'result'; mode: PlayMode; result: GameResult; personalBest: ReturnType<typeof savePersonalBest>; playedOnline: boolean; scoreAttackDay?: string }
   | { name: 'huntResult'; mode: PlayMode; koCount: number }
 
-type RankingView = { mode: RankingMode; scoreAttackDomain?: DojoDomain }
+type RankingView = { mode: RankingMode; scoreAttackDomain?: DojoDomain; scoreAttackLevel?: PlayMode['level'] }
 
 function subscribeOnline(onChange: () => void) {
   window.addEventListener('online', onChange)
@@ -57,6 +57,7 @@ export function App() {
 
   const [presentation, setPresentation] = useState(readGamePresentation)
   const [setsunaDifficulty, setSetsunaDifficulty] = useState(defaultSetsunaDifficulty)
+  const [scoreAttackLevel, setScoreAttackLevel] = useState(defaultScoreAttackLevel)
   const [mode, setMode] = useState<PlayMode>(defaultMode)
   const [screen, setScreen] = useState<Screen>({ name: 'top' })
   const [ranking, setRanking] = useState<RankingView | null>(null)
@@ -90,6 +91,7 @@ export function App() {
       scoreAttackDay: gameMode.scoreAttack ? getScoreAttackDay() : undefined,
     })
   }
+  const scoreAttackMode = { ...scoreAttackRules, domain: mode.domain, level: scoreAttackLevel }
   const hasGenreStep = presentation === 'calculation' || presentation === 'monster'
   const goBack = () => setScreen({ name: 'top' })
   const abortGame = () => {
@@ -121,6 +123,7 @@ export function App() {
         <RankingScreen
           initialMode={ranking.mode}
           initialScoreAttackDomain={ranking.scoreAttackDomain}
+          initialScoreAttackLevel={ranking.scoreAttackLevel}
           online={online}
           onKeyboardBack={() => setRanking(null)}
           onBack={() => {
@@ -211,7 +214,9 @@ export function App() {
           scoreAttackDay={screen.scoreAttackDay}
           playedOnline={screen.playedOnline}
           online={online}
-          onViewRanking={(scoreAttackDomain) => openRanking({ mode: 'scoreAttack', scoreAttackDomain })}
+          onViewRanking={() => openRanking({
+            mode: 'scoreAttack', scoreAttackDomain: screen.mode.domain, scoreAttackLevel: screen.mode.level,
+          })}
           onReplay={() => startGame(screen.mode, true)}
           onBack={goBack}
         />
@@ -220,7 +225,7 @@ export function App() {
 
     return (
       <TopScreen
-        mode={mode}
+        mode={presentation === 'scoreAttack' ? scoreAttackMode : mode}
         replayRecords={readReplayRecords()}
         presentation={presentation}
         showSettings={screen.name !== 'top'}
@@ -258,10 +263,10 @@ export function App() {
           saveMuted(!muted)
           if (!muted) sound.play('silence')
         }}
-        onModeChange={setMode}
+        onModeChange={presentation === 'scoreAttack' ? (selection) => setScoreAttackLevel(selection.level) : setMode}
         onStart={() => {
           if (presentation === 'setsuna') startSetsuna()
-          else if (presentation === 'scoreAttack') startGame({ ...scoreAttackRules, domain: mode.domain })
+          else if (presentation === 'scoreAttack') startGame(scoreAttackMode)
           else startGame(presentation === 'monster' ? { ...mode, domain: 'arithmetic' } : mode)
         }}
         onRanking={() => openRanking({ mode: 'smash' })}

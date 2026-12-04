@@ -1,14 +1,17 @@
 import type { DojoDomain } from './dojoQuestions'
-import { getScoreAttackDay } from './scoreAttack'
+import type { Level } from './question-generator'
+import { defaultScoreAttackLevel, getScoreAttackDay } from './scoreAttack'
 
 export type PlayRankingMode = 'smash' | 'setsuna'
 export type RankingMode = PlayRankingMode | 'scoreAttack'
 
-export type ScoreAttackCategory = { day: string; domain: DojoDomain }
+export type ScoreAttackCategory = { day: string; domain: DojoDomain; level: Level }
 
 export type RankingEntry = { id: number; nickname: string; score: number }
 
 export class RankingError extends Error {}
+
+class ScoreAttackLevelUnavailable extends RankingError {}
 
 const deviceKey = 'ke-sangame:ranking-device'
 // Keep this list in sync with the seed values in ranking_blocked_words.
@@ -55,6 +58,10 @@ async function rankingRpc(
     signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
   })
   if (response.status === 429) throw new RankingError('前回の登録から30秒経ってからお試しください。')
+  if (name === 'get_score_attack_rankings' && 'p_level' in params && response.status === 404) {
+    const error = await response.json().catch(() => null)
+    if (error?.code === 'PGRST202') throw new ScoreAttackLevelUnavailable()
+  }
   if (!response.ok) throw new RankingError('ランキングに接続できないか、入力を受け付けられませんでした。')
   const entries: RankingEntry[] = await response.json()
   if (!Array.isArray(entries)) throw new RankingError('ランキングの応答を読み取れませんでした。')
@@ -84,12 +91,19 @@ export async function submitPlayRanking(mode: PlayRankingMode, nickname: string,
   if (!entries.length) throw new RankingError('登録結果を確認できませんでした。')
 }
 
-export function getScoreAttackRankings({ day, domain }: ScoreAttackCategory, signal: AbortSignal) {
-  return rankingRpc('get_score_attack_rankings', { p_day: day, p_domain: domain }, signal)
+export async function getScoreAttackRankings({ day, domain, level }: ScoreAttackCategory, signal: AbortSignal) {
+  const params = { p_day: day, p_domain: domain }
+  try {
+    return await rankingRpc('get_score_attack_rankings', { ...params, p_level: level }, signal)
+  } catch (error) {
+    if (!(error instanceof ScoreAttackLevelUnavailable)) throw error
+    // Before the migration, the legacy endpoint only contains Lv.3 entries.
+    return level === defaultScoreAttackLevel ? rankingRpc('get_score_attack_rankings', params, signal) : []
+  }
 }
 
 export async function submitScoreAttackScore(
-  { day, domain }: ScoreAttackCategory, nickname: string, score: number,
+  { day, domain, level }: ScoreAttackCategory, nickname: string, score: number,
   correctCount: number, missCount: number, maxCombo: number,
 ) {
   if (day !== getScoreAttackDay()) {
@@ -98,6 +112,7 @@ export async function submitScoreAttackScore(
   const entries = await rankingRpc('submit_score_attack_score', {
     p_day: day,
     p_domain: domain,
+    p_level: level,
     p_score: score,
     p_nickname: nickname,
     p_correct_count: correctCount,

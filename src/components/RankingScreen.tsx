@@ -1,8 +1,9 @@
 import { useMenuNavigation } from '../lib/useMenuNavigation'
 import { useEffect, useState } from 'react'
-import { presentations } from '../lib/gameMode'
+import { levelKeys, levels, presentations } from '../lib/gameMode'
 import { domains, type DojoDomain } from '../lib/dojoQuestions'
-import { getScoreAttackDay } from '../lib/scoreAttack'
+import type { Level } from '../lib/question-generator'
+import { defaultScoreAttackLevel, getScoreAttackDay } from '../lib/scoreAttack'
 import { getPlayRankings, getScoreAttackRankings, rankingConfigured, type RankingEntry, type RankingMode, type PlayRankingMode } from '../lib/ranking'
 import './RankingScreen.css'
 
@@ -14,10 +15,10 @@ const rankingMetrics = {
   scoreAttack: { label: 'スコア', unit: 'pt' },
 }
 
-type RankingListProps = { mode: PlayRankingMode; domain?: never; day?: never }
-  | { mode: 'scoreAttack'; domain: DojoDomain; day: string }
+type RankingListProps = { mode: PlayRankingMode; domain?: never; day?: never; level?: never }
+  | { mode: 'scoreAttack'; domain: DojoDomain; day: string; level: Level }
 
-function RankingList({ mode, day, domain }: RankingListProps) {
+function RankingList({ mode, day, domain, level }: RankingListProps) {
   const metric = rankingMetrics[mode]
   const [state, setState] = useState<RankingState>({ status: 'loading' })
   const [attempt, setAttempt] = useState(0)
@@ -25,7 +26,7 @@ function RankingList({ mode, day, domain }: RankingListProps) {
   useEffect(() => {
     const controller = new AbortController()
     const request = mode === 'scoreAttack'
-      ? getScoreAttackRankings({ day, domain }, controller.signal)
+      ? getScoreAttackRankings({ day, domain, level }, controller.signal)
       : getPlayRankings(mode, controller.signal)
     request.then(
       (entries) => {
@@ -36,7 +37,7 @@ function RankingList({ mode, day, domain }: RankingListProps) {
       },
     )
     return () => controller.abort()
-  }, [mode, day, domain, attempt])
+  }, [mode, day, domain, level, attempt])
 
   if (state.status === 'loading') return <p role="status">読み込み中…</p>
   if (state.status === 'error') {
@@ -69,7 +70,7 @@ function RankingList({ mode, day, domain }: RankingListProps) {
             <td>{index + 1}</td>
             <th scope="row">{entry.nickname}</th>
             <td>{entry.score.toLocaleString('ja-JP')} {metric.unit}</td>
-            {domain && <td>{domains[domain]}</td>}
+            {domain && <td>{domains[domain]} Lv.{level}</td>}
           </tr>
         ))}
       </tbody>
@@ -77,7 +78,7 @@ function RankingList({ mode, day, domain }: RankingListProps) {
   )
 }
 
-function DailyRanking({ domain, online }: { domain: DojoDomain; online: boolean }) {
+function DailyRanking({ domain, level, online }: { domain: DojoDomain; level: Level; online: boolean }) {
   const [day, setDay] = useState(() => getScoreAttackDay())
 
   useEffect(() => {
@@ -89,7 +90,7 @@ function DailyRanking({ domain, online }: { domain: DojoDomain; online: boolean 
   return (
     <>
       <p><time dateTime={day}>{day}（JST）</time></p>
-      {online && <RankingList key={`${day}:${domain}`} mode="scoreAttack" day={day} domain={domain} />}
+      {online && <RankingList key={`${day}:${domain}:${level}`} mode="scoreAttack" day={day} domain={domain} level={level} />}
     </>
   )
 }
@@ -97,15 +98,17 @@ function DailyRanking({ domain, online }: { domain: DojoDomain; online: boolean 
 type Props = {
   initialMode: RankingMode
   initialScoreAttackDomain?: DojoDomain
+  initialScoreAttackLevel?: Level
   online: boolean
   onBack: () => void
   onKeyboardBack: () => void
 }
 
-export function RankingScreen({ initialMode, initialScoreAttackDomain, online, onBack, onKeyboardBack }: Props) {
+export function RankingScreen({ initialMode, initialScoreAttackDomain, initialScoreAttackLevel, online, onBack, onKeyboardBack }: Props) {
   const menuRef = useMenuNavigation({ initial: '.ranking-back', onBack: onKeyboardBack })
   const [mode, setMode] = useState(initialMode)
   const [domain, setDomain] = useState<DojoDomain>(initialScoreAttackDomain ?? 'arithmetic')
+  const [level, setLevel] = useState(initialScoreAttackLevel ?? defaultScoreAttackLevel)
   const configured = rankingConfigured()
 
   return (
@@ -120,18 +123,26 @@ export function RankingScreen({ initialMode, initialScoreAttackDomain, online, o
             <option value="scoreAttack">{presentations.scoreAttack}</option>
           </select>
           {mode === 'scoreAttack' && (
-            <select aria-label="ジャンル" value={domain}
-              onChange={(event) => setDomain(event.target.value as DojoDomain)}>
-              {Object.entries(domains).map(([value, label]) => (
-                <option key={value} value={value}>{label}</option>
-              ))}
-            </select>
+            <>
+              <select aria-label="ジャンル" value={domain}
+                onChange={(event) => setDomain(event.target.value as DojoDomain)}>
+                {Object.entries(domains).map(([value, label]) => (
+                  <option key={value} value={value}>{label}</option>
+                ))}
+              </select>
+              <select aria-label="レベル" value={level}
+                onChange={(event) => setLevel(Number(event.target.value) as Level)}>
+                {levelKeys.map((value) => (
+                  <option key={value} value={value}>Lv.{value} {levels[value]}</option>
+                ))}
+              </select>
+            </>
           )}
         </div>
       )}
       {!configured && <p role="status">ランキングは利用できません。</p>}
       {configured && !online && <p role="status">オフラインです。</p>}
-      {configured && mode === 'scoreAttack' && <DailyRanking domain={domain} online={online} />}
+      {configured && mode === 'scoreAttack' && <DailyRanking domain={domain} level={level} online={online} />}
       {configured && mode !== 'scoreAttack' && online && <RankingList key={mode} mode={mode} />}
       <button type="button" className="ranking-back" onClick={onBack}>モード選択に戻る</button>
     </main>

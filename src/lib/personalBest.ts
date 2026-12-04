@@ -1,7 +1,12 @@
 import type { PlayMode } from './gameMode'
+import { defaultScoreAttackLevel } from './scoreAttack'
 
 function personalBestKey({ domain = 'arithmetic', operation, level, duration, geometryMode = 'mix', algebraMode = 'mix', calculusMode = 'mix', scoreAttack }: PlayMode) {
-  if (scoreAttack) return `ke-sangame:personal-best:score-attack:${domain}`
+  if (scoreAttack) {
+    const key = `ke-sangame:personal-best:score-attack:${domain}`
+    // The original Lv.3 records already use the unqualified key.
+    return level === defaultScoreAttackLevel ? key : `${key}:${level}`
+  }
   let category: string = domain === 'arithmetic' ? operation : domain
   // Keep the legacy category for MIX in each subdivided domain.
   if (domain === 'geometry' && geometryMode !== 'mix') category += `:${geometryMode}`
