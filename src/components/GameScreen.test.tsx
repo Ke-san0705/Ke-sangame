@@ -319,20 +319,25 @@ test('ベスト比の表示中も幅に合わせて問題文と入力を縮小�
   vi.useFakeTimers()
   vi.spyOn(Math, 'random').mockReturnValue(0.25)
   vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(100)
-  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+  const measure = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
     const scale = Number(this.style.getPropertyValue('--game-text-scale') || 1)
     return new DOMRect(0, 0, 200 * scale, 20)
   })
   const { expression } = createQuestionGenerator()(1, 'addition')
   render(
-    <GameScreen level={1} mode="addition" duration={30} skipCountdown
+    <GameScreen level={1} mode="addition" duration={30} skipCountdown autoConfirm={false}
       bestCurve={Array(31).fill(0)} onFinish={vi.fn()} />,
   )
 
   const question = screen.getByText(expression + ' =')
   expect(question.style.getPropertyValue('--game-text-scale')).toBe('0.5')
-  for (const key of '1234567890') fireEvent.keyDown(window, { key })
+  measure.mockClear()
+  for (const key of '1234567890') {
+    fireEvent.click(screen.getByRole('button', { name: key }))
+  }
   const answer = screen.getByLabelText('入力した答え')
+  expect(measure.mock.contexts).toContain(answer)
+  expect(measure.mock.contexts).not.toContain(question)
   expect(answer.textContent).toBe('1234567890')
   expect(answer.style.getPropertyValue('--game-text-scale')).toBe('0.5')
   expect(screen.getByText('ベスト比 0問')).toBeTruthy()

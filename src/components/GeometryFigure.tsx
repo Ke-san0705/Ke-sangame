@@ -1,3 +1,4 @@
+import { memo } from 'react'
 import type { QuestionFigure } from '../lib/question'
 
 function Label({ x, y, children }: { x: number; y: number; children: string }) {
@@ -221,9 +222,9 @@ function Shape({ figure }: { figure: QuestionFigure }) {
   }
 }
 
-export function GeometryFigure({ figure }: { figure: QuestionFigure }) {
+export const GeometryFigure = memo(function GeometryFigure({ figure }: { figure: QuestionFigure }) {
   // The adjacent problem text conveys the same information to assistive technology.
   return <svg className="geometry-figure" viewBox="0 0 300 164" aria-hidden="true">
     <Shape figure={figure} />
   </svg>
-}
+})

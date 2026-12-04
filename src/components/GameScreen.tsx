@@ -1,6 +1,6 @@
 import { GeometryFigure } from './GeometryFigure'
 import { QuestionExpression } from './QuestionExpression'
-import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { DEFAULT_AUTO_CONFIRM, matchesAnswerDigitCount } from '../lib/autoConfirm'
 import { isCorrectAnswer, type Level, type QuestionMode } from '../lib/question-generator'
 import { createScoreAttackRandom } from '../lib/scoreAttack'
@@ -108,6 +108,11 @@ export function GameScreen({
   const acceptsNegative = level >= 3 || domain === 'calculus'
     || (domain === 'algebra' && level === 2 && (algebraRange === 'quadratic' || algebraRange === 'mix'))
   const autoConfirmNegative = domain === 'calculus' && !showMonsterBattle
+  const endingEnemies = ending?.enemies
+  const enemies = useMemo(() => {
+    if (!showMonsterBattle) return []
+    return endingEnemies ?? huntEnemies(huntElapsedMs, level, counts.huntCharge, limitHuntSprites)
+  }, [showMonsterBattle, endingEnemies, huntElapsedMs, level, counts.huntCharge, limitHuntSprites])
 
   function updateAnswer(value: string) {
     latestAnswer.current = value
@@ -386,7 +391,6 @@ export function GameScreen({
   const paceDifference = bestCurve ? correctCount - bestCurve[elapsedSecond] : undefined
   const remainingSeconds = Math.ceil(remaining / 1000)
   const power = showMonsterBattle ? calculateCharge(counts) : 0
-  const enemies = showMonsterBattle ? ending?.enemies ?? huntEnemies(huntElapsedMs, level, counts.huntCharge, limitHuntSprites) : []
   const powerCapacity = Math.max(100, enemies.length * huntPowerPerKo)
   const score = showMonsterBattle ? 0 : calculateScore({ ...counts, level }).score
   const percentage = accuracyMode ? 0 : Math.min(100, remaining / initialTimeMs * 100)
@@ -503,39 +507,62 @@ function GameProblem({ expression, figure, answer, showPassAnswer, wrapPrompt }:
   const expressionText = useRef<HTMLSpanElement>(null)
   const answerText = useRef<HTMLSpanElement>(null)
 
-  useLayoutEffect(() => {
+  function fitPrompt() {
     const container = viewport.current
     const group = lines.current
     const equation = expressionText.current
-    const input = answerText.current
-    if (!container || !group || !equation || !input) return
+    if (!container || !group || !equation) return
 
-    let lastWidth = 0
-    const fit = () => {
-      const width = container.clientWidth
-      lastWidth = width
-      if (getComputedStyle(group).display === 'flex') {
-        equation.style.removeProperty('--game-text-scale')
-        input.style.removeProperty('--game-text-scale')
-        fitText(group, width)
-      } else {
-        group.style.removeProperty('--game-text-scale')
-        fitText(equation, width)
-        fitText(input, width)
-      }
+    if (getComputedStyle(group).display === 'flex') {
+      equation.style.removeProperty('--game-text-scale')
+    } else {
+      group.style.removeProperty('--game-text-scale')
+      fitText(equation, container.clientWidth)
     }
+  }
 
-    fit()
+  function fitAnswer() {
+    const container = viewport.current
+    const group = lines.current
+    const input = answerText.current
+    if (!container || !group || !input) return
+
+    if (getComputedStyle(group).display === 'flex') {
+      input.style.removeProperty('--game-text-scale')
+      fitText(group, container.clientWidth)
+    } else {
+      group.style.removeProperty('--game-text-scale')
+      fitText(input, container.clientWidth)
+    }
+  }
+
+  useLayoutEffect(fitPrompt, [expression, figure, wrapPrompt])
+  // On narrow layouts the prompt has its own row and keeps its measured size as digits change.
+  useLayoutEffect(fitAnswer, [answer, showPassAnswer, expression, figure, wrapPrompt])
+
+  const refit = useEffectEvent(() => {
+    fitPrompt()
+    fitAnswer()
+  })
+  useLayoutEffect(() => {
+    const container = viewport.current
+    if (!container) return
+
+    let lastWidth = container.clientWidth
     const observer = new ResizeObserver(() => {
-      if (container.clientWidth !== lastWidth) fit()
+      const width = container.clientWidth
+      if (width === lastWidth) return
+      lastWidth = width
+      refit()
     })
+    const onFontsLoaded = () => refit()
     observer.observe(container)
-    document.fonts?.addEventListener('loadingdone', fit)
+    document.fonts?.addEventListener('loadingdone', onFontsLoaded)
     return () => {
       observer.disconnect()
-      document.fonts?.removeEventListener('loadingdone', fit)
+      document.fonts?.removeEventListener('loadingdone', onFontsLoaded)
     }
-  }, [expression, answer, showPassAnswer])
+  }, [])
 
   return (
     <div className={`game-problem${wrapPrompt ? ' game-problem--wrap-prompt' : ''}${figure ? ' game-problem--figure' : ''}`}>
