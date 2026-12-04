@@ -18,6 +18,7 @@ type TopScreenProps = {
   replayRecords: ReplayRecords
   presentation: GamePresentation
   showSettings: boolean
+  abortedOnHide?: boolean
   chooseGenre: boolean
   onDomainChange: (domain: DojoDomain) => void
   onBack: () => void
@@ -56,7 +57,7 @@ const scoreAttackSetupSteps = [domainsSelector, levelsSelector, startSelector]
 const setsunaSetupSteps = [levelsSelector, startSelector]
 
 export function TopScreen({
-  mode, replayRecords, presentation, showSettings, chooseGenre, onDomainChange, onBack, onPresentationChange, setsunaDifficulty, onSetsunaDifficultyChange,
+  mode, replayRecords, presentation, showSettings, abortedOnHide, chooseGenre, onDomainChange, onBack, onPresentationChange, setsunaDifficulty, onSetsunaDifficultyChange,
   autoConfirm, onAutoConfirmChange, volume, onVolumeChange, muted, onToggleMute, onModeChange, onStart, onRanking, onSetsunaRematch,
 }: TopScreenProps) {
   const { min, max, step } = SOUND_CONFIG.volumeControl
@@ -147,6 +148,8 @@ export function TopScreen({
           </div>
         )}
       </header>
+
+      {abortedOnHide && <p role="status">タブを離れたため中断しました</p>}
 
       {!showSettings && (
         <div className="mode-cards" role="group" aria-label="ゲームモード">
