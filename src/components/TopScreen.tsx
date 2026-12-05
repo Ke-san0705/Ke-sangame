@@ -1,3 +1,4 @@
+import type { PlayAbortReason } from '../lib/usePlayAbort'
 import { readSetsunaBest } from '../lib/setsuna'
 import { readStrongEnemy, setsunaRank } from '../lib/setsunaProgress'
 import { setsunaDifficulties, setsunaStrongEnemy, type SetsunaDifficulty } from '../lib/setsunaConfig'
@@ -13,12 +14,17 @@ import { SOUND_CONFIG } from '../lib/soundConfig'
 import { focusMenuChoice, useMenuNavigation } from '../lib/useMenuNavigation'
 import type { ReplayRecords } from '../lib/replayRecords'
 
+const abortNotices: Record<PlayAbortReason, string> = {
+  hidden: 'タブを離れたため中断しました',
+  blur: 'フォーカスが外れたため中断しました',
+}
+
 type TopScreenProps = {
   mode: PlayMode
   replayRecords: ReplayRecords
   presentation: GamePresentation
   showSettings: boolean
-  abortedOnHide?: boolean
+  abortReason?: PlayAbortReason
   chooseGenre: boolean
   onDomainChange: (domain: DojoDomain) => void
   onBack: () => void
@@ -57,7 +63,7 @@ const scoreAttackSetupSteps = [domainsSelector, levelsSelector, startSelector]
 const setsunaSetupSteps = [levelsSelector, startSelector]
 
 export function TopScreen({
-  mode, replayRecords, presentation, showSettings, abortedOnHide, chooseGenre, onDomainChange, onBack, onPresentationChange, setsunaDifficulty, onSetsunaDifficultyChange,
+  mode, replayRecords, presentation, showSettings, abortReason, chooseGenre, onDomainChange, onBack, onPresentationChange, setsunaDifficulty, onSetsunaDifficultyChange,
   autoConfirm, onAutoConfirmChange, volume, onVolumeChange, muted, onToggleMute, onModeChange, onStart, onRanking, onSetsunaRematch,
 }: TopScreenProps) {
   const { min, max, step } = SOUND_CONFIG.volumeControl
@@ -149,7 +155,7 @@ export function TopScreen({
         )}
       </header>
 
-      {abortedOnHide && <p role="status">タブを離れたため中断しました</p>}
+      {abortReason && <p role="status">{abortNotices[abortReason]}</p>}
 
       {!showSettings && (
         <div className="mode-cards" role="group" aria-label="ゲームモード">

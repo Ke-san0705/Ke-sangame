@@ -44,6 +44,10 @@ test('ランキングで3モードを切り替え、それぞれの指標を表�
   expect(screen.getByRole('columnheader', { name: 'スコア' })).toBeTruthy()
   expect(screen.getByText('23 pt')).toBeTruthy()
 
+  fireEvent(window, new Event('blur'))
+  expect(select).toBe(screen.getByRole('combobox', { name: 'ランキングのモード' }))
+  expect(screen.queryByText('フォーカスが外れたため中断しました')).toBeNull()
+
   vi.spyOn(document, 'hidden', 'get').mockReturnValue(true)
   fireEvent(document, new Event('visibilitychange'))
   expect(select).toBe(screen.getByRole('combobox', { name: 'ランキングのモード' }))
