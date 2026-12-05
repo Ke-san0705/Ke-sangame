@@ -411,21 +411,20 @@ function finishReleaseWithoutInput() {
 }
 
 test.each([
-  { level: 4, answer: '2000.2', expression: '1000.1 + 1000.1', automatic: true },
-  { level: 5, answer: '-2000.2', expression: '(−1000.1) + (−1000.1)', automatic: false },
-] as const)('自動確定ONで $answer を入力する', ({ level, answer, expression, automatic }) => {
+  { name: '計算道場（正の解）', settings: { level: 4, mode: 'addition' }, answer: '2000.2', expression: '1000.1 + 1000.1' },
+  { name: '計算道場（負の解）', settings: { level: 5, mode: 'addition' }, answer: '-2000.2', expression: '(−1000.1) + (−1000.1)' },
+  { name: 'スコアアタック', settings: { level: 5, mode: 'mix', scoreAttackDay: '2026-12-06' }, answer: '-117344', expression: '(−152) × 772' },
+  { name: 'スマッシュ', settings: { level: 5, mode: 'mix', showMonsterBattle: true }, answer: '-2000.2', expression: '(−1000.1) + (−1000.1)' },
+] as const)('$name の自動確定ONで $answer を入力する', ({ settings, answer, expression }) => {
   vi.useFakeTimers()
   vi.spyOn(Math, 'random').mockReturnValue(0)
-  render(<GameScreen level={level} mode="addition" duration={30} skipCountdown autoConfirm onFinish={vi.fn()} />)
+  render(<GameScreen {...settings} duration={60} skipCountdown autoConfirm onFinish={vi.fn()} />)
   expect(screen.getByText(expression + ' =')).toBeTruthy()
+  expect(screen.getByText('桁数が合うと確定')).toBeTruthy()
   const input = (key: string) => fireEvent.keyDown(window, { key })
   for (const key of answer.slice(0, -1)) input(key)
   expect(screen.getByText('正解 0')).toBeTruthy()
   input(answer.slice(-1))
-  if (!automatic) {
-    expect(screen.getByText('正解 0')).toBeTruthy()
-    input('Enter')
-  }
   expect(screen.getByText('正解 1')).toBeTruthy()
 })
 
@@ -444,6 +443,7 @@ test.each([
     skipCountdown autoConfirm={autoConfirm} onFinish={vi.fn()} />)
 
   expect(createCalculusQuestionGenerator(2)().answer).toBe(answer)
+  expect(screen.getByText(autoConfirm ? '桁数が合うと確定' : 'Enter：決定')).toBeTruthy()
   const keyDown = (key: string) => fireEvent.keyDown(window, { key })
   for (const key of input.slice(0, -1)) {
     keyDown(key)
