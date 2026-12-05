@@ -109,7 +109,6 @@ export function GameScreen({
   const algebraRange = algebraMode ?? 'mix'
   const acceptsNegative = level >= 3 || domain === 'calculus'
     || (domain === 'algebra' && level === 2 && (algebraRange === 'quadratic' || algebraRange === 'mix'))
-  const autoConfirmNegative = domain === 'calculus' && !showMonsterBattle
   const endingEnemies = ending?.enemies
   const enemies = useMemo(() => {
     if (!showMonsterBattle) return []
@@ -210,7 +209,7 @@ export function GameScreen({
       || (key === '-' && acceptsNegative && bufferedAnswer === '')
     const answer = acceptsKey ? bufferedAnswer + key : bufferedAnswer
     const submit = key === 'Enter'
-      || (autoConfirm && digit && matchesAnswerDigitCount(answer, currentQuestion.current.answer, autoConfirmNegative))
+      || (autoConfirm && digit && matchesAnswerDigitCount(answer, currentQuestion.current.answer, acceptsNegative))
 
     switch (submit ? 'Enter' : key) {
       case 'C':
@@ -477,7 +476,7 @@ export function GameScreen({
       />
       <GameKeypad keys={keypad} disabled={showPassAnswer || showingFinish} onKey={handleKey} />
       <div className="game-shortcuts">
-        <span>{autoConfirm && (autoConfirmNegative || !question.answer.startsWith('-')) ? '桁数が合うと確定' : 'Enter：決定'}</span>
+        <span>{autoConfirm && (acceptsNegative || !question.answer.startsWith('-')) ? '桁数が合うと確定' : 'Enter：決定'}</span>
         <span>Backspace：クリア</span>
         <button type="button" disabled={showPassAnswer || showingFinish} onClick={() => handleKey('pass')}>Tab：パス</button>
       </div>
