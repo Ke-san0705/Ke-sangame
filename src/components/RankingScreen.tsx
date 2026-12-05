@@ -68,7 +68,7 @@ function RankingList({ mode, day, domain, level }: RankingListProps) {
         {state.entries.map((entry, index) => (
           <tr key={entry.id}>
             <td>{index + 1}</td>
-            <th scope="row">{entry.nickname}</th>
+            <th scope="row"><bdi className="ranking-nickname">{entry.nickname}</bdi></th>
             <td>{entry.score.toLocaleString('ja-JP')} {metric.unit}</td>
             {domain && <td>{domains[domain]} Lv.{level}</td>}
           </tr>

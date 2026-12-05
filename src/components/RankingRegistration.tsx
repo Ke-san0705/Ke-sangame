@@ -1,5 +1,5 @@
 import { useRef, useState, type FormEvent } from 'react'
-import { nicknameError, RankingError } from '../lib/ranking'
+import { nicknameControlError, nicknameError, RankingError } from '../lib/ranking'
 
 type Props = {
   submit: (nickname: string) => Promise<void>
@@ -17,8 +17,7 @@ export function RankingRegistration({ submit, online, onViewRanking }: Props) {
     event.preventDefault()
     if (submitting.current || status === 'submitted' || !navigator.onLine) return
 
-    const name = nickname.trim()
-    const validationError = nicknameError(name)
+    const validationError = nicknameError(nickname)
     if (validationError) {
       setError(validationError)
       return
@@ -28,7 +27,7 @@ export function RankingRegistration({ submit, online, onViewRanking }: Props) {
     setStatus('submitting')
     setError('')
     try {
-      await submit(name)
+      await submit(nickname.trim())
       setStatus('submitted')
     } catch (failure) {
       setError(failure instanceof RankingError
@@ -57,6 +56,13 @@ export function RankingRegistration({ submit, online, onViewRanking }: Props) {
               placeholder="ニックネーム（最大10文字）"
               value={nickname}
               disabled={status === 'submitting'}
+              onPaste={(event) => {
+                const controlError = nicknameControlError(event.clipboardData.getData('text'))
+                if (controlError) {
+                  event.preventDefault()
+                  setError(controlError)
+                }
+              }}
               onChange={(event) => {
                 setNickname(event.target.value)
                 setError('')

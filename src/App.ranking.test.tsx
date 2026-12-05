@@ -54,6 +54,17 @@ test('ランキングで3モードを切り替え、それぞれの指標を表�
   expect(screen.queryByText('タブを離れたため中断しました')).toBeNull()
 })
 
+test('既存の長いニックネームを他のランキング列から分離して表示する', async () => {
+  const nickname = 'قديم' + '\u202e' + '計算'.repeat(30)
+  vi.stubGlobal('fetch', vi.fn(async () => Response.json([{ id: 1, nickname, score: 23 }])))
+  render(<App />)
+  await act(async () => click('ランキング'))
+
+  const row = screen.getByRole('rowheader')
+  expect(row.querySelector('bdi.ranking-nickname')?.textContent).toBe(nickname)
+  expect(screen.getByRole('cell', { name: '23 体' })).toBeTruthy()
+})
+
 test('スマッシュは最終撃破数を任意で登録し、RPC未適用時も再試行できる', async () => {
   const fetchRanking = vi.fn<(url: string, options: RequestInit) => Promise<Response>>()
     .mockResolvedValueOnce(new Response(null, { status: 404 }))

@@ -17,12 +17,23 @@ const deviceKey = 'ke-sangame:ranking-device'
 // Keep this list in sync with the seed values in ranking_blocked_words.
 const blockedWords = ['死ね', 'しね', '殺す', 'ころす', 'バカ', 'ばか', 'fuck', 'shit']
 
+const nicknameControlCharacters = /[\p{Cc}\p{Bidi_Control}\p{Zl}\p{Zp}]/u
+
+export function nicknameControlError(nickname: string): string | null {
+  return nicknameControlCharacters.test(nickname)
+    ? '改行、制御文字、文字の向きを変える特殊な文字は使用できません。'
+    : null
+}
+
 export function nicknameError(nickname: string): string | null {
-  const length = [...nickname].length
+  const controlError = nicknameControlError(nickname)
+  if (controlError) return controlError
+
+  const name = nickname.trim()
+  const length = [...name].length
   if (length < 1 || length > 10) return 'ニックネームは1〜10文字で入力してください。'
-  const normalized = nickname.normalize('NFKC').toLowerCase()
-  if (/\p{Cc}/u.test(nickname) ||
-      blockedWords.some((word) => normalized.includes(word))) {
+  const normalized = name.normalize('NFKC').toLowerCase()
+  if (blockedWords.some((word) => normalized.includes(word))) {
     return '使用できない文字や言葉が含まれています。'
   }
   return null
