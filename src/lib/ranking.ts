@@ -5,6 +5,25 @@ import { defaultScoreAttackLevel, getScoreAttackDay } from './scoreAttack'
 export type PlayRankingMode = 'smash' | 'setsuna'
 export type RankingMode = PlayRankingMode | 'scoreAttack'
 
+export type SmashChargeStep = { elapsedMs: number; combo: number; critical: boolean }
+export type SmashRankingStats = {
+  elapsedMs: number
+  durationSeconds: number
+  level: Level
+  correctCount: number
+  missCount: number
+  maxCombo: number
+  criticalCount: number
+  calculationScore: number
+  lowPower: boolean
+  chargeSteps: readonly SmashChargeStep[]
+}
+export type SetsunaRankingStats = { elapsedMs: number; winReactionMs: readonly number[] }
+
+export type PlayRankingResult =
+  | { mode: 'smash'; score: number; stats: SmashRankingStats }
+  | { mode: 'setsuna'; score: number; stats: SetsunaRankingStats }
+
 export type ScoreAttackCategory = { day: string; domain: DojoDomain; level: Level }
 
 export type RankingEntry = { id: number; nickname: string; score: number }
@@ -51,7 +70,7 @@ export function rankingConfigured(): boolean {
 
 async function rankingRpc(
   name: 'submit_play_ranking' | 'get_play_rankings' | 'submit_score_attack_score' | 'get_score_attack_rankings',
-  params: Record<string, string | number>,
+  params: Record<string, string | number | PlayRankingResult['stats']>,
   signal?: AbortSignal,
 ): Promise<RankingEntry[]> {
   const config = rankingConfig()
@@ -92,11 +111,12 @@ function getDeviceId() {
   return deviceId
 }
 
-export async function submitPlayRanking(mode: PlayRankingMode, nickname: string, score: number) {
+export async function submitPlayRanking({ mode, score, stats }: PlayRankingResult, nickname: string) {
   const entries = await rankingRpc('submit_play_ranking', {
     p_mode: mode,
     p_nickname: nickname,
     p_score: score,
+    p_stats: stats,
     p_device_id: getDeviceId(),
   })
   if (!entries.length) throw new RankingError('登録結果を確認できませんでした。')

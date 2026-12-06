@@ -8,6 +8,7 @@ import { dojoQuestionGenerators, type DojoDomain, type DojoQuestionOptions } fro
 import type { Question } from '../lib/question'
 import { calculateCharge } from '../lib/charge'
 import type { ChargeResult } from '../lib/charge'
+import type { SmashChargeStep, SmashRankingStats } from '../lib/ranking'
 import { calculateScore } from '../lib/score'
 import type { SoundCue } from '../lib/soundEffects'
 import { HuntField, HuntFinale } from './MonsterHunt'
@@ -34,6 +35,7 @@ export type GameResult = ReturnType<typeof calculateScore> & {
   correctCount: number
   charge?: ChargeResult
   huntKoCount?: number
+  smashRankingStats?: SmashRankingStats
   maxCombo: number
   averageAnswerSeconds: number
   paceCurve?: number[]
@@ -83,7 +85,7 @@ export function GameScreen({
   const currentQuestion = useRef(firstQuestion)
   const wrongAnswers = useRef<string[]>([])
   const currentQuestionResolved = useRef(false)
-  const [counts, setCounts] = useState({ correctCount: 0, incorrectCount: 0, passCount: 0, combo: 0, maxCombo: 0, criticalCount: 0, huntCharge: [] as HuntCharge[] })
+  const [counts, setCounts] = useState({ correctCount: 0, incorrectCount: 0, passCount: 0, combo: 0, maxCombo: 0, criticalCount: 0, huntCharge: [] as (HuntCharge & SmashChargeStep)[] })
   const latestCounts = useRef(counts)
   const { correctCount, incorrectCount, passCount } = counts
   const [countdown, setCountdown] = useState(skipCountdown ? 0 : START_COUNTDOWN_SECONDS)
@@ -131,7 +133,7 @@ export function GameScreen({
       criticalCount: current.criticalCount + Number(critical),
     }
     if (huntAnswerMs !== undefined && (current.huntCharge.at(-1)?.power ?? 0) < chargeForMaxSpawnBoost) {
-      next.huntCharge = [...current.huntCharge, { elapsedMs: huntAnswerMs, power: calculateCharge(next) }]
+      next.huntCharge = [...current.huntCharge, { elapsedMs: huntAnswerMs, power: calculateCharge(next), combo, critical }]
     }
     latestCounts.current = next
     setCounts(next)
@@ -168,11 +170,24 @@ export function GameScreen({
       const elapsed = Math.min(performance.now(), deadline.current) - gameStartedAt.current
       const charge = { power: calculateCharge(finalCounts), criticalCount: finalCounts.criticalCount }
       const enemies = huntEnemies(elapsed, level, finalCounts.huntCharge, limitHuntSprites)
-      if (accuracyMode) {
-        onFinish({ ...result, charge, huntKoCount: huntKoCount(charge.power, enemies.length) })
-      } else {
-        setEnding({ phase: 'finish', result: { ...result, charge, huntKoCount: enemies.length }, enemies })
+      const smashRankingStats: SmashRankingStats = {
+        elapsedMs: elapsed,
+        durationSeconds: accuracyMode ? 0 : duration,
+        level,
+        correctCount,
+        missCount: result.missCount,
+        maxCombo,
+        criticalCount: charge.criticalCount,
+        calculationScore: result.score,
+        lowPower: limitHuntSprites,
+        chargeSteps: finalCounts.huntCharge.map(({ elapsedMs, combo, critical }) => ({ elapsedMs, combo, critical })),
       }
+      const huntResult = {
+        ...result, charge, smashRankingStats,
+        huntKoCount: accuracyMode ? huntKoCount(charge.power, enemies.length) : enemies.length,
+      }
+      if (accuracyMode) onFinish(huntResult)
+      else setEnding({ phase: 'finish', result: huntResult, enemies })
     } else {
       onFinish(result)
     }

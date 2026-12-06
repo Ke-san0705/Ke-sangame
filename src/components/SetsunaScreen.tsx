@@ -4,6 +4,7 @@ import { DEFAULT_AUTO_CONFIRM, matchesAnswerDigitCount } from '../lib/autoConfir
 import { createDuel, formatReaction, judgeDuel, reactionLimit, readSetsunaBest, saveSetsunaBest } from '../lib/setsuna'
 import { SETSUNA, setsunaFinishMs, setsunaStrongEnemy, type SetsunaDifficulty } from '../lib/setsunaConfig'
 import { readStrongEnemy, rollsStrongEnemy, saveStrongEnemy, setsunaRank } from '../lib/setsunaProgress'
+import type { SetsunaRankingStats } from '../lib/ranking'
 import type { SoundCue } from '../lib/soundEffects'
 import { presentations } from '../lib/gameMode'
 import { useMenuNavigation } from '../lib/useMenuNavigation'
@@ -17,7 +18,7 @@ import './SetsunaScreen.css'
 const keys = ['7', '8', '9', 'C', '4', '5', '6', '1', '2', '3', 'Enter', '0']
 const lossLabels = { wrong: '誤答', slow: 'CPUに先を越された', falseStart: `お手つき${SETSUNA.maxFalseStarts}回` }
 
-type RoundResult = { outcome: 'win' | keyof typeof lossLabels; reactionMs: number | null }
+type RoundResult = { outcome: 'win' | keyof typeof lossLabels; reactionMs: number | null; rankingStats?: SetsunaRankingStats }
 type SetsunaScreenProps = {
   difficulty: SetsunaDifficulty
   rematch?: boolean
@@ -26,7 +27,7 @@ type SetsunaScreenProps = {
   onAbort?: () => void
   onPlayAbort?: (reason: PlayAbortReason) => void
   onReplay: () => void
-  renderRanking?: (count: number) => ReactNode
+  renderRanking?: (count: number, stats: SetsunaRankingStats) => ReactNode
   onSound?: (cue: SoundCue) => void
 }
 
@@ -59,6 +60,8 @@ export function SetsunaScreen({ difficulty, rematch = false, autoConfirm = DEFAU
     onBack: completed ? onBack : onAbort,
   })
   const cpuLimit = strongEnemy ? setsunaStrongEnemy.reactionMs : reactionLimit(defeated)
+  const runStart = useRef(0)
+  const winReactionMs = useRef<number[]>([])
   const roundStart = useRef(0)
   const signalTime = useRef<number | null>(null)
   const earlyInputs = useRef(0)
@@ -118,7 +121,12 @@ export function SetsunaScreen({ difficulty, rematch = false, autoConfirm = DEFAU
   function settle(outcome: RoundResult['outcome'], reactionMs: number | null = null) {
     if (settled.current) return
     settled.current = true
-    setResult({ outcome, reactionMs })
+    if (outcome === 'win' && !strongEnemy && reactionMs !== null) winReactionMs.current.push(reactionMs)
+    const rankingStats = outcome === 'win' || rematch ? undefined : {
+      elapsedMs: performance.now() - runStart.current,
+      winReactionMs: winReactionMs.current,
+    }
+    setResult({ outcome, reactionMs, rankingStats })
     setFinishPlaying(!reducedEffects)
     if (strongEnemy) {
       strongResults.current.push(reactionMs)
@@ -244,7 +252,8 @@ export function SetsunaScreen({ difficulty, rematch = false, autoConfirm = DEFAU
   })
 
   useEffect(() => {
-    roundStart.current = performance.now()
+    runStart.current = performance.now()
+    roundStart.current = runStart.current
     const onKeyDown = (event: KeyboardEvent) => handleKeyboard(event)
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
@@ -311,7 +320,7 @@ export function SetsunaScreen({ difficulty, rematch = false, autoConfirm = DEFAU
                 ? <SetsunaDuelRecord record={strongRecord.rematch} />
                 : <SetsunaRecords best={best} rank={setsunaRank(difficulty, best, strongRecord)} />
             )}
-            {!won && !rematch && !playing && renderRanking?.(defeated)}
+            {!playing && result.rankingStats && renderRanking?.(defeated, result.rankingStats)}
           </div>
         )}
         {!ready && (!result || playing) && (
