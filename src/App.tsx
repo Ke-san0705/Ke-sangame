@@ -6,7 +6,7 @@ import { readAutoConfirm, saveAutoConfirm } from './lib/autoConfirm'
 import { AbortGameButton } from './components/AbortGameButton'
 import { GameScreen, type GameResult } from './components/GameScreen'
 import { RankingRegistration } from './components/RankingRegistration'
-import { rankingConfigured, submitPlayRanking, type PlayRankingMode, type RankingMode } from './lib/ranking'
+import { rankingConfigured, submitPlayRanking, type PlayRankingResult, type RankingMode, type SmashRankingStats } from './lib/ranking'
 import { RankingScreen } from './components/RankingScreen'
 import { ResultScreen } from './components/ResultScreen'
 import { readPersonalBestCurve, savePersonalBest } from './lib/personalBest'
@@ -36,7 +36,7 @@ type Screen =
   | { name: 'setsuna'; attempt: number; rematch: boolean }
   | { name: 'game'; mode: PlayMode; skipCountdown: boolean; bestCurve?: number[]; scoreAttackDay?: string }
   | { name: 'result'; mode: PlayMode; result: GameResult; personalBest: ReturnType<typeof savePersonalBest>; playedOnline: boolean; scoreAttackDay?: string }
-  | { name: 'huntResult'; mode: PlayMode; koCount: number }
+  | { name: 'huntResult'; mode: PlayMode; koCount: number; stats: SmashRankingStats }
 
 type RankingView = { mode: RankingMode; scoreAttackDomain?: DojoDomain; scoreAttackLevel?: PlayMode['level'] }
 
@@ -112,12 +112,12 @@ export function App() {
     setScreen({ name: 'setsuna', attempt, rematch })
   }
 
-  const renderPlayRegistration = (mode: PlayRankingMode, count: number) =>
+  const renderPlayRegistration = (result: PlayRankingResult) =>
     rankingConfigured() ? (
       <RankingRegistration
-        submit={(nickname) => submitPlayRanking(mode, nickname, count)}
+        submit={(nickname) => submitPlayRanking(result, nickname)}
         online={online}
-        onViewRanking={() => openRanking({ mode })}
+        onViewRanking={() => openRanking({ mode: result.mode })}
       />
     ) : null
 
@@ -151,7 +151,7 @@ export function App() {
           onAbort={() => abortGame()}
           onPlayAbort={abortActivePlay}
           rematch={screen.rematch}
-          renderRanking={(count) => renderPlayRegistration('setsuna', count)}
+          renderRanking={(score, stats) => renderPlayRegistration({ mode: 'setsuna', score, stats })}
           onReplay={() => startSetsuna(screen.attempt + 1, screen.rematch)}
           autoConfirm={autoConfirm}
           onSound={muted ? undefined : sound.play}
@@ -180,9 +180,9 @@ export function App() {
             onSound={muted ? undefined : sound.play}
             onPlayAbort={abortActivePlay}
             onFinish={(result) => {
-              if (result.huntKoCount !== undefined) {
+              if (result.huntKoCount !== undefined && result.smashRankingStats) {
                 saveHuntResult(result.huntKoCount)
-                setScreen({ name: 'huntResult', mode: gameMode, koCount: result.huntKoCount })
+                setScreen({ name: 'huntResult', mode: gameMode, koCount: result.huntKoCount, stats: result.smashRankingStats })
                 return
               }
               const personalBest = savePersonalBest(
@@ -207,7 +207,7 @@ export function App() {
             <button type="button" className="result-replay" onClick={() => startGame(screen.mode, true)}>もう1回</button>
             <button type="button" className="result-back" onClick={goBack}>モード選択に戻る</button>
           </div>
-          {renderPlayRegistration('smash', screen.koCount)}
+          {renderPlayRegistration({ mode: 'smash', score: screen.koCount, stats: screen.stats })}
         </main>
       )
     }

@@ -190,7 +190,194 @@ begin
 end;
 $$;
 
-create or replace function public.submit_play_ranking(p_mode text, p_nickname text, p_score integer, p_device_id uuid)
+-- Keep the leaderboard's existing units. Smash uses the spawn/charge rules
+-- from monsterHunt.ts and charge.ts. Setsuna counts regular wins only.
+create function public.calculate_smash_ranking_score(p_stats jsonb)
+returns integer
+language plpgsql
+immutable
+strict
+set search_path = ''
+as $$
+declare
+  stats record;
+  step record;
+  step_count integer := 0;
+  prefix_critical integer := 0;
+  prefix_combo integer := 0;
+  last_combo integer := 0;
+  combo_breaks integer := 0;
+  power bigint := 0;
+  pace_ms double precision;
+  seconds double precision;
+  rate double precision;
+  cap integer;
+  enemies integer := 3;
+  step_seconds double precision;
+  step_elapsed_ms double precision;
+  previous_elapsed_ms double precision := 0;
+  previous_seconds double precision := 0;
+  progress double precision := 0;
+  multiplier double precision := 1;
+begin
+  select * into stats from jsonb_to_record(p_stats) as result(
+    "elapsedMs" double precision, "durationSeconds" integer, level integer,
+    "correctCount" integer, "missCount" integer, "maxCombo" integer,
+    "criticalCount" integer, "calculationScore" bigint, "lowPower" boolean, "chargeSteps" jsonb
+  );
+
+  if (stats."elapsedMs" >= 0 and stats."elapsedMs" < 'Infinity'::double precision
+      and stats."durationSeconds" in (0, 30, 60, 120)
+      and stats.level between 1 and 5
+      and stats."correctCount" >= 0 and stats."missCount" >= 0
+      and stats."maxCombo" between 0 and stats."correctCount"
+      and stats."criticalCount" between 0 and stats."correctCount"
+      and stats."lowPower" is not null
+      and jsonb_typeof(stats."chargeSteps") = 'array') is not true then
+    raise exception using errcode = '22023', message = 'Invalid Smash result';
+  end if;
+
+  if stats."durationSeconds" = 0 then
+    if stats."missCount" <> 1 or stats."maxCombo" <> stats."correctCount" then
+      raise exception using errcode = '22023', message = 'Invalid untimed Smash result';
+    end if;
+  elsif abs(stats."elapsedMs" - stats."durationSeconds" * 1000) > 0.001 then
+    raise exception using errcode = '22023', message = 'Invalid Smash duration';
+  end if;
+
+  -- Use the configured timer for timed runs and allow a partial interval
+  -- plus the final failed attempt in untimed runs.
+  pace_ms := case when stats."durationSeconds" = 0 then stats."elapsedMs" else stats."durationSeconds" * 1000 end;
+  if stats."correctCount" > ceil(pace_ms / 250)
+     or stats."correctCount"::bigint + stats."missCount" > ceil(pace_ms / 100) + (stats."durationSeconds" = 0)::integer
+     or stats."maxCombo"::bigint * (stats."missCount"::bigint + 1) < stats."correctCount" then
+    raise exception using errcode = '22023', message = 'Invalid Smash answer counts or pace';
+  end if;
+
+  if stats."calculationScore" is distinct from public.calculate_ranking_score(
+    stats.level, stats."correctCount", stats."missCount", stats."maxCombo"
+  ) then
+    raise exception using errcode = '22023', message = 'Smash calculation score does not match result';
+  end if;
+
+  if jsonb_array_length(stats."chargeSteps") > least(stats."correctCount", 30) then
+    raise exception using errcode = '22023', message = 'Invalid Smash charge history';
+  end if;
+
+  -- By 300 seconds every field is full even without charge at Lv.1.
+  seconds := least(300, stats."elapsedMs" / 1000);
+  rate := 0.72::double precision + 0.10::double precision * (stats.level - 1);
+  cap := case when stats."lowPower" then 200 else 224 end;
+
+  -- The client stops tracking individual charge changes at power 300.
+  -- Replay that bounded prefix and integrate the same spawn progress.
+  for step in
+    select entry.*
+    from jsonb_array_elements(stats."chargeSteps") with ordinality as history(value, position)
+    cross join lateral jsonb_to_record(history.value) as entry(
+      "elapsedMs" double precision, combo integer, critical boolean
+    )
+    order by history.position
+  loop
+    step_elapsed_ms := step."elapsedMs";
+    if power >= 300 or (step_elapsed_ms between previous_elapsed_ms and stats."elapsedMs"
+        and step_count <= ceil(step_elapsed_ms / 100)
+        and step.combo in (1, last_combo + 1) and step.critical is not null) is not true then
+      raise exception using errcode = '22023', message = 'Invalid Smash charge history';
+    end if;
+
+    step_seconds := least(seconds, step_elapsed_ms / 1000);
+    progress := progress + multiplier * (
+      (rate * step_seconds + 0.010::double precision * (step_seconds ^ 2) / 2)
+      - (rate * previous_seconds + 0.010::double precision * (previous_seconds ^ 2) / 2)
+    );
+    previous_elapsed_ms := step_elapsed_ms;
+    previous_seconds := step_seconds;
+    step_count := step_count + 1;
+    prefix_critical := prefix_critical + step.critical::integer;
+    prefix_combo := greatest(prefix_combo, step.combo);
+    combo_breaks := combo_breaks + (last_combo > 0 and step.combo = 1)::integer;
+    last_combo := step.combo;
+    power := 10 * step_count + 5 * prefix_combo + 8 * prefix_critical;
+    multiplier := 1 + 0.5 * least(1, power::double precision / 300);
+  end loop;
+
+  if (power < 300 and step_count <> stats."correctCount")
+     or combo_breaks > stats."missCount"
+     or stats."maxCombo" not between prefix_combo and greatest(prefix_combo, last_combo + (stats."correctCount" - step_count))
+     or stats."criticalCount" not between prefix_critical and prefix_critical + (stats."correctCount" - step_count)
+     or (combo_breaks = stats."missCount" and stats."maxCombo" <> greatest(prefix_combo, last_combo + (stats."correctCount" - step_count))) then
+    raise exception using errcode = '22023', message = 'Smash charge history does not match result';
+  end if;
+
+  progress := progress + multiplier * (
+    (rate * seconds + 0.010::double precision * (seconds ^ 2) / 2)
+    - (rate * previous_seconds + 0.010::double precision * (previous_seconds ^ 2) / 2)
+  );
+  enemies := least(cap::double precision, enemies + floor(progress))::integer;
+  if stats."durationSeconds" = 0 then
+    power := 10 * stats."correctCount"::bigint + 5 * stats."maxCombo"::bigint + 8 * stats."criticalCount"::bigint;
+    return least(enemies, power / 15)::integer;
+  end if;
+  return enemies;
+end;
+$$;
+
+create function public.calculate_setsuna_ranking_score(p_stats jsonb)
+returns integer
+language plpgsql
+immutable
+strict
+set search_path = ''
+as $$
+declare
+  elapsed_ms double precision := (p_stats->>'elapsedMs')::double precision;
+  reactions jsonb := p_stats->'winReactionMs';
+  reaction jsonb;
+  reaction_ms double precision;
+  wins integer := 0;
+  minimum_ms double precision := 0;
+begin
+  if (elapsed_ms >= 0 and elapsed_ms < 'Infinity'::double precision
+      and jsonb_typeof(reactions) = 'array') is not true then
+    raise exception using errcode = '22023', message = 'Invalid Setsuna result';
+  end if;
+
+  -- Every regular win has a signal delay and an inter-round delay before
+  -- the final loss. Allow one millisecond per win for clock precision.
+  if jsonb_array_length(reactions)::bigint * 2749 > elapsed_ms then
+    raise exception using errcode = '22023', message = 'Invalid Setsuna pace';
+  end if;
+  for reaction in
+    select value from jsonb_array_elements(reactions) with ordinality order by ordinality
+  loop
+    if jsonb_typeof(reaction) <> 'number' then
+      raise exception using errcode = '22023', message = 'Invalid Setsuna win';
+    end if;
+    reaction_ms := reaction::double precision;
+    -- Match reactionLimit() and judgeDuel() for the number of prior regular wins.
+    if reaction_ms < 0 or reaction_ms >= greatest(650, 1500 - wins::bigint * 75) then
+      raise exception using errcode = '22023', message = 'Invalid Setsuna reaction time';
+    end if;
+    minimum_ms := minimum_ms + 2749 + reaction_ms;
+    wins := wins + 1;
+  end loop;
+  if minimum_ms > elapsed_ms then
+    raise exception using errcode = '22023', message = 'Invalid Setsuna pace';
+  end if;
+  return wins;
+end;
+$$;
+
+revoke all on function public.calculate_smash_ranking_score(jsonb), public.calculate_setsuna_ranking_score(jsonb)
+  from public, anon, authenticated;
+
+-- Retire the old signature so a client cannot bypass the result checks.
+drop function public.submit_play_ranking(text, text, integer, uuid);
+
+create function public.submit_play_ranking(
+  p_mode text, p_nickname text, p_score integer, p_device_id uuid, p_stats jsonb
+)
 returns table (id bigint, nickname text, score integer)
 language plpgsql
 security definer
@@ -199,18 +386,12 @@ as $$
 declare
   clean_nickname text := regexp_replace(p_nickname, '^[[:space:]　]+|[[:space:]　]+$', '', 'g');
   accepted_at timestamptz := statement_timestamp();
+  calculated_score integer;
 begin
   if p_mode is null or p_mode not in ('smash', 'setsuna')
-     or p_score is null or p_score < 0 or p_device_id is null then
+     or p_score is null or p_score < 0 or p_device_id is null
+     or jsonb_typeof(p_stats) is distinct from 'object' then
     raise exception using errcode = '22023', message = 'Invalid mode, score or device ID';
-  end if;
-
-  -- Untimed Smash runs can reach the field cap in src/lib/monsterHunt.ts.
-  -- The existing RPC receives only the final count for both modes.
-  -- Setsuna has no total time limit or finite win cap, so the count alone
-  -- cannot be used to validate its pace.
-  if p_mode = 'smash' and p_score > 224 then
-    raise exception using errcode = '22023', message = 'Invalid Smash KO count';
   end if;
 
   if clean_nickname is null or char_length(clean_nickname) not between 1 and 10
@@ -219,6 +400,14 @@ begin
        where strpos(lower(normalize(clean_nickname, NFKC)), lower(normalize(blocked.word, NFKC))) > 0
      ) then
     raise exception using errcode = '22023', message = 'Invalid nickname';
+  end if;
+
+  calculated_score := case p_mode
+    when 'smash' then public.calculate_smash_ranking_score(p_stats)
+    when 'setsuna' then public.calculate_setsuna_ranking_score(p_stats)
+  end;
+  if p_score is distinct from calculated_score then
+    raise exception using errcode = '22023', message = 'Score does not match result';
   end if;
 
   insert into public.play_ranking_cooldowns as cooldown (device_id, submitted_at)
@@ -233,16 +422,22 @@ begin
 
   return query
     insert into public.play_ranking_entries as entry (mode, nickname, score, submitted_at)
-    values (p_mode, clean_nickname, p_score, accepted_at)
+    values (p_mode, clean_nickname, calculated_score, accepted_at)
     returning entry.id, entry.nickname, entry.score;
 end;
 $$;
+
+revoke all on function public.submit_play_ranking(text, text, integer, uuid, jsonb)
+  from public, anon, authenticated;
+grant execute on function public.submit_play_ranking(text, text, integer, uuid, jsonb)
+  to anon, authenticated;
 
 commit;
 
 -- Optional cleanup. Review and run separately in SQL Editor if desired.
 -- The dojo table lacks max_combo, so use the largest possible combo as its
--- upper bound. The play table stores only the final KO/win count.
+-- upper bound. Historical Smash rows only have a KO count, so use the
+-- global field cap. Historical Setsuna rows lack the timings needed for cleanup.
 /*
 delete from public.score_attack_ranking_entries as entry
 where entry.correct_count > 60 * 4

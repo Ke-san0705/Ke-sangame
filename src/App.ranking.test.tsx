@@ -90,6 +90,11 @@ test('スマッシュは最終撃破数を任意で登録し、RPC未適用時�
   expect(fetchRanking.mock.calls[0]?.[0]).toMatch(/\/submit_play_ranking$/)
   expect(JSON.parse(String(fetchRanking.mock.calls[0]?.[1].body))).toMatchObject({
     p_mode: 'smash', p_score: 29, p_nickname: '計算好き',
+    p_stats: {
+      elapsedMs: 30_000, durationSeconds: 30, level: 1, correctCount: 0,
+      missCount: 0, maxCombo: 0, criticalCount: 0, calculationScore: 0,
+      lowPower: expect.any(Boolean), chargeSteps: [],
+    },
   })
 
   await act(async () => click('登録'))
@@ -99,7 +104,6 @@ test('スマッシュは最終撃破数を任意で登録し、RPC未適用時�
 
 test('刹那は連戦終了後に表示した抜き数で登録できる', async () => {
   vi.spyOn(Math, 'random').mockReturnValue(0)
-  vi.spyOn(performance, 'now').mockReturnValue(1000)
   const fetchRanking = vi.fn<(url: string, options: RequestInit) => Promise<Response>>(async () =>
     Response.json([{ id: 1, nickname: '剣士1', score: 1 }]),
   )
@@ -130,6 +134,10 @@ test('刹那は連戦終了後に表示した抜き数で登録できる', async
   expect(fetchRanking.mock.calls[0]?.[0]).toMatch(/\/submit_play_ranking$/)
   expect(JSON.parse(String(fetchRanking.mock.calls[0]?.[1].body))).toMatchObject({
     p_mode: 'setsuna', p_score: 1, p_nickname: '剣士1',
+    p_stats: {
+      elapsedMs: 2 * SETSUNA.wait.minMs + setsunaFinishMs + SETSUNA.betweenRoundsMs,
+      winReactionMs: [0],
+    },
   })
 
   await act(async () => click('ランキングを見る'))
