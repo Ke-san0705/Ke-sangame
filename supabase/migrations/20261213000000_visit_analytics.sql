@@ -15,6 +15,8 @@ create table if not exists public.visit_days (
 alter table public.visit_days enable row level security;
 revoke all on public.visit_days from public, anon, authenticated;
 
+-- 訪問を記録する。日付はサーバー側でJSTの今日に決定する（クライアント申告は受けない）。
+-- 同日・同端末の再送は主キー競合で無視される（冪等）。
 create or replace function public.record_visit(p_device_id uuid)
 returns void
 language plpgsql
@@ -32,6 +34,8 @@ begin
 end;
 $$;
 
+-- 集計を返す: 今日の訪問端末数、累計の訪問端末数（全期間のユニーク端末）、
+-- 直近14日の日別訪問端末数（訪問ゼロの日も0で含める）。
 create or replace function public.get_visit_stats()
 returns jsonb
 language sql
@@ -69,7 +73,7 @@ as $$
 $$;
 
 revoke all on function public.record_visit(uuid) from public, anon, authenticated;
-revoke all on function public.get_visit_stats() to anon, authenticated;
+revoke all on function public.get_visit_stats() from public, anon, authenticated;
 grant execute on function public.record_visit(uuid) to anon, authenticated;
 grant execute on function public.get_visit_stats() to anon, authenticated;
 
