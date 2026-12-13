@@ -63,6 +63,14 @@ button[aria-pressed="true"],
   padding: 24px 24px 48px;
 }
 
+.visit-count {
+  display: block;
+  margin-top: 12px;
+  text-align: center;
+  font-size: 12px;
+  opacity: 0.7;
+}
+
 .top-header {
   display: grid;
   gap: 8px;

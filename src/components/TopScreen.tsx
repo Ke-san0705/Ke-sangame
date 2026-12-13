@@ -20,6 +20,7 @@ const abortNotices: Record<PlayAbortReason, string> = {
 }
 
 type TopScreenProps = {
+  visitors?: number | null
   mode: PlayMode
   replayRecords: ReplayRecords
   presentation: GamePresentation
@@ -63,6 +64,7 @@ const scoreAttackSetupSteps = [domainsSelector, levelsSelector, startSelector]
 const setsunaSetupSteps = [levelsSelector, startSelector]
 
 export function TopScreen({
+  visitors,
   mode, replayRecords, presentation, showSettings, abortReason, chooseGenre, onDomainChange, onBack, onPresentationChange, setsunaDifficulty, onSetsunaDifficultyChange,
   autoConfirm, onAutoConfirmChange, volume, onVolumeChange, muted, onToggleMute, onModeChange, onStart, onRanking, onSetsunaRematch,
 }: TopScreenProps) {
@@ -320,6 +322,9 @@ export function TopScreen({
           <span>{`累計KO数 ${replayRecords.totalKoCount.toLocaleString('ja-JP')}`}</span>
           <span>{`最多撃破数 ${replayRecords.bestKoCount.toLocaleString('ja-JP')}`}</span>
         </p>
+      )}
+      {!showSettings && visitors != null && (
+        <small className="visit-count">今日の訪問: {visitors}人</small>
       )}
     </main>
   )

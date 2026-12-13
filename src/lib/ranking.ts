@@ -1,3 +1,4 @@
+import { getDeviceId, supabaseConfig } from './supabase'
 import type { DojoDomain } from './dojoQuestions'
 import type { Level } from './question-generator'
 import { defaultScoreAttackLevel, getScoreAttackDay } from './scoreAttack'
@@ -32,7 +33,6 @@ export class RankingError extends Error {}
 
 class ScoreAttackLevelUnavailable extends RankingError {}
 
-const deviceKey = 'ke-sangame:ranking-device'
 // Keep this list in sync with the seed values in ranking_blocked_words.
 const blockedWords = ['死ね', 'しね', '殺す', 'ころす', 'バカ', 'ばか', 'fuck', 'shit']
 
@@ -58,14 +58,8 @@ export function nicknameError(nickname: string): string | null {
   return null
 }
 
-function rankingConfig() {
-  const url = import.meta.env.VITE_SUPABASE_URL?.trim().replace(/\/+$/, '')
-  const key = import.meta.env.VITE_SUPABASE_ANON_KEY?.trim()
-  return url && key ? { url, key } : null
-}
-
 export function rankingConfigured(): boolean {
-  return rankingConfig() !== null
+  return supabaseConfig() !== null
 }
 
 async function rankingRpc(
@@ -73,7 +67,7 @@ async function rankingRpc(
   params: Record<string, string | number | PlayRankingResult['stats']>,
   signal?: AbortSignal,
 ): Promise<RankingEntry[]> {
-  const config = rankingConfig()
+  const config = supabaseConfig()
   if (!config || !navigator.onLine) throw new RankingError('ランキングに接続できません。')
 
   const timeout = AbortSignal.timeout(10_000)
@@ -100,15 +94,6 @@ async function rankingRpc(
 
 export function getPlayRankings(mode: PlayRankingMode, signal: AbortSignal) {
   return rankingRpc('get_play_rankings', { p_mode: mode }, signal)
-}
-
-function getDeviceId() {
-  let deviceId = localStorage.getItem(deviceKey)
-  if (!deviceId) {
-    deviceId = crypto.randomUUID()
-    localStorage.setItem(deviceKey, deviceId)
-  }
-  return deviceId
 }
 
 export async function submitPlayRanking({ mode, score, stats }: PlayRankingResult, nickname: string) {

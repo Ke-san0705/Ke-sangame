@@ -51,7 +51,12 @@ function subscribeOnline(onChange: () => void) {
 
 const isOnline = () => navigator.onLine
 
-export function App() {
+export function App({ visitCount }: { visitCount?: Promise<number | null> }) {
+  const [visitors, setVisitors] = useState<number | null>(null)
+  useEffect(() => {
+    void visitCount?.then(setVisitors)
+  }, [visitCount])
+
   const [autoConfirm, setAutoConfirm] = useState(readAutoConfirm)
   const [muted, setMuted] = useState(readMuted)
   const [volume, setVolume] = useState(readVolume)
@@ -232,6 +237,7 @@ export function App() {
 
     return (
       <TopScreen
+        visitors={visitors}
         mode={presentation === 'scoreAttack' ? scoreAttackMode : mode}
         replayRecords={readReplayRecords()}
         presentation={presentation}
