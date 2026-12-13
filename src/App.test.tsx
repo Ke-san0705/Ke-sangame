@@ -775,3 +775,13 @@ test.each([true, false])('刹那の自動確定が %s のときに対応する�
   }
   expect(screen.getByText('勝利')).toBeTruthy()
 })
+
+test.each([0, 7, null])('トップで訪問数を取得できた場合だけ表示する (%s)', async count => {
+  const visitCount = Promise.resolve(count)
+  render(<App visitCount={visitCount} />)
+  await act(async () => { await visitCount })
+  expect(screen.queryByText(/^今日の訪問:/)?.textContent)
+    .toBe(count === null ? undefined : `今日の訪問: ${count}人`)
+  click('計算道場')
+  expect(screen.queryByText(/^今日の訪問:/)).toBeNull()
+})
