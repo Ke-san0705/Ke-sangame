@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /Ke-sangame/
+Sitemap: https://ke-san0705.github.io/Ke-sangame/sitemap.xml

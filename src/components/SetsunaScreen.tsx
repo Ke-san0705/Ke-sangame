@@ -1,3 +1,4 @@
+import { ShareResultButton } from './ShareResultButton'
 import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
 import { DEFAULT_AUTO_CONFIRM, matchesAnswerDigitCount } from '../lib/autoConfirm'
@@ -51,6 +52,9 @@ export function SetsunaScreen({ difficulty, rematch = false, autoConfirm = DEFAU
   const playing = finishPlaying && !reducedEffects
   const waiting = !ready && !signal && result === null
   const won = result?.outcome === 'win'
+  const duelScore = rematch
+    ? `個別再戦 ${won ? '勝利' : '敗北'}${result?.reactionMs != null ? ' ' + formatReaction(result.reactionMs) : ''}`
+    : defeated + '人抜き'
   const completed = result !== null && (!won || rematch) && !playing
   const canPause = won && !rematch && !playing
   const showReplay = Boolean(result) && (!won || rematch)
@@ -321,6 +325,7 @@ export function SetsunaScreen({ difficulty, rematch = false, autoConfirm = DEFAU
                 : <SetsunaRecords best={best} rank={setsunaRank(difficulty, best, strongRecord)} />
             )}
             {!playing && result.rankingStats && renderRanking?.(defeated, result.rankingStats)}
+            {completed && <ShareResultButton mode="setsuna" score={duelScore} />}
           </div>
         )}
         {!ready && (!result || playing) && (

@@ -272,3 +272,7 @@
 .result-review-expression {
   overflow-x: auto;
 }
+
+.result-actions .result-share {
+  grid-column: 1 / -1;
+}

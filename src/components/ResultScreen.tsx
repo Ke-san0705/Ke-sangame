@@ -1,3 +1,4 @@
+import { ShareResultButton } from './ShareResultButton'
 import { useMenuNavigation } from '../lib/useMenuNavigation'
 import { QuestionExpression } from './QuestionExpression'
 import type { GameResult } from './GameScreen'
@@ -41,6 +42,7 @@ export function ResultScreen({
         <div className="result-actions">
           <button type="button" className="result-replay" onClick={onReplay}>もう1回</button>
           <button type="button" className="result-back" onClick={onBack}>モード選択に戻る</button>
+          <ShareResultButton mode={scoreAttack ? 'scoreAttack' : 'calculation'} score={score + ' pt'} />
         </div>
         {scoreAttack && !playedOnline && <p className="result-ranking-status">オフラインでのプレイは自己ベストのみ対象です。</p>}
         {scoreAttack && playedOnline && rankingConfigured() && (
