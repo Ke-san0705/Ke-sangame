@@ -1,3 +1,4 @@
+import { LearningScreen } from './components/LearningScreen'
 import { ShareResultButton } from './components/ShareResultButton'
 import type { PlayAbortReason } from './lib/usePlayAbort'
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
@@ -32,7 +33,7 @@ const questionModes = {
 } satisfies Record<GameMode['operation'], QuestionMode>
 
 type Screen =
-  | { name: 'top' | 'genre' }
+  | { name: 'top' | 'genre' | 'learning' }
   | { name: 'setup'; abortReason?: PlayAbortReason }
   | { name: 'setsuna'; attempt: number; rematch: boolean }
   | { name: 'game'; mode: PlayMode; skipCountdown: boolean; bestCurve?: number[]; scoreAttackDay?: string }
@@ -148,6 +149,7 @@ export function App({ visitCount }: { visitCount?: Promise<number | null> }) {
   )
 
   function renderScreen() {
+    if (screen.name === 'learning') return <LearningScreen onBack={goBack} />
     if (screen.name === 'setsuna') {
       return (
         <SetsunaScreen
@@ -285,6 +287,7 @@ export function App({ visitCount }: { visitCount?: Promise<number | null> }) {
           else if (presentation === 'scoreAttack') startGame(scoreAttackMode)
           else startGame(presentation === 'monster' ? { ...mode, domain: 'arithmetic' } : mode)
         }}
+        onLearning={() => setScreen({ name: 'learning' })}
         onRanking={() => openRanking({ mode: 'smash' })}
       />
     )

@@ -1,3 +1,4 @@
+import { LearningRun, subjectFor } from '../lib/learning'
 import { GeometryFigure } from './GeometryFigure'
 import { QuestionExpression } from './QuestionExpression'
 import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react'
@@ -60,8 +61,16 @@ type GameScreenProps = DojoQuestionOptions & {
 
 export function GameScreen({
   domain = 'arithmetic', scoreAttackDay, geometryMode, algebraMode, calculusMode, level, mode, duration, skipCountdown = false, showMonsterBattle = false, lowPower = false,
-  autoConfirm = DEFAULT_AUTO_CONFIRM, bestCurve, onSound, onPlayAbort, onFinish,
+  autoConfirm = DEFAULT_AUTO_CONFIRM, bestCurve, onSound, onPlayAbort, onFinish: reportResult,
 }: GameScreenProps) {
+  const [learning] = useState(() => new LearningRun())
+  const subject = subjectFor(domain, mode)
+  const playElapsed = useRef(0)
+  function onFinish(result: GameResult) {
+    learning.save(subject, level, playElapsed.current)
+    reportResult(result)
+  }
+
   const presentation = showMonsterBattle ? 'monster' : scoreAttackDay === undefined ? 'calculation' : 'scoreAttack'
   const accuracyMode = duration === 'accuracy'
   const reducedEffects = useReducedEffects()
@@ -166,8 +175,9 @@ export function GameScreen({
       reviewQuestions: reviewQuestions.current,
       averageAnswerSeconds: correctCount === 0 ? 0 : totalCorrectAnswerMs.current / correctCount / 1000,
     }
+    const elapsed = Math.min(performance.now(), deadline.current) - gameStartedAt.current
+    playElapsed.current = elapsed
     if (showMonsterBattle) {
-      const elapsed = Math.min(performance.now(), deadline.current) - gameStartedAt.current
       const charge = { power: calculateCharge(finalCounts), criticalCount: finalCounts.criticalCount }
       const enemies = huntEnemies(elapsed, level, finalCounts.huntCharge, limitHuntSprites)
       const smashRankingStats: SmashRankingStats = {
@@ -231,6 +241,7 @@ export function GameScreen({
         updateAnswer('')
         return
       case 'pass': {
+        learning.record(currentQuestion.current, subject, null)
         recordAnswer('passCount')
         currentQuestionResolved.current = true
         recordReviewQuestion('pass')
@@ -261,6 +272,7 @@ export function GameScreen({
         updateAnswer('')
         if (isCorrectAnswer(currentQuestion.current, answer)) {
           const elapsedMs = Math.max(0, answerTime - questionStartedAt.current)
+          learning.record(currentQuestion.current, subject, elapsedMs)
           totalCorrectAnswerMs.current += elapsedMs
           if (correctPerSecond.current) {
             // 配列の各要素は、その経過秒に到達した時点の累積正解数になる。
@@ -278,6 +290,7 @@ export function GameScreen({
           }
         } else {
           onSound?.('incorrect')
+          learning.record(currentQuestion.current, subject, null)
           recordAnswer('incorrectCount')
           wrongAnswers.current.push(answer)
           if (accuracyMode) {

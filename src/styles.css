@@ -769,3 +769,56 @@ button[aria-pressed="true"],
 :where(main, dialog) {
   font-variant-numeric: tabular-nums;
 }
+
+.learning {
+  max-width: 480px;
+  margin: auto;
+  padding: 20px;
+  overflow-wrap: anywhere;
+}
+
+.learning header,
+.learning form {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.learning button {
+  padding-inline: 16px;
+}
+
+.learning .ranking-button {
+  inline-size: auto;
+}
+
+.learning input {
+  min-width: 0;
+  flex: 1;
+  padding: 10px;
+  font-size: 20px;
+}
+
+.learning table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: right;
+}
+
+.learning th:first-child {
+  text-align: left;
+}
+
+.learning th,
+.learning td,
+.learning article {
+  padding: 12px 4px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.learning time {
+  float: right;
+  font-size: 13px;
+  color: var(--color-muted);
+}

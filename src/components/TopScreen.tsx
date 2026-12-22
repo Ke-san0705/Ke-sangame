@@ -41,6 +41,7 @@ type TopScreenProps = {
   onToggleMute: () => void
   onModeChange: (mode: PlayMode) => void
   onStart: () => void
+  onLearning?: () => void
   onRanking: () => void
 }
 
@@ -66,7 +67,7 @@ const setsunaSetupSteps = [levelsSelector, startSelector]
 export function TopScreen({
   visitors,
   mode, replayRecords, presentation, showSettings, abortReason, chooseGenre, onDomainChange, onBack, onPresentationChange, setsunaDifficulty, onSetsunaDifficultyChange,
-  autoConfirm, onAutoConfirmChange, volume, onVolumeChange, muted, onToggleMute, onModeChange, onStart, onRanking, onSetsunaRematch,
+  autoConfirm, onAutoConfirmChange, volume, onVolumeChange, muted, onToggleMute, onModeChange, onStart, onLearning, onRanking, onSetsunaRematch,
 }: TopScreenProps) {
   const { min, max, step } = SOUND_CONFIG.volumeControl
   const setsuna = showSettings && presentation === 'setsuna' ? {
@@ -137,6 +138,7 @@ export function TopScreen({
               aria-valuetext={`${volumePercent}%`}
               onChange={(event) => onVolumeChange(event.currentTarget.valueAsNumber / max)} />
           </label>
+          {!showSettings && onLearning && <button type="button" onClick={onLearning}>記録</button>}
           <button type="button" className="ranking-button" onClick={onRanking}>ランキング</button>
         </div>
         <button type="button" className="auto-confirm-button" aria-pressed={autoConfirm}
