@@ -1,3 +1,4 @@
+import { ShareResultButton } from './components/ShareResultButton'
 import type { PlayAbortReason } from './lib/usePlayAbort'
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { flushSync } from 'react-dom'
@@ -211,6 +212,7 @@ export function App({ visitCount }: { visitCount?: Promise<number | null> }) {
           <div className="result-actions">
             <button type="button" className="result-replay" onClick={() => startGame(screen.mode, true)}>もう1回</button>
             <button type="button" className="result-back" onClick={goBack}>モード選択に戻る</button>
+            <ShareResultButton mode="monster" score={screen.koCount + '体撃破'} />
           </div>
           {renderPlayRegistration({ mode: 'smash', score: screen.koCount, stats: screen.stats })}
         </main>
