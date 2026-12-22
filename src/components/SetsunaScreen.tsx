@@ -1,3 +1,4 @@
+import { LearningRun } from '../lib/learning'
 import { ShareResultButton } from './ShareResultButton'
 import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
@@ -33,6 +34,8 @@ type SetsunaScreenProps = {
 }
 
 export function SetsunaScreen({ difficulty, rematch = false, autoConfirm = DEFAULT_AUTO_CONFIRM, onBack, onAbort = onBack, onPlayAbort, onReplay, renderRanking, onSound }: SetsunaScreenProps) {
+  const [learning] = useState(() => new LearningRun())
+  const runElapsed = useRef(0)
   const [defeated, setDefeated] = useState(0)
   const [strongEnemy, setStrongEnemy] = useState(rematch)
   const [ready, setReady] = useState(rematch)
@@ -109,6 +112,7 @@ export function SetsunaScreen({ difficulty, rematch = false, autoConfirm = DEFAU
 
   // An interrupted run discards its pending records, including completed rounds.
   const saveRun = useEffectEvent(() => {
+    learning.save('setsuna', { easy: 1, normal: 2, hard: 3 }[difficulty], runElapsed.current)
     if (fastestWin.current !== null) {
       setBest(saveSetsunaBest(fastestWin.current, defeated, difficulty))
       fastestWin.current = null
@@ -125,6 +129,10 @@ export function SetsunaScreen({ difficulty, rematch = false, autoConfirm = DEFAU
   function settle(outcome: RoundResult['outcome'], reactionMs: number | null = null) {
     if (settled.current) return
     settled.current = true
+    runElapsed.current = performance.now() - runStart.current
+    const operations = { '＋': 'addition', '−': 'subtraction', '×': 'multiplication', '÷': 'division' } as const
+    const symbol = duel.expression.split(' ')[1] as keyof typeof operations
+    learning.record({ expression: duel.expression, answer: String(duel.answer) }, operations[symbol], reactionMs)
     if (outcome === 'win' && !strongEnemy && reactionMs !== null) winReactionMs.current.push(reactionMs)
     const rankingStats = outcome === 'win' || rematch ? undefined : {
       elapsedMs: performance.now() - runStart.current,
