@@ -1,3 +1,5 @@
+import { calculateScore } from './score'
+import { reactionLimit } from './setsuna'
 import { getDeviceId, supabaseConfig } from './supabase'
 import type { DojoDomain } from './dojoQuestions'
 import type { Level } from './question-generator'
@@ -96,7 +98,51 @@ export function getPlayRankings(mode: PlayRankingMode, signal: AbortSignal) {
   return rankingRpc('get_play_rankings', { p_mode: mode }, signal)
 }
 
-export async function submitPlayRanking({ mode, score, stats }: PlayRankingResult, nickname: string) {
+// Keep in sync with 20261225000000_ranking_limits.sql and the RPC pace checks.
+const maxElapsedMs = 3_600_000
+
+function validAnswers(ms: number, untimed: boolean, correct: number, misses: number, combo: number) {
+  return [correct, misses, combo].every(n => Number.isSafeInteger(n) && n >= 0)
+    && correct <= Math.ceil(ms / 250)
+    && correct + misses <= Math.ceil(ms / 100) + Number(untimed)
+    && combo <= correct && combo * (misses + 1) >= correct
+    && (!untimed || (misses === 1 && combo === correct))
+}
+
+function validPlay({ mode, score, stats }: PlayRankingResult) {
+  const { elapsedMs } = stats
+  if (!Number.isSafeInteger(score) || score < 0 || !Number.isFinite(elapsedMs)
+    || elapsedMs < 0 || elapsedMs > maxElapsedMs) return false
+
+  if (mode === 'setsuna') {
+    const { winReactionMs } = stats
+    if (score !== winReactionMs.length || score * 2749 > elapsedMs) return false
+    let minimum = 0
+    for (const [wins, ms] of winReactionMs.entries()) {
+      if (!Number.isFinite(ms) || ms < 0 || ms >= reactionLimit(wins)) return false
+      minimum += 2749 + ms
+    }
+    return minimum <= elapsedMs
+  }
+
+  const { durationSeconds, correctCount, missCount, maxCombo, criticalCount, chargeSteps, level } = stats
+  const untimed = durationSeconds === 0
+  const ms = untimed ? elapsedMs : durationSeconds * 1000
+  return [0, 30, 60, 120].includes(durationSeconds) && Math.abs(ms - elapsedMs) <= 0.001
+    && score <= (stats.lowPower ? 200 : 224)
+    && validAnswers(ms, untimed, correctCount, missCount, maxCombo)
+    && Number.isInteger(criticalCount) && criticalCount >= 0 && criticalCount <= correctCount
+    && chargeSteps.length <= Math.min(correctCount, 30)
+    && chargeSteps.every(step => step.elapsedMs >= 0 && step.elapsedMs <= elapsedMs
+      && Number.isInteger(step.combo) && step.combo > 0 && step.combo <= maxCombo)
+    && stats.calculationScore === calculateScore({
+      level, correctCount, incorrectCount: missCount, passCount: 0, maxCombo,
+    }).score
+}
+
+export async function submitPlayRanking(result: PlayRankingResult, nickname: string) {
+  if (!validPlay(result)) throw new RankingError('この記録は登録できません。')
+  const { mode, score, stats } = result
   const entries = await rankingRpc('submit_play_ranking', {
     p_mode: mode,
     p_nickname: nickname,
@@ -124,6 +170,10 @@ export async function submitScoreAttackScore(
 ) {
   if (day !== getScoreAttackDay()) {
     throw new RankingError('日付が変わったため、このスコアは登録できません。')
+  }
+  if (!validAnswers(60_000, false, correctCount, missCount, maxCombo)
+    || score !== calculateScore({ level, correctCount, incorrectCount: missCount, passCount: 0, maxCombo }).score) {
+    throw new RankingError('この記録は登録できません。')
   }
   const entries = await rankingRpc('submit_score_attack_score', {
     p_day: day,
