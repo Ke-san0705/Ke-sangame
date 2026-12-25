@@ -129,6 +129,8 @@ test('刹那は連戦終了後に表示した抜き数で登録できる', async
   const nickname = screen.getByRole('textbox', { name: 'ニックネーム' })
   expect(fireEvent.keyDown(nickname, { key: '1' })).toBe(true)
   expect(fireEvent.keyDown(nickname, { key: 'Enter' })).toBe(true)
+  expect(fireEvent.keyDown(nickname, { key: 'r' })).toBe(true)
+  expect(fireEvent.keyDown(nickname, { key: 'Escape' })).toBe(true)
   fireEvent.change(nickname, { target: { value: '剣士1' } })
   await act(async () => click('登録'))
   expect(fetchRanking.mock.calls[0]?.[0]).toMatch(/\/submit_play_ranking$/)

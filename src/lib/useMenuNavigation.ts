@@ -53,6 +53,8 @@ function directionalControl(controls: HTMLElement[], current: HTMLElement, [x, y
 }
 
 type MenuNavigationOptions = {
+  onRanking?: () => void
+  defaultEnter?: boolean
   initial: string
   onBack?: (control: HTMLElement | null, root: HTMLElement) => void
   afterConfirm?: (control: HTMLElement, root: HTMLElement) => void
@@ -60,7 +62,7 @@ type MenuNavigationOptions = {
 }
 
 export function useMenuNavigation({
-  initial, onBack, afterConfirm, enabled = true,
+  initial, onRanking, defaultEnter, onBack, afterConfirm, enabled = true,
 }: MenuNavigationOptions) {
   const ref = useRef<HTMLElement>(null)
 
@@ -83,6 +85,15 @@ export function useMenuNavigation({
     const controls = menuControls(dialog ?? root)
     const current = controls.find((control) => control === active)
 
+    if (!dialog && onRanking && (key === 'r' || key === 'escape')) {
+      if (current?.matches('select, input')) return
+      event.preventDefault()
+      if (!event.repeat) {
+        if (key === 'r') onRanking()
+        else onBack?.(current ?? null, root)
+      }
+      return
+    }
     if (key === 'backspace') {
       event.preventDefault()
       if (event.repeat) return
@@ -95,6 +106,10 @@ export function useMenuNavigation({
       event.preventDefault()
       if (event.repeat) return
       if (!current) {
+        if (!dialog && defaultEnter) {
+          root.querySelector<HTMLElement>(initial)?.click()
+          return
+        }
         focusMenuChoice(dialog ?? root, dialog ? 'button' : initial)
         return
       }

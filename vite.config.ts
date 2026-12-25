@@ -12,7 +12,7 @@ export default defineConfig({
       injectRegister: 'script',
       includeAssets: [
         'monsters/*.png', 'stages/*.jpg',
-        'assets/initial/characters/{samurai,enemy-swordsman}.png',
+        'assets/initial/characters/{samurai,enemy-swordsman,swordmaster}.png',
         'assets/initial/backgrounds/sunset-plain/*.png',
       ],
       manifest: {

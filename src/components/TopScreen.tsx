@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { DailyButton } from './DailyButton'
 import type { PlayAbortReason } from '../lib/usePlayAbort'
 import { readSetsunaBest } from '../lib/setsuna'
@@ -21,6 +22,7 @@ const abortNotices: Record<PlayAbortReason, string> = {
 }
 
 type TopScreenProps = {
+  installGuide?: ReactNode
   visitors?: number | null
   mode: PlayMode
   replayRecords: ReplayRecords
@@ -69,7 +71,7 @@ const setsunaSetupSteps = [levelsSelector, startSelector]
 export function TopScreen({
   visitors,
   mode, replayRecords, presentation, showSettings, abortReason, chooseGenre, onDomainChange, onBack, onPresentationChange, setsunaDifficulty, onSetsunaDifficultyChange,
-  autoConfirm, onAutoConfirmChange, volume, onVolumeChange, muted, onToggleMute, onModeChange, onDaily, onStart, onLearning, onRanking, onSetsunaRematch,
+  installGuide, autoConfirm, onAutoConfirmChange, volume, onVolumeChange, muted, onToggleMute, onModeChange, onDaily, onStart, onLearning, onRanking, onSetsunaRematch,
 }: TopScreenProps) {
   const { min, max, step } = SOUND_CONFIG.volumeControl
   const setsuna = showSettings && presentation === 'setsuna' ? {
@@ -83,10 +85,10 @@ export function TopScreen({
   const availableDomains = monster ? monsterDomains : undefined
   const arithmetic = domain === 'arithmetic'
   const unavailable = !setsuna && !dojoQuestionGenerators[domain]
-  const initial = !showSettings ? '.mode-card'
+  const initial = !showSettings ? '.quick-start'
     : chooseGenre || scoreAttack ? domainsSelector : levelsSelector
   const menuRef = useMenuNavigation({
-    initial,
+    initial, defaultEnter: !showSettings,
     onBack: (control, root) => {
       if (!showSettings) return
       const step = setupSteps.findIndex((selector) => control?.matches(selector))
@@ -161,6 +163,11 @@ export function TopScreen({
         )}
       </header>
 
+      {!showSettings && (
+        <button className="quick-start" type="button" onClick={onStart} disabled={unavailable}>
+          {presentations[presentation]}を開始 <kbd>Enter</kbd>
+        </button>
+      )}
       {abortReason && <p role="status">{abortNotices[abortReason]}</p>}
 
       {!showSettings && (
@@ -184,6 +191,7 @@ export function TopScreen({
       )}
 
       {!showSettings && onDaily && <DailyButton onStart={onDaily} />}
+      {!showSettings && installGuide}
 
       {showSettings && (setsuna ? (
         <section className="setsuna-setup" aria-labelledby="setsuna-difficulty">
