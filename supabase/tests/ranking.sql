@@ -175,4 +175,33 @@ begin
 end;
 $$;
 
+-- Boundary submissions use separate devices so cooldowns cannot mask errors.
+do $$
+begin
+  perform public.submit_ranking_score('正確', 'add', 1, 0, 14400, 1, 14400, gen_random_uuid());
+  begin
+    perform public.submit_ranking_score('正確', 'add', 1, 0, 14401, 1, 14401, gen_random_uuid());
+    raise exception 'Accuracy count above limit accepted';
+  exception when invalid_parameter_value then null;
+  end;
+
+  perform public.submit_play_ranking('setsuna', '刹那', 1, gen_random_uuid(),
+    '{"elapsedMs":3600000,"winReactionMs":[100]}');
+  begin
+    perform public.submit_play_ranking('setsuna', '刹那', 1, gen_random_uuid(),
+      '{"elapsedMs":3600001,"winReactionMs":[100]}');
+    raise exception 'Setsuna duration above limit accepted';
+  exception when invalid_parameter_value then null;
+  end;
+
+  begin
+    perform public.submit_play_ranking('smash', 'テスト', 0, gen_random_uuid(),
+      '{"elapsedMs":3600001,"durationSeconds":0,"level":1,"correctCount":0,"missCount":1,
+        "maxCombo":0,"criticalCount":0,"calculationScore":-20,"lowPower":false,"chargeSteps":[]}');
+    raise exception 'Smash duration above limit accepted';
+  exception when invalid_parameter_value then null;
+  end;
+end;
+$$;
+
 rollback;
