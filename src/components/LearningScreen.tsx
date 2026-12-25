@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { courseLabel, curriculum, dailyGoal, dailyProgress, nextLesson } from '../lib/curriculum'
+import { useEffect, useState } from 'react'
 import { mastery, readLearning, resolveMistake, subjects } from '../lib/learning'
 import { isCorrectAnswer } from '../lib/question-generator'
 import { GeometryFigure } from './GeometryFigure'
@@ -6,6 +7,13 @@ import { QuestionExpression } from './QuestionExpression'
 
 export function LearningScreen({ onBack }: { onBack: () => void }) {
   const [records] = useState(readLearning)
+  const [today, setToday] = useState(() => new Date())
+  useEffect(() => {
+    const midnight = new Date(today)
+    midnight.setHours(24, 0, 0, 0)
+    const timer = window.setTimeout(() => setToday(new Date()), midnight.getTime() - Date.now())
+    return () => window.clearTimeout(timer)
+  }, [today])
   const [remaining, setRemaining] = useState(records.mistakes)
   const [review, setReview] = useState(false)
   const [answer, setAnswer] = useState('')
@@ -46,9 +54,27 @@ export function LearningScreen({ onBack }: { onBack: () => void }) {
   }
 
   const rows = mastery(records.plays)
+  const lesson = nextLesson(records.plays, rows)
+  const { correct, streak } = dailyProgress(records.plays, today)
   return (
     <main className="learning">
       <header><h1>記録</h1><button onClick={onBack}>トップに戻る</button></header>
+      <article>
+        <strong>今日の目標</strong> · 連続{streak}日
+        <p>正解 {correct} / {dailyGoal}問 {correct >= dailyGoal && <strong>達成！</strong>}</p>
+        <progress aria-label="今日の正解数" value={Math.min(correct, dailyGoal)} max={dailyGoal} />
+      </article>
+      <h2>次はこれ</h2>
+      <p>道場 · {lesson.subject} Lv.{lesson.level}（{lesson.grade}）</p>
+      <details>
+        <summary>学年の目安</summary>
+        {curriculum.map(({ grade, courses }) => (
+          <article key={grade}>
+            <strong>{grade}</strong>
+            <div>{courses.map(courseLabel).join('、')}</div>
+          </article>
+        ))}
+      </details>
       <button className="ranking-button" disabled={!remaining.length}
         onClick={() => setReview(true)}>間違い復習（{remaining.length}問）</button>
       <p role="status">{message}</p>
