@@ -822,3 +822,15 @@ button[aria-pressed="true"],
   font-size: 13px;
   color: var(--color-muted);
 }
+
+.learning progress {
+  width: 100%;
+}
+
+.learning details {
+  margin-bottom: 20px;
+}
+
+.learning summary {
+  cursor: pointer;
+}

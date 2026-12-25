@@ -8,7 +8,7 @@ export const subjects = {
 } as const
 type Subject = keyof typeof subjects
 type Stats = { operation: Subject; correct: number; misses: number; correctMs: number }
-type Play = {
+export type Play = {
   operation: Subject
   level: number
   at: number
