@@ -26,7 +26,7 @@ type ResultScreenProps = {
 export function ResultScreen({
   result, daily, personalBest, mode, scoreAttackDay, playedOnline, online, onViewRanking, onReplay, onBack,
 }: ResultScreenProps) {
-  const menuRef = useMenuNavigation({ initial: '.result-replay', onBack })
+  const menuRef = useMenuNavigation({ initial: '.result-replay', defaultEnter: true, onBack, onRanking: onViewRanking })
   const {
     correctCount, missCount, accuracy, score, averageAnswerSeconds, reviewQuestions,
     maxCombo,

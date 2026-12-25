@@ -1,3 +1,4 @@
+import { useInstallGuide } from './lib/useInstallGuide'
 import { dailyMode, finishDaily } from './lib/daily'
 import { LearningScreen } from './components/LearningScreen'
 import { ShareResultButton } from './components/ShareResultButton'
@@ -66,6 +67,7 @@ export function App({ visitCount }: { visitCount?: Promise<number | null> }) {
   const [sound] = useState(() => createSoundEffects(volume))
   useEffect(() => sound.dispose, [sound])
 
+  const installGuide = useInstallGuide()
   const [presentation, setPresentation] = useState(readGamePresentation)
   const [setsunaDifficulty, setSetsunaDifficulty] = useState(defaultSetsunaDifficulty)
   const [scoreAttackLevel, setScoreAttackLevel] = useState(defaultScoreAttackLevel)
@@ -114,7 +116,8 @@ export function App({ visitCount }: { visitCount?: Promise<number | null> }) {
   // Unmount gameplay and clear its timers before another blur or visibilitychange can arrive.
   const abortActivePlay = (reason: PlayAbortReason) => flushSync(() => abortGame(reason))
   const huntResultMenu = useMenuNavigation({
-    initial: '.result-replay', enabled: screen.name === 'huntResult', onBack: goBack,
+    onRanking: () => openRanking({ mode: 'smash' }),
+    initial: '.result-replay', defaultEnter: true, enabled: screen.name === 'huntResult', onBack: goBack,
   })
 
   const startSetsuna = (attempt = 0, rematch = false) => {
@@ -157,6 +160,7 @@ export function App({ visitCount }: { visitCount?: Promise<number | null> }) {
       return (
         <SetsunaScreen
           key={screen.attempt}
+          onRanking={() => openRanking({ mode: 'setsuna' })}
           difficulty={setsunaDifficulty}
           onBack={goBack}
           onAbort={() => abortGame()}
@@ -247,6 +251,7 @@ export function App({ visitCount }: { visitCount?: Promise<number | null> }) {
 
     return (
       <TopScreen
+        installGuide={installGuide}
         onDaily={() => startGame(dailyMode, false, getScoreAttackDay())}
         visitors={visitors}
         mode={presentation === 'scoreAttack' ? scoreAttackMode : mode}

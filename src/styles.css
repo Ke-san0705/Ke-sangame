@@ -847,3 +847,53 @@ button[aria-pressed="true"],
   margin-top: 4px;
   font-size: 0.875rem;
 }
+
+.quick-start,
+.install-guide {
+  grid-column: 1 / -1;
+  display: block;
+  margin: 8px auto;
+  padding: 10px 16px;
+  min-block-size: 44px;
+  border-radius: var(--radius-control);
+  text-align: center;
+}
+
+.quick-start {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  font-weight: 700;
+}
+
+.top-screen[data-mode] {
+  --desktop-control-height: 48px;
+  padding-block: 12px 20px;
+  row-gap: 12px;
+}
+
+.top-screen[data-mode] .mode-settings-header h1 {
+  font-size: 28px;
+  line-height: 1.25;
+}
+
+.top-screen[data-mode] :is(.genre-layout, .dojo-settings, .level-options, .domain-options) {
+  gap: 8px;
+}
+
+.top-screen[data-mode] .mode-settings-header {
+  margin-block-start: 0;
+  gap: 6px;
+}
+
+.top-screen[data-mode] .genre-layout {
+  margin-block-start: 8px;
+}
+
+.top-screen[data-mode] :is(.operation-options, .duration-options, .level-options) button {
+  min-block-size: 44px;
+}
+
+.top-screen[data-mode] .start-button {
+  min-block-size: 52px;
+  font-size: 22px;
+}

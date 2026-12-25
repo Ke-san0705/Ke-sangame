@@ -28,12 +28,13 @@ type SetsunaScreenProps = {
   onBack: () => void
   onAbort?: () => void
   onPlayAbort?: (reason: PlayAbortReason) => void
+  onRanking?: () => void
   onReplay: () => void
   renderRanking?: (count: number, stats: SetsunaRankingStats) => ReactNode
   onSound?: (cue: SoundCue) => void
 }
 
-export function SetsunaScreen({ difficulty, rematch = false, autoConfirm = DEFAULT_AUTO_CONFIRM, onBack, onAbort = onBack, onPlayAbort, onReplay, renderRanking, onSound }: SetsunaScreenProps) {
+export function SetsunaScreen({ difficulty, rematch = false, autoConfirm = DEFAULT_AUTO_CONFIRM, onBack, onAbort = onBack, onPlayAbort, onReplay, onRanking, renderRanking, onSound }: SetsunaScreenProps) {
   const [learning] = useState(() => new LearningRun())
   const runElapsed = useRef(0)
   const [defeated, setDefeated] = useState(0)
@@ -62,8 +63,9 @@ export function SetsunaScreen({ difficulty, rematch = false, autoConfirm = DEFAU
   const canPause = won && !rematch && !playing
   const showReplay = Boolean(result) && (!won || rematch)
   const menuRef = useMenuNavigation({
-    initial: '.result-replay',
+    initial: '.result-replay', defaultEnter: true,
     enabled: ready || (result !== null && !playing),
+    onRanking: completed ? onRanking : undefined,
     onBack: completed ? onBack : onAbort,
   })
   const cpuLimit = strongEnemy ? setsunaStrongEnemy.reactionMs : reactionLimit(defeated)
