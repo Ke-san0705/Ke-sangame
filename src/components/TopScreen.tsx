@@ -1,3 +1,4 @@
+import { DailyButton } from './DailyButton'
 import type { PlayAbortReason } from '../lib/usePlayAbort'
 import { readSetsunaBest } from '../lib/setsuna'
 import { readStrongEnemy, setsunaRank } from '../lib/setsunaProgress'
@@ -40,6 +41,7 @@ type TopScreenProps = {
   muted: boolean
   onToggleMute: () => void
   onModeChange: (mode: PlayMode) => void
+  onDaily?: () => void
   onStart: () => void
   onLearning?: () => void
   onRanking: () => void
@@ -67,7 +69,7 @@ const setsunaSetupSteps = [levelsSelector, startSelector]
 export function TopScreen({
   visitors,
   mode, replayRecords, presentation, showSettings, abortReason, chooseGenre, onDomainChange, onBack, onPresentationChange, setsunaDifficulty, onSetsunaDifficultyChange,
-  autoConfirm, onAutoConfirmChange, volume, onVolumeChange, muted, onToggleMute, onModeChange, onStart, onLearning, onRanking, onSetsunaRematch,
+  autoConfirm, onAutoConfirmChange, volume, onVolumeChange, muted, onToggleMute, onModeChange, onDaily, onStart, onLearning, onRanking, onSetsunaRematch,
 }: TopScreenProps) {
   const { min, max, step } = SOUND_CONFIG.volumeControl
   const setsuna = showSettings && presentation === 'setsuna' ? {
@@ -180,6 +182,8 @@ export function TopScreen({
           ))}
         </div>
       )}
+
+      {!showSettings && onDaily && <DailyButton onStart={onDaily} />}
 
       {showSettings && (setsuna ? (
         <section className="setsuna-setup" aria-labelledby="setsuna-difficulty">

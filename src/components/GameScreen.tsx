@@ -45,6 +45,7 @@ export type GameResult = ReturnType<typeof calculateScore> & {
 
 type GameScreenProps = DojoQuestionOptions & {
   domain?: DojoDomain
+  daily?: boolean
   scoreAttackDay?: string
   level: Level
   mode: QuestionMode
@@ -60,14 +61,14 @@ type GameScreenProps = DojoQuestionOptions & {
 }
 
 export function GameScreen({
-  domain = 'arithmetic', scoreAttackDay, geometryMode, algebraMode, calculusMode, level, mode, duration, skipCountdown = false, showMonsterBattle = false, lowPower = false,
+  domain = 'arithmetic', daily, scoreAttackDay, geometryMode, algebraMode, calculusMode, level, mode, duration, skipCountdown = false, showMonsterBattle = false, lowPower = false,
   autoConfirm = DEFAULT_AUTO_CONFIRM, bestCurve, onSound, onPlayAbort, onFinish: reportResult,
 }: GameScreenProps) {
   const [learning] = useState(() => new LearningRun())
   const subject = subjectFor(domain, mode)
   const playElapsed = useRef(0)
   function onFinish(result: GameResult) {
-    learning.save(subject, level, playElapsed.current)
+    if (!daily) learning.save(subject, level, playElapsed.current)
     reportResult(result)
   }
 

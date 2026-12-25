@@ -3,9 +3,9 @@ import { presentations, type GamePresentation } from '../lib/gameMode'
 
 const url = 'https://ke-san0705.github.io/Ke-sangame/'
 
-export function ShareResultButton({ mode, score }: { mode: GamePresentation, score: string }) {
+export function ShareResultButton({ mode, score }: { mode: GamePresentation | 'daily', score: string }) {
   const [status, setStatus] = useState('')
-  const text = `計算無双「${presentations[mode]}」${score}`
+  const text = `計算無双「${mode === 'daily' ? 'デイリー' : presentations[mode]}」${score}`
 
   async function share() {
     setStatus('')

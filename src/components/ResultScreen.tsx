@@ -1,3 +1,4 @@
+import type { finishDaily } from '../lib/daily'
 import { ShareResultButton } from './ShareResultButton'
 import { useMenuNavigation } from '../lib/useMenuNavigation'
 import { QuestionExpression } from './QuestionExpression'
@@ -11,7 +12,8 @@ import './ResultScreen.css'
 
 type ResultScreenProps = {
   result: GameResult
-  personalBest: ReturnType<typeof savePersonalBest>
+  daily?: ReturnType<typeof finishDaily>
+  personalBest?: ReturnType<typeof savePersonalBest>
   mode: PlayMode
   scoreAttackDay?: string
   playedOnline: boolean
@@ -22,7 +24,7 @@ type ResultScreenProps = {
 }
 
 export function ResultScreen({
-  result, personalBest, mode, scoreAttackDay, playedOnline, online, onViewRanking, onReplay, onBack,
+  result, daily, personalBest, mode, scoreAttackDay, playedOnline, online, onViewRanking, onReplay, onBack,
 }: ResultScreenProps) {
   const menuRef = useMenuNavigation({ initial: '.result-replay', onBack })
   const {
@@ -30,20 +32,24 @@ export function ResultScreen({
     maxCombo,
   } = result
 
-  const { isNewRecord, pointsToBest } = personalBest
+  const { isNewRecord, pointsToBest } = personalBest ?? {}
   const { title, pointsToNextRank } = getRankProgress(score)
   const domain = mode.domain ?? 'arithmetic'
-  const scoreAttack = scoreAttackDay ? { day: scoreAttackDay, domain, level: mode.level } : undefined
+  const scoreAttack = !daily && scoreAttackDay ? { day: scoreAttackDay, domain, level: mode.level } : undefined
 
   return (
-    <main ref={menuRef} className="result-screen" data-mode={scoreAttack ? 'scoreAttack' : 'calculation'}>
+    <main ref={menuRef} className="result-screen" data-mode={daily ? 'daily' : scoreAttack ? 'scoreAttack' : 'calculation'}>
       <h1>{mode.duration === 'accuracy' ? 'ミスで終了' : 'TIME UP!'}</h1>
       <div className="result-toolbar">
         <div className="result-actions">
-          <button type="button" className="result-replay" onClick={onReplay}>もう1回</button>
+          <button type="button" className="result-replay" onClick={onReplay}>{daily ? '練習する' : 'もう1回'}</button>
           <button type="button" className="result-back" onClick={onBack}>モード選択に戻る</button>
-          <ShareResultButton mode={scoreAttack ? 'scoreAttack' : 'calculation'} score={score + ' pt'} />
+          <ShareResultButton mode={daily ? 'daily' : scoreAttack ? 'scoreAttack' : 'calculation'} score={score + ' pt'} />
         </div>
+        {daily && <p className="result-ranking-status">
+          デイリー・{daily.label} 連続{daily.streak}日
+          {daily.score !== undefined && `（初回 ${daily.score} pt）`}
+        </p>}
         {scoreAttack && !playedOnline && <p className="result-ranking-status">オフラインでのプレイは自己ベストのみ対象です。</p>}
         {scoreAttack && playedOnline && rankingConfigured() && (
           <RankingRegistration
@@ -63,7 +69,7 @@ export function ResultScreen({
           <div className="result-progress">
             {isNewRecord && <strong className="result-record">NEW RECORD!</strong>}
             {pointsToBest === 0 && <p>自己ベストとタイ記録</p>}
-            {pointsToBest !== null && pointsToBest > 0 && (
+            {pointsToBest != null && pointsToBest > 0 && (
               <p>自己ベストまであと{pointsToBest.toLocaleString('ja-JP')}点</p>
             )}
             <p>{pointsToNextRank === null
