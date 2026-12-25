@@ -1,3 +1,4 @@
+import { dailyMode, finishDaily } from './lib/daily'
 import { LearningScreen } from './components/LearningScreen'
 import { ShareResultButton } from './components/ShareResultButton'
 import type { PlayAbortReason } from './lib/usePlayAbort'
@@ -36,8 +37,8 @@ type Screen =
   | { name: 'top' | 'genre' | 'learning' }
   | { name: 'setup'; abortReason?: PlayAbortReason }
   | { name: 'setsuna'; attempt: number; rematch: boolean }
-  | { name: 'game'; mode: PlayMode; skipCountdown: boolean; bestCurve?: number[]; scoreAttackDay?: string }
-  | { name: 'result'; mode: PlayMode; result: GameResult; personalBest: ReturnType<typeof savePersonalBest>; playedOnline: boolean; scoreAttackDay?: string }
+  | { name: 'game'; mode: PlayMode; skipCountdown: boolean; daily: boolean; bestCurve?: number[]; scoreAttackDay?: string }
+  | { name: 'result'; mode: PlayMode; result: GameResult; daily?: ReturnType<typeof finishDaily>; personalBest?: ReturnType<typeof savePersonalBest>; playedOnline: boolean; scoreAttackDay?: string }
   | { name: 'huntResult'; mode: PlayMode; koCount: number; stats: SmashRankingStats }
 
 type RankingView = { mode: RankingMode; scoreAttackDomain?: DojoDomain; scoreAttackLevel?: PlayMode['level'] }
@@ -92,13 +93,14 @@ export function App({ visitCount }: { visitCount?: Promise<number | null> }) {
     return () => window.removeEventListener('offline', markOffline)
   }, [])
 
-  const startGame = (gameMode: PlayMode, skipCountdown = false) => {
+  const startGame = (gameMode: PlayMode, skipCountdown = false, dailyDay?: string) => {
     if (!dojoQuestionGenerators[gameMode.domain ?? 'arithmetic']) return
     if (!muted) sound.unlock()
     playedOnline.current = isOnline()
     setScreen({
-      name: 'game', mode: gameMode, skipCountdown, bestCurve: presentation === 'monster' ? undefined : readPersonalBestCurve(gameMode),
-      scoreAttackDay: gameMode.scoreAttack ? getScoreAttackDay() : undefined,
+      name: 'game', mode: gameMode, skipCountdown, daily: !!dailyDay,
+      bestCurve: dailyDay || presentation === 'monster' ? undefined : readPersonalBestCurve(gameMode),
+      scoreAttackDay: gameMode.scoreAttack ? dailyDay ?? getScoreAttackDay() : undefined,
     })
   }
   const scoreAttackMode = { ...scoreAttackRules, domain: mode.domain, level: scoreAttackLevel }
@@ -106,6 +108,7 @@ export function App({ visitCount }: { visitCount?: Promise<number | null> }) {
   const goBack = () => setScreen({ name: 'top' })
   const abortGame = (abortReason?: PlayAbortReason) => {
     sound.play('silence')
+    if (screen.name === 'game' && screen.daily) return goBack()
     setScreen({ name: 'setup', abortReason })
   }
   // Unmount gameplay and clear its timers before another blur or visibilitychange can arrive.
@@ -173,7 +176,8 @@ export function App({ visitCount }: { visitCount?: Promise<number | null> }) {
         <div className="game-with-abort">
           <AbortGameButton onAbort={() => abortGame()} />
           <GameScreen
-            showMonsterBattle={presentation === 'monster'}
+            daily={screen.daily}
+            showMonsterBattle={!screen.daily && presentation === 'monster'}
             domain={gameMode.domain}
             scoreAttackDay={screen.scoreAttackDay}
             geometryMode={gameMode.geometryMode}
@@ -193,11 +197,12 @@ export function App({ visitCount }: { visitCount?: Promise<number | null> }) {
                 setScreen({ name: 'huntResult', mode: gameMode, koCount: result.huntKoCount, stats: result.smashRankingStats })
                 return
               }
-              const personalBest = savePersonalBest(
+              const daily = screen.daily && screen.scoreAttackDay ? finishDaily(screen.scoreAttackDay, result.score) : undefined
+              const personalBest = daily ? undefined : savePersonalBest(
                 gameMode, result.score, result.paceCurve,
               )
               setScreen({
-                name: 'result', mode: gameMode, result, personalBest,
+                name: 'result', mode: gameMode, result, personalBest, daily,
                 scoreAttackDay: screen.scoreAttackDay,
                 playedOnline: playedOnline.current && isOnline(),
               })
@@ -226,6 +231,7 @@ export function App({ visitCount }: { visitCount?: Promise<number | null> }) {
         <ResultScreen
           result={screen.result}
           personalBest={screen.personalBest}
+          daily={screen.daily}
           mode={screen.mode}
           scoreAttackDay={screen.scoreAttackDay}
           playedOnline={screen.playedOnline}
@@ -233,7 +239,7 @@ export function App({ visitCount }: { visitCount?: Promise<number | null> }) {
           onViewRanking={() => openRanking({
             mode: 'scoreAttack', scoreAttackDomain: screen.mode.domain, scoreAttackLevel: screen.mode.level,
           })}
-          onReplay={() => startGame(screen.mode, true)}
+          onReplay={() => startGame(screen.mode, true, screen.daily ? screen.scoreAttackDay : undefined)}
           onBack={goBack}
         />
       )
@@ -241,6 +247,7 @@ export function App({ visitCount }: { visitCount?: Promise<number | null> }) {
 
     return (
       <TopScreen
+        onDaily={() => startGame(dailyMode, false, getScoreAttackDay())}
         visitors={visitors}
         mode={presentation === 'scoreAttack' ? scoreAttackMode : mode}
         replayRecords={readReplayRecords()}
