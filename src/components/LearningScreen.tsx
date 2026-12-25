@@ -54,7 +54,7 @@ export function LearningScreen({ onBack }: { onBack: () => void }) {
   }
 
   const rows = mastery(records.plays)
-  const lesson = nextLesson(records.plays, rows)
+  const lesson = nextLesson(records.plays)
   const { correct, streak } = dailyProgress(records.plays, today)
   return (
     <main className="learning">

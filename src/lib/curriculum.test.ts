@@ -32,3 +32,24 @@ test('端末の日付で合算し、年越し・未解答・空白日を区別�
   expect(dailyProgress(plays, new Date(2026, 0, 2))).toEqual({ correct: 0, streak: 2 })
   expect(dailyProgress(plays, new Date(2026, 0, 3))).toEqual({ correct: 0, streak: 0 })
 })
+
+test('刹那・ミックスだけなら四則の内訳があっても初回と同じ提案にする', () => {
+  const mixed = { ...play('division', 4, 12), operation: 'mix' as const }
+  const duel = { ...play('subtraction', 3, 0, 2), operation: 'setsuna' as const }
+  for (const plays of [[mixed], [duel], [mixed, duel], [play('mix', 2, 3), play('setsuna', 1, 1)]]) {
+    expect(nextLesson(plays)).toEqual({ grade: '小学低学年', subject: '足し算', level: 1 })
+  }
+})
+
+test('刹那とミックスが最弱でも対象演算のうち正答率が低いものを選ぶ', () => {
+  const plays = [play('setsuna', 1, 0, 3), play('mix', 4, 0, 2),
+    play('addition', 2, 8, 1), play('algebra', 3, 1, 2)]
+  expect(nextLesson(plays)).toEqual({ grade: '中学', subject: '文字式', level: 3 })
+})
+
+test('複数レベルでは直近の対象プレイを基準に昇級する', () => {
+  const latest = { ...play('division', 2, 10), at: 2000 }
+  const older = { ...play('division', 5, 1), at: 1000 }
+  const mixed = { ...play('division', 4, 1), operation: 'mix' as const, at: 3000 }
+  expect(nextLesson([mixed, latest, older])).toEqual({ grade: '小学中学年', subject: '割り算', level: 3 })
+})

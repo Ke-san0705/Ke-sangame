@@ -18,16 +18,21 @@ export function courseLabel([operations, min, max]: Course) {
   return name + ' Lv.' + min + (min === max ? '' : '〜' + max)
 }
 
-export function nextLesson(plays: Play[], rows = mastery(plays)) {
+const lessonOperations = new Set(curriculum.flatMap(stage =>
+  stage.courses.flatMap(([operations]) => operations)))
+
+export function nextLesson(plays: Play[]) {
+  // 刹那・ミックスは内訳に四則が含まれるため、集計前にプレイ単位で除外する。
+  const eligible = plays.filter(play => lessonOperations.has(play.operation))
+  const rows = mastery(eligible)
   const accuracy = (row: typeof rows[number]) => row.correct / (row.correct + row.misses)
   const average = (row: typeof rows[number]) => row.correctMs / (row.correct || 1)
-  const [weakest] = rows.filter(row => row.correct + row.misses > 0)
+  const [weakest] = rows.filter(row => lessonOperations.has(row.operation) && row.correct + row.misses > 0)
     .sort((a, b) => accuracy(a) - accuracy(b) || average(b) - average(a))
   const operation = weakest?.operation ?? 'addition'
-  // 刹那の難易度は道場のレベルとは別。
-  const last = plays.find(play => play.operation !== 'setsuna'
-    && play.breakdown.some(row => row.operation === operation))
-  const current = mastery(plays.filter(play => play.operation !== 'setsuna' && play.level === last?.level))
+  // LearningRun.save は [play, ...data.plays] で新しい順に保存するため、最初の一致が直近。
+  const last = eligible.find(play => play.breakdown.some(row => row.operation === operation))
+  const current = mastery(eligible.filter(play => play.level === last?.level))
     .find(row => row.operation === operation)
   const advance = current && current.correct >= 10 && accuracy(current) >= 0.9
   const level = Math.max(1, Math.min(5, (last?.level ?? 1) + (advance ? 1 : 0)))
