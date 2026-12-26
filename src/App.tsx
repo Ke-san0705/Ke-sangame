@@ -1,3 +1,5 @@
+import { showSmash } from './lib/modeVisibility'
+import { algebraOptions, calculusOptions, geometryOptions } from './lib/dojoGenreOptions'
 import { useInstallGuide } from './lib/useInstallGuide'
 import { dailyMode, finishDaily } from './lib/daily'
 import { LearningScreen } from './components/LearningScreen'
@@ -18,11 +20,11 @@ import { SetsunaScreen } from './components/SetsunaScreen'
 import { defaultSetsunaDifficulty } from './lib/setsunaConfig'
 import { TopScreen } from './components/TopScreen'
 import {
-  defaultMode, readGamePresentation, saveGamePresentation, type GameMode, type PlayMode,
+  defaultMode, operations, readGamePresentation, saveGamePresentation, type GameMode, type PlayMode,
 } from './lib/gameMode'
 import { createSoundEffects, readMuted, readVolume, saveMuted, saveVolume } from './lib/soundEffects'
 import { readReplayRecords, saveHuntResult } from './lib/replayRecords'
-import { dojoQuestionGenerators, type DojoDomain } from './lib/dojoQuestions'
+import { domains, dojoQuestionGenerators, type DojoDomain } from './lib/dojoQuestions'
 import { defaultScoreAttackLevel, getScoreAttackDay, scoreAttackRules } from './lib/scoreAttack'
 import type { QuestionMode } from './lib/question-generator'
 
@@ -67,12 +69,19 @@ export function App({ visitCount }: { visitCount?: Promise<number | null> }) {
   const [sound] = useState(() => createSoundEffects(volume))
   useEffect(() => sound.dispose, [sound])
 
+  const playPanel = useRef<HTMLDivElement>(null)
   const installGuide = useInstallGuide()
-  const [presentation, setPresentation] = useState(readGamePresentation)
+  const [presentation, setPresentation] = useState(() => {
+    const saved = readGamePresentation()
+    return !showSmash && saved === 'monster' ? 'calculation' : saved
+  })
   const [setsunaDifficulty, setSetsunaDifficulty] = useState(defaultSetsunaDifficulty)
   const [scoreAttackLevel, setScoreAttackLevel] = useState(defaultScoreAttackLevel)
   const [mode, setMode] = useState<PlayMode>(defaultMode)
   const [screen, setScreen] = useState<Screen>({ name: 'top' })
+  useLayoutEffect(() => {
+    if (screen.name === 'game') playPanel.current?.scrollIntoView?.({ block: 'start' })
+  }, [screen])
   const [ranking, setRanking] = useState<RankingView | null>(null)
   const rankingOrigin = useRef<HTMLElement | null>(null)
   useLayoutEffect(() => {
@@ -106,7 +115,7 @@ export function App({ visitCount }: { visitCount?: Promise<number | null> }) {
     })
   }
   const scoreAttackMode = { ...scoreAttackRules, domain: mode.domain, level: scoreAttackLevel }
-  const hasGenreStep = presentation === 'calculation' || presentation === 'monster'
+  const hasGenreStep = presentation === 'monster'
   const goBack = () => setScreen({ name: 'top' })
   const abortGame = (abortReason?: PlayAbortReason) => {
     sound.play('silence')
@@ -176,7 +185,7 @@ export function App({ visitCount }: { visitCount?: Promise<number | null> }) {
 
     if (screen.name === 'game') {
       const gameMode = screen.mode
-      return (
+      const game = (
         <div className="game-with-abort">
           <AbortGameButton onAbort={() => abortGame()} />
           <GameScreen
@@ -214,6 +223,7 @@ export function App({ visitCount }: { visitCount?: Promise<number | null> }) {
           />
         </div>
       )
+      return !screen.daily && presentation === 'calculation' ? renderDojo(gameMode, game) : game
     }
 
     if (screen.name === 'huntResult') {
@@ -249,8 +259,36 @@ export function App({ visitCount }: { visitCount?: Promise<number | null> }) {
       )
     }
 
+    if (screen.name === 'setup' && presentation === 'calculation') return renderDojo(mode)
+    return renderMenu()
+  }
+
+  function renderDojo(settings: PlayMode, game?: React.ReactNode) {
+    const domain = settings.domain ?? 'arithmetic'
+    const kind = domain === 'geometry' ? geometryOptions.find(([key]) => key === settings.geometryMode)?.[1]
+      : domain === 'algebra' ? algebraOptions.find(([key]) => key === settings.algebraMode)?.[1]
+      : domain === 'calculus' ? calculusOptions.find(([key]) => key === settings.calculusMode)?.[1]
+      : operations[settings.operation].label
+    return (
+      <div className="dojo-layout">
+        {renderMenu()}
+        <div ref={playPanel} className="dojo-play">
+          <div className="dojo-summary">
+            {domains[domain]}・{kind ?? 'MIX'}・Lv.{settings.level}・{settings.duration === 'accuracy' ? '正確' : settings.duration + '秒'}
+          </div>
+          {game ?? (dojoQuestionGenerators[domain] && (
+            <GameScreen key={JSON.stringify(settings)} {...settings} mode={questionModes[settings.operation]}
+              preview skipCountdown autoConfirm={autoConfirm} onFinish={() => {}} />
+          ))}
+        </div>
+      </div>
+    )
+  }
+
+  function renderMenu() {
     return (
       <TopScreen
+        playing={screen.name === 'game'}
         installGuide={installGuide}
         onDaily={() => startGame(dailyMode, false, getScoreAttackDay())}
         visitors={visitors}
@@ -274,7 +312,7 @@ export function App({ visitCount }: { visitCount?: Promise<number | null> }) {
         onPresentationChange={(selection) => {
           setPresentation(selection)
           saveGamePresentation(selection)
-          setScreen(selection === 'calculation' || selection === 'monster' ? { name: 'genre' } : { name: 'setup' })
+          setScreen(selection === 'monster' ? { name: 'genre' } : { name: 'setup' })
         }}
         volume={volume}
         onVolumeChange={(value) => {

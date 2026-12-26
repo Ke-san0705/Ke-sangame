@@ -241,3 +241,6 @@ describe.each([
     expect(screen.queryByText(notice)).toBeNull()
   })
 })
+
+// Exercise the retained Smash flow with its card restored.
+vi.mock('./lib/modeVisibility', () => ({ showSmash: true }))

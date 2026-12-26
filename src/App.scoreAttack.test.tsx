@@ -31,7 +31,6 @@ test('スコアアタックは選択レベルで出題し、日をまたいで�
   click(/^Lv\.5/)
   click('30秒')
   click('1つ戻る')
-  click('1つ戻る')
   click('スコアアタック')
   expect(screen.getByText(/60秒・MIX 固定/)).toBeTruthy()
   expect(screen.queryByRole('group', { name: '演算' })).toBeNull()

@@ -443,7 +443,6 @@ test('スマッシュの正確では失敗時に直接結果へ進み、撃破�
   click('四則演算')
   expect(screen.queryAllByText(/累計KO数|最多撃破数/)).toHaveLength(0)
   click('1つ戻る')
-  click('1つ戻る')
   click('スマッシュモード')
   expect(screen.queryAllByText(/累計KO数|最多撃破数/)).toHaveLength(0)
   click('四則演算')
@@ -785,3 +784,6 @@ test.each([0, 7, null])('トップで訪問数を取得できた場合だけ表�
   click('計算道場')
   expect(screen.queryByText(/^今日の訪問:/)).toBeNull()
 })
+
+// Exercise the retained Smash flow with its card restored.
+vi.mock('./lib/modeVisibility', () => ({ showSmash: true }))

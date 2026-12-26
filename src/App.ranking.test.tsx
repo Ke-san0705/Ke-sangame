@@ -347,3 +347,6 @@ test('マイグレーション前の登録データは Lv.3 のランキング�
   expect(screen.queryByRole('rowheader', { name: '旧記録' })).toBeNull()
   expect(screen.getByText('この条件の登録はまだありません。')).toBeTruthy()
 })
+
+// Exercise the retained Smash flow with its card restored.
+vi.mock('./lib/modeVisibility', () => ({ showSmash: true }))

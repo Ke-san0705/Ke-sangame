@@ -54,6 +54,7 @@ function directionalControl(controls: HTMLElement[], current: HTMLElement, [x, y
 
 type MenuNavigationOptions = {
   onRanking?: () => void
+  onEscape?: () => void
   defaultEnter?: boolean
   initial: string
   onBack?: (control: HTMLElement | null, root: HTMLElement) => void
@@ -62,7 +63,7 @@ type MenuNavigationOptions = {
 }
 
 export function useMenuNavigation({
-  initial, onRanking, defaultEnter, onBack, afterConfirm, enabled = true,
+  initial, onRanking, onEscape, defaultEnter, onBack, afterConfirm, enabled = true,
 }: MenuNavigationOptions) {
   const ref = useRef<HTMLElement>(null)
 
@@ -90,6 +91,7 @@ export function useMenuNavigation({
       event.preventDefault()
       if (!event.repeat) {
         if (key === 'r') onRanking()
+        else if (onEscape) onEscape()
         else onBack?.(current ?? null, root)
       }
       return
