@@ -1,6 +1,7 @@
+import { EducationHome, EducationNav, type EducationTab } from './components/Education'
 import { showSmash } from './lib/modeVisibility'
 import { algebraOptions, calculusOptions, geometryOptions } from './lib/dojoGenreOptions'
-import { useInstallGuide } from './lib/useInstallGuide'
+import { standalone, useInstallGuide } from './lib/useInstallGuide'
 import { dailyMode, finishDaily } from './lib/daily'
 import { LearningScreen } from './components/LearningScreen'
 import { ShareResultButton } from './components/ShareResultButton'
@@ -70,6 +71,7 @@ export function App({ visitCount }: { visitCount?: Promise<number | null> }) {
   useEffect(() => sound.dispose, [sound])
 
   const playPanel = useRef<HTMLDivElement>(null)
+  const [appMode] = useState(standalone)
   const installGuide = useInstallGuide()
   const [presentation, setPresentation] = useState(() => {
     const saved = readGamePresentation()
@@ -117,6 +119,17 @@ export function App({ visitCount }: { visitCount?: Promise<number | null> }) {
   const scoreAttackMode = { ...scoreAttackRules, domain: mode.domain, level: scoreAttackLevel }
   const hasGenreStep = presentation === 'monster'
   const goBack = () => setScreen({ name: 'top' })
+  const activeTab = appMode && (screen.name === 'top' || screen.name === 'learning'
+    ? screen.name : screen.name === 'setup' && presentation !== 'monster' && presentation)
+
+  function selectTab(tab: EducationTab) {
+    if (tab === 'top' || tab === 'learning') setScreen({ name: tab })
+    else {
+      setPresentation(tab)
+      setScreen({ name: 'setup' })
+    }
+  }
+
   const abortGame = (abortReason?: PlayAbortReason) => {
     sound.play('silence')
     if (screen.name === 'game' && screen.daily) return goBack()
@@ -145,7 +158,10 @@ export function App({ visitCount }: { visitCount?: Promise<number | null> }) {
 
   return (
     <>
-      <div hidden={ranking !== null}>{renderScreen()}</div>
+      <div hidden={ranking !== null} className={activeTab ? 'education-shell' : undefined}>
+        {renderScreen()}
+        {activeTab && <EducationNav active={activeTab} select={selectTab} />}
+      </div>
       {ranking && (
         <RankingScreen
           initialMode={ranking.mode}
@@ -164,6 +180,7 @@ export function App({ visitCount }: { visitCount?: Promise<number | null> }) {
   )
 
   function renderScreen() {
+    if (activeTab === 'top') return <EducationHome onRanking={() => openRanking({ mode: 'smash' })} />
     if (screen.name === 'learning') return <LearningScreen onBack={goBack} />
     if (screen.name === 'setsuna') {
       return (
