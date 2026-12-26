@@ -1,4 +1,4 @@
-import { assess, questions, readCourse, stages } from './lib/education'
+import { assess, questions, readCourse, saveCourse, stages } from './lib/education'
 import { readLearning } from './lib/learning'
 import { saveAutoConfirm } from './lib/autoConfirm'
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
@@ -114,4 +114,23 @@ test('全18レッスンは20問で、診断には各ステージから2問ずつ
       }
     }
   })
+})
+
+test('完了済みステージの最初のレッスンを再プレイ・再挑戦しても進捗は3のまま', () => {
+  const course = readCourse()
+  course.steps[0] = 3
+  saveCourse(course)
+  launch()
+
+  for (const action of [stages[0], '再挑戦']) {
+    fireEvent.click(button(action))
+    const zero = button('0')
+    const confirm = button('確定')
+    for (let i = 0; i < 20; i++) {
+      fireEvent.click(zero)
+      fireEvent.click(confirm)
+    }
+    expect(readCourse().steps[0]).toBe(3)
+    expect(readCourse().stage).toBe(0)
+  }
 })

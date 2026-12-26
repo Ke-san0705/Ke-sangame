@@ -55,8 +55,8 @@ export function EducationHome({ onRanking }: { onRanking: () => void }) {
   const [selected, setSelected] = useState(course.stage)
   const [view, setView] = useState<'intro' | 'home' | 'test' | 'map' | 'lesson' | 'retry' | 'result'>(
     course.diagnosis.length || course.steps.some(Boolean) ? 'home' : 'intro')
-  const [result, setResult] = useState<Attempt[]>([])
-  const step = view === 'retry' ? course.steps[selected] - 1 : course.steps[selected] % lessons.length
+  const [result, setResult] = useState<{ answers: Attempt[]; step: number }>({ answers: [], step: 0 })
+  const step = view === 'retry' ? result.step : course.steps[selected] % lessons.length
   const playing = view === 'test' || view === 'lesson' || view === 'retry'
   const home = () => setView('home')
   const menu = useMenuNavigation({
@@ -75,9 +75,9 @@ export function EducationHome({ onRanking }: { onRanking: () => void }) {
       setSelected(next.stage)
       setView('map')
     } else {
-      next.steps[selected] = step + 1
+      next.steps[selected] = Math.max(course.steps[selected], step + 1)
       next.stage = step === 2 ? Math.min(selected + 1, stages.length - 1) : selected
-      setResult(answers)
+      setResult({ answers, step })
       setView('result')
     }
     setCourse(next)
@@ -106,8 +106,8 @@ export function EducationHome({ onRanking }: { onRanking: () => void }) {
         </button>
         <button onClick={home}>ホームに戻る</button>
       </section> : view === 'result' ? <section>
-        <h1>{result.filter(a => a.correct).length} / 20 正解</h1>
-        <p>{(result.reduce((sum, a) => sum + a.ms, 0) / 1000).toFixed(1)} 秒</p>
+        <h1>{result.answers.filter(a => a.correct).length} / 20 正解</h1>
+        <p>{(result.answers.reduce((sum, a) => sum + a.ms, 0) / 1000).toFixed(1)} 秒</p>
         <button className="education-start" onClick={() => setView('retry')}>再挑戦</button>
         <button onClick={() => { setSelected(course.stage); home() }}>ホームに戻る</button>
       </section> : <>
