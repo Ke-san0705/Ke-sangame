@@ -4,7 +4,7 @@ interface InstallPrompt extends Event {
   prompt(): Promise<void>
 }
 
-function standalone() {
+export function standalone() {
   return window.matchMedia?.('(display-mode: standalone)').matches ||
     ('standalone' in navigator && navigator.standalone === true)
 }
