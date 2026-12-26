@@ -118,3 +118,69 @@
   color: var(--color-background);
   font-weight: 750;
 }
+
+.education-home section { width: 100%; }
+.education-home section button { margin-block: 3px; }
+.education-home dl + div { display: flex; gap: 8px; margin-top: 8px; }
+.education-home dl + div button { flex: 1; }
+.lesson-row { display: flex; justify-content: space-between; align-items: center; width: 100%; padding: 0 10px; }
+.lesson-row span { color: var(--color-dojo); font-size: 14px; }
+
+.education-shell:has(.lesson) { padding-bottom: 0; }
+.lesson ~ .education-nav { display: none; }
+.lesson {
+  position: fixed;
+  inset: 0;
+  max-width: 480px;
+  margin: auto;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  padding: max(8px, env(safe-area-inset-top)) 14px max(10px, env(safe-area-inset-bottom));
+  text-align: center;
+  align-items: center;
+  font-size: clamp(24px, 8vw, 40px);
+  font-variant-numeric: tabular-nums;
+}
+.lesson header { display: flex; align-items: center; gap: 14px; font-size: 16px; }
+.lesson progress { flex: 1; min-width: 0; accent-color: var(--color-dojo); height: 12px; }
+.lesson output {
+  display: block;
+  margin: 2dvh auto;
+  width: 80%;
+  border-bottom: 2px solid var(--color-dojo);
+  color: var(--color-dojo);
+}
+.lesson-pad {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  grid-auto-rows: clamp(44px, 10dvh, 76px);
+  gap: 6px;
+  touch-action: manipulation;
+  font-size: 24px;
+}
+.lesson-pad button:nth-child(4) { grid-row: 1 / 3; grid-column: 4; font-size: 18px; }
+.lesson-pad button:last-child {
+  grid-row: 3 / 5;
+  grid-column: 4;
+  background: var(--color-dojo);
+  color: var(--color-background);
+  font-size: 18px;
+  font-weight: bold;
+}
+.lesson-pad button:active { filter: brightness(1.5); }
+@media (max-height: 420px) and (orientation: landscape) {
+  .lesson { max-width: none; grid-template-columns: 1fr 1fr; grid-template-rows: auto 1fr; gap: 8px; }
+  .lesson-pad { grid-row: 1 / 3; grid-column: 2; }
+}
+.lesson progress.miss { accent-color: #ff927c; }
+.lesson output { position: relative; }
+.lesson output:has(.lesson-clock) { border-color: var(--color-border); }
+.lesson-clock {
+  position: absolute;
+  inset: auto 0 -2px;
+  height: 2px;
+  background: var(--color-dojo);
+  transform-origin: left;
+  animation: lesson-time linear forwards;
+}
+@keyframes lesson-time { to { transform: scaleX(0); } }

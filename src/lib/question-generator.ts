@@ -259,3 +259,9 @@ export function isCorrectAnswer(question: Pick<BaseQuestion, 'answer'>, input: s
   const answer = normalizeDecimal(question.answer)
   return answer !== null && normalizeDecimal(input) === answer
 }
+
+// 教育パスで桁や繰り上がりを指定した整数の式にも同じ演算・表示を使う。
+export function integerQuestion(operation: Operation, left: number, right: number): Question {
+  const result = combine(operation, literal(BigInt(left) * SCALE), literal(BigInt(right) * SCALE))
+  return { operation, expression: result.text, answer: format(result.value) }
+}
