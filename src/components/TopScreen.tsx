@@ -1,3 +1,4 @@
+import { showSmash } from '../lib/modeVisibility'
 import type { ReactNode } from 'react'
 import { DailyButton } from './DailyButton'
 import type { PlayAbortReason } from '../lib/usePlayAbort'
@@ -23,6 +24,7 @@ const abortNotices: Record<PlayAbortReason, string> = {
 
 type TopScreenProps = {
   installGuide?: ReactNode
+  playing?: boolean
   visitors?: number | null
   mode: PlayMode
   replayRecords: ReplayRecords
@@ -69,7 +71,7 @@ const scoreAttackSetupSteps = [domainsSelector, levelsSelector, startSelector]
 const setsunaSetupSteps = [levelsSelector, startSelector]
 
 export function TopScreen({
-  visitors,
+  playing = false, visitors,
   mode, replayRecords, presentation, showSettings, abortReason, chooseGenre, onDomainChange, onBack, onPresentationChange, setsunaDifficulty, onSetsunaDifficultyChange,
   installGuide, autoConfirm, onAutoConfirmChange, volume, onVolumeChange, muted, onToggleMute, onModeChange, onDaily, onStart, onLearning, onRanking, onSetsunaRematch,
 }: TopScreenProps) {
@@ -78,6 +80,7 @@ export function TopScreen({
     best: readSetsunaBest(setsunaDifficulty),
     strongEnemy: readStrongEnemy(setsunaDifficulty),
   } : null
+  const dojo = presentation === 'calculation'
   const monster = presentation === 'monster'
   const scoreAttack = presentation === 'scoreAttack'
   const setupSteps = setsuna ? setsunaSetupSteps : scoreAttack ? scoreAttackSetupSteps : timedSetupSteps
@@ -86,13 +89,14 @@ export function TopScreen({
   const arithmetic = domain === 'arithmetic'
   const unavailable = !setsuna && !dojoQuestionGenerators[domain]
   const initial = !showSettings ? '.quick-start'
-    : chooseGenre || scoreAttack ? domainsSelector : levelsSelector
+    : chooseGenre || scoreAttack || dojo ? domainsSelector : levelsSelector
   const menuRef = useMenuNavigation({
-    initial, defaultEnter: !showSettings,
+    initial, enabled: !playing, onRanking, onEscape: dojo ? onBack : undefined, defaultEnter: !showSettings,
     onBack: (control, root) => {
       if (!showSettings) return
       const step = setupSteps.findIndex((selector) => control?.matches(selector))
-      if (step > 0) {
+      if (dojo && step === 0) focusMenuChoice(root, domainsSelector)
+      else if (step > 0) {
         focusMenuChoice(root, setupSteps[step - 1]!)
       } else onBack()
     },
@@ -130,7 +134,7 @@ export function TopScreen({
     </>
   )
   return (
-    <main ref={menuRef} className="top-screen" data-mode={showSettings ? presentation : undefined}>
+    <main aria-hidden={playing} inert={playing} ref={menuRef} className="top-screen" data-mode={showSettings ? presentation : undefined}>
       <header className="top-header">
         <div className="top-controls">
           <button type="button" className="mute-button" aria-pressed={muted} onClick={onToggleMute}>
@@ -156,7 +160,7 @@ export function TopScreen({
               <button type="button" className="mode-settings-back" onClick={onBack}>
                 {setsuna ? 'モード選択に戻る' : '1つ戻る'}
               </button>
-              {chooseGenre && presentation === 'calculation' && <DojoDifficultyTable />}
+              {dojo && <DojoDifficultyTable />}
             </div>
             <h1>{presentations[presentation]}</h1>
           </div>
@@ -172,7 +176,7 @@ export function TopScreen({
 
       {!showSettings && (
         <div className="mode-cards" role="group" aria-label="ゲームモード">
-          {modeCards.map(({ mode: selection, description }) => (
+          {modeCards.filter(card => showSmash || card.mode !== 'monster').map(({ mode: selection, description }) => (
             <button
               key={selection}
               type="button"

@@ -117,7 +117,6 @@ test('微積分の細分化を選ぶと出題と自己ベストが切り替わ�
     expect(screen.queryByRole('group', { name: '微積分の出題範囲' })).toBeNull()
   }
   click('1つ戻る')
-  click('1つ戻る')
   for (const name of ['スマッシュモード', '刹那の見切り']) {
     click(name)
     if (name === 'スマッシュモード') click('四則演算')
@@ -178,7 +177,6 @@ test('文字式の出題範囲と自己ベストが切り替わり、MIX は従�
     click(name)
     expect(screen.queryByRole('group', { name: scope })).toBeNull()
   }
-  click('1つ戻る')
   click('1つ戻る')
   for (const name of ['スマッシュモード', '刹那の見切り']) {
     click(name)
@@ -245,7 +243,6 @@ test('図形の出題範囲と自己ベストが切り替わり、MIX は従来�
     expect(screen.queryByRole('group', { name: scope })).toBeNull()
   }
   click('1つ戻る')
-  click('1つ戻る')
   for (const name of ['スマッシュモード', '刹那の見切り']) {
     click(name)
     if (name === 'スマッシュモード') click('四則演算')
@@ -309,3 +306,6 @@ test.each(['キーボード', '画面テンキー'])('2次方程式の Lv.2 で�
   }
   expect(screen.getByText('正解 1')).toBeTruthy()
 })
+
+// Exercise the retained Smash flow with its card restored.
+vi.mock('./lib/modeVisibility', () => ({ showSmash: true }))

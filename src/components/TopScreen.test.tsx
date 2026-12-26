@@ -18,7 +18,7 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-test('トップの4枚のカードから各モードの設定を開ける', () => {
+test('スマッシュ再表示時はトップの4枚のカードから各モードの設定を開ける', () => {
   render(<App />)
 
   const names = ['計算道場', 'スマッシュモード', '刹那の見切り', 'スコアアタック']
@@ -38,7 +38,7 @@ test('トップの4枚のカードから各モードの設定を開ける', () =
     fireEvent.click(card)
     expect(screen.getByRole('main').dataset.mode).toBe(card.dataset.mode)
     expect(screen.getByRole('heading', { level: 1, name })).toBeTruthy()
-    if (name === '計算道場' || name === 'スマッシュモード') {
+    if (name === 'スマッシュモード') {
       expect(screen.queryByRole('button', { name: 'START' })).toBeNull()
     } else {
       expect(screen.getByRole('button', { name: 'START' })).toBeTruthy()
@@ -140,7 +140,6 @@ test.each(['図形', '文字式', '微積分'])('%sは演算を選ばずに設�
   expect(screen.getByRole('status').textContent).toContain('問題が未登録')
 
   fireEvent.click(screen.getByRole('button', { name: '1つ戻る' }))
-  fireEvent.click(screen.getByRole('button', { name: '1つ戻る' }))
   fireEvent.click(screen.getByRole('button', { name: 'スマッシュモード' }))
   fireEvent.click(screen.getByRole('button', { name: '四則演算' }))
   expect(screen.getByRole('button', { name: '四則演算', pressed: true })).toBeTruthy()
@@ -157,26 +156,6 @@ test.each(['図形', '文字式', '微積分'])('%sは演算を選ばずに設�
   fireEvent.click(screen.getByRole('button', { name: '四則演算' }))
   expect(screen.getByRole('button', { name: '掛け算', pressed: true })).toBeTruthy()
   expect(screen.getByRole<HTMLButtonElement>('button', { name: 'START' }).disabled).toBe(false)
-})
-
-test('道場はホバーで問題例を表示し、クリックで設定へ進み、一段ずつ戻れる', () => {
-  render(<App />)
-
-  fireEvent.click(screen.getByRole('button', { name: '計算道場' }))
-  expect(screen.queryByRole('button', { name: 'START' })).toBeNull()
-  expect(screen.queryByRole('group', { name: 'レベル' })).toBeNull()
-  const geometry = screen.getByRole('button', { name: '図形' })
-  fireEvent.pointerEnter(geometry, { pointerType: 'mouse' })
-  expect(screen.getByText(/底辺6 cm/)).toBeTruthy()
-  fireEvent.click(geometry)
-
-  expect(screen.getByRole('button', { name: '図形', pressed: true })).toBeTruthy()
-  expect(screen.getByRole('group', { name: '図形の出題範囲' })).toBeTruthy()
-  fireEvent.click(screen.getByRole('button', { name: '1つ戻る' }))
-  expect(screen.getByRole('button', { name: '図形' })).toBeTruthy()
-  expect(screen.queryByRole('button', { name: 'START' })).toBeNull()
-  fireEvent.click(screen.getByRole('button', { name: '1つ戻る' }))
-  expect(screen.getByRole('group', { name: 'ゲームモード' })).toBeTruthy()
 })
 
 test('道場のジャンル選択から全分野の難易度表を開閉できる', () => {
@@ -201,25 +180,6 @@ test('道場のジャンル選択から全分野の難易度表を開閉でき�
   fireEvent.click(dialog.getByRole('button', { name: '閉じる' }))
   expect(screen.queryByRole('dialog', { name: '難易度表' })).toBeNull()
   expect(screen.getByRole('button', { name: '難易度表' })).toBe(trigger)
-})
-
-test('タッチでは同じジャンルを続けてタップすると難易度設定に進む', () => {
-  render(<App />)
-  fireEvent.click(screen.getByRole('button', { name: '計算道場' }))
-  const tap = (name: string) => {
-    const button = screen.getByRole('button', { name })
-    fireEvent.pointerDown(button, { pointerType: 'touch' })
-    fireEvent.click(button, { detail: 1 })
-  }
-
-  tap('図形')
-  expect(screen.getByText(/底辺6 cm/)).toBeTruthy()
-  tap('文字式')
-  expect(screen.getByText(/2x ＋ 3/)).toBeTruthy()
-  tap('図形')
-  expect(screen.queryByRole('group', { name: 'レベル' })).toBeNull()
-  tap('図形')
-  expect(screen.getByRole('group', { name: 'レベル' })).toBeTruthy()
 })
 
 test('出題範囲は分野・細分化・レベルの選択に連動する', () => {
@@ -265,7 +225,6 @@ test.each(['mouse', 'touch'])('スマッシュモードは %s でプレビュー
   click('計算道場')
   click('図形')
   click('1つ戻る')
-  click('1つ戻る')
   click('スマッシュモード')
 
   const list = within(screen.getByRole('group', { name: '分野' }))
@@ -301,3 +260,6 @@ test.each(['mouse', 'touch'])('スマッシュモードは %s でプレビュー
   click('計算道場')
   expect(screen.getByRole('button', { name: '図形', pressed: true })).toBeTruthy()
 })
+
+// Exercise the retained Smash flow with its card restored.
+vi.mock('../lib/modeVisibility', () => ({ showSmash: true }))

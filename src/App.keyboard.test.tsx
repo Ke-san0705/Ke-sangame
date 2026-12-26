@@ -132,3 +132,6 @@ test('iOS はホーム画面への追加手順を表示する', () => {
     agent.mockRestore()
   }
 })
+
+// Exercise the retained Smash flow with its card restored.
+vi.mock('./lib/modeVisibility', () => ({ showSmash: true }))

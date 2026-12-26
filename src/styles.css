@@ -897,3 +897,94 @@ button[aria-pressed="true"],
   min-block-size: 52px;
   font-size: 22px;
 }
+
+.mode-cards:has(> :last-child:nth-child(3)) {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.dojo-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.dojo-layout .top-screen {
+  display: block;
+  inline-size: 100%;
+  max-inline-size: 48rem;
+  padding: 16px;
+}
+
+.dojo-layout .top-header,
+.dojo-layout .dojo-settings {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.dojo-layout .genre-layout {
+  grid-template-columns: minmax(74px, 20%) minmax(0, 1fr);
+  margin-block-start: 16px;
+  gap: 12px;
+}
+
+.dojo-layout .dojo-settings .level-options {
+  grid-template-columns: repeat(auto-fit, minmax(min(112px, 100%), 1fr));
+}
+
+.dojo-layout .dojo-settings button,
+.dojo-layout .domain-options button {
+  min-block-size: 44px;
+  padding-inline: 4px;
+  text-align: center;
+}
+
+.dojo-layout .domain-operation-options {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.dojo-layout [inert] {
+  opacity: .6;
+}
+
+.dojo-play {
+  position: relative;
+  border-block-start: 1px solid var(--color-muted);
+}
+
+.dojo-summary {
+  padding: 20px 8px;
+  text-align: center;
+  font-weight: 700;
+  color: var(--color-accent);
+}
+
+.dojo-play .game-screen {
+  min-block-size: calc(100dvh - 72px);
+}
+
+.dojo-play .abort-game {
+  position: absolute;
+}
+
+.dojo-play .game-status {
+  padding-inline-start: 0;
+}
+
+.dojo-play:has(.abort-game) .dojo-summary {
+  padding-inline-start: 88px;
+}
+
+@media (min-width: 768px) {
+  .dojo-layout {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .dojo-play {
+    border-block-start: none;
+    border-inline-start: 1px solid var(--color-muted);
+  }
+}
+
+@media (max-width: 767px) {
+  .mode-cards:has(> :last-child:nth-child(3)) {
+    grid-template-columns: 1fr;
+  }
+}

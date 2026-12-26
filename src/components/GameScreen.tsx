@@ -45,6 +45,7 @@ export type GameResult = ReturnType<typeof calculateScore> & {
 
 type GameScreenProps = DojoQuestionOptions & {
   domain?: DojoDomain
+  preview?: boolean
   daily?: boolean
   scoreAttackDay?: string
   level: Level
@@ -61,7 +62,7 @@ type GameScreenProps = DojoQuestionOptions & {
 }
 
 export function GameScreen({
-  domain = 'arithmetic', daily, scoreAttackDay, geometryMode, algebraMode, calculusMode, level, mode, duration, skipCountdown = false, showMonsterBattle = false, lowPower = false,
+  domain = 'arithmetic', preview = false, daily, scoreAttackDay, geometryMode, algebraMode, calculusMode, level, mode, duration, skipCountdown = false, showMonsterBattle = false, lowPower = false,
   autoConfirm = DEFAULT_AUTO_CONFIRM, bestCurve, onSound, onPlayAbort, onFinish: reportResult,
 }: GameScreenProps) {
   const [learning] = useState(() => new LearningRun())
@@ -105,7 +106,7 @@ export function GameScreen({
     enemies: ReturnType<typeof huntEnemies>
   }>()
   const timedHunt = showMonsterBattle && !accuracyMode
-  const playing = countdown === 0 && ending === undefined
+  const playing = !preview && countdown === 0 && ending === undefined
   const showingFinish = ending?.phase === 'finish'
   const [remaining, setRemaining] = useState(initialTimeMs)
   const deadline = useRef(0)
@@ -434,8 +435,9 @@ export function GameScreen({
   if (acceptsNegative) keypad.push('−')
   if (acceptsDecimal) keypad.push('.')
 
+  const Panel = preview ? 'section' : 'main'
   return (
-    <main className={showMonsterBattle ? 'game-screen hunt-screen' : 'game-screen'} data-mode={presentation} aria-label="ゲーム">
+    <Panel className={showMonsterBattle ? 'game-screen hunt-screen' : 'game-screen'} data-mode={presentation} aria-label="ゲーム">
       {showMonsterBattle ? (
         <header className="hunt-hud">
           {!accuracyMode && (
@@ -480,6 +482,7 @@ export function GameScreen({
               <span className="game-stat-label" aria-hidden="true">スコア（暫定）</span>
               <strong className="game-stat-value">{score.toLocaleString('ja-JP')}</strong>
             </div>
+            {presentation === 'calculation' && <span>コンボ {counts.combo}</span>}
             <span className="game-correct">正解 {correctCount}</span>
             <span
               key={incorrectCount}
@@ -503,14 +506,14 @@ export function GameScreen({
         answer={(showPassAnswer ? question.answer : answer).replace('-', '−')}
         showPassAnswer={showPassAnswer}
       />
-      <GameKeypad keys={keypad} disabled={showPassAnswer || showingFinish} onKey={handleKey} />
+      <GameKeypad keys={keypad} disabled={preview || showPassAnswer || showingFinish} onKey={handleKey} />
       <div className="game-shortcuts">
         <span>{autoConfirm && (acceptsNegative || !question.answer.startsWith('-')) ? '桁数が合うと確定' : 'Enter：決定'}</span>
         <span>Backspace：クリア</span>
-        <button type="button" disabled={showPassAnswer || showingFinish} onClick={() => handleKey('pass')}>Tab：パス</button>
+        <button type="button" disabled={preview || showPassAnswer || showingFinish} onClick={() => handleKey('pass')}>Tab：パス</button>
       </div>
       {showingFinish && <div className="game-finish" role="status">FINISH</div>}
-    </main>
+    </Panel>
   )
 }
 
