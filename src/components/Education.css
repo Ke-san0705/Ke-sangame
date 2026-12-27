@@ -204,3 +204,10 @@
 .study-options input, .study-options select { color-scheme: dark; font-size: 16px; max-width: 80%; }
 .study-exam { flex-direction: column; }
 .study-exam button { width: 100%; }
+
+.education-notice {
+  margin-top: 12px;
+  color: #94a8c5;
+  font-size: 12px;
+  line-height: 1.5;
+}
