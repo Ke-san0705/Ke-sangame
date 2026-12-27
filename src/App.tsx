@@ -38,7 +38,7 @@ const questionModes = {
 } satisfies Record<GameMode['operation'], QuestionMode>
 
 type Screen =
-  | { name: 'top' | 'genre' | 'learning' }
+  | { name: 'top' | 'genre' | 'learning'; diagnose?: boolean }
   | { name: 'setup'; abortReason?: PlayAbortReason }
   | { name: 'setsuna'; attempt: number; rematch: boolean }
   | { name: 'game'; mode: PlayMode; skipCountdown: boolean; daily: boolean; bestCurve?: number[]; scoreAttackDay?: string }
@@ -180,8 +180,9 @@ export function App({ visitCount }: { visitCount?: Promise<number | null> }) {
   )
 
   function renderScreen() {
-    if (activeTab === 'top') return <EducationHome onRanking={() => openRanking({ mode: 'smash' })} />
-    if (screen.name === 'learning') return <LearningScreen onBack={goBack} />
+    if (activeTab === 'top') return <EducationHome diagnose={screen.name === 'top' && screen.diagnose} onRanking={() => openRanking({ mode: 'smash' })} />
+    if (screen.name === 'learning') return <LearningScreen onBack={goBack}
+      diagnose={appMode ? () => setScreen({ name: 'top', diagnose: true }) : undefined} />
     if (screen.name === 'setsuna') {
       return (
         <SetsunaScreen

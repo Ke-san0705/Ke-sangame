@@ -1,6 +1,7 @@
+import { secondsPerQuestion } from '../lib/study'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { matchesAnswerDigitCount, readAutoConfirm } from '../lib/autoConfirm'
-import { questions, targetMs, type Attempt } from '../lib/education'
+import { questions, type Attempt } from '../lib/education'
 import { LearningRun, resolveMistake } from '../lib/learning'
 import { isCorrectAnswer } from '../lib/question-generator'
 
@@ -89,7 +90,7 @@ export function Lesson({ stage, step, close, finish }: {
       <div>{task.expression}</div>
       <output key={index} aria-label="答え">
         {(stage === null || step === 1) && <span className="lesson-clock"
-          style={{ animationDuration: (stage === null ? 15000 : targetMs) + 'ms' }} />}{input || ' '}</output>
+          style={{ animationDuration: (stage === null ? 15000 : secondsPerQuestion[stage] * 1000) + 'ms' }} />}{input || ' '}</output>
     </div>
     <div className="lesson-pad">
       {keys.map(key => <button key={key} onClick={() => press(key)}>{key}</button>)}

@@ -1,3 +1,4 @@
+import { emptyStudy, secondsPerQuestion, validStudy, type Study } from './study'
 import { createQuestionGenerator, integerQuestion, type Question } from './question-generator'
 import { readLearning } from './learning'
 
@@ -7,7 +8,7 @@ export const stages = [
 export const lessons = ['型を覚える', '速くする', '混ぜる']
 export type Task = Question & { educationStage: number; review?: boolean }
 export type Attempt = { correct: boolean; ms: number }
-export type Course = { stage: number; steps: number[]; diagnosis: Attempt[] }
+export type Course = { study: Study; stage: number; steps: number[]; diagnosis: Attempt[] }
 const key = 'ke-sangame:education:v1'
 
 export function readCourse(): Course {
@@ -16,22 +17,23 @@ export function readCourse(): Course {
     if (Number.isInteger(data?.stage) && stages[data.stage] && Array.isArray(data.steps)
       && data.steps.length === stages.length && data.steps.every(i => Number.isInteger(i) && i >= 0 && i <= 3)
       && Array.isArray(data.diagnosis) && [0, 12].includes(data.diagnosis.length)
-      && data.diagnosis.every(a => typeof a.correct === 'boolean' && Number.isFinite(a.ms))) return data
+      && data.diagnosis.every(a => typeof a.correct === 'boolean' && Number.isFinite(a.ms))) {
+      return { ...data, study: validStudy(data.study) ? data.study : emptyStudy() }
+    }
   } catch { /* Storage may be unavailable. */ }
-  return { stage: 0, steps: stages.map(() => 0), diagnosis: [] }
+  return { study: emptyStudy(), stage: 0, steps: stages.map(() => 0), diagnosis: [] }
 }
 
 export function saveCourse(course: Course) {
   try { localStorage.setItem(key, JSON.stringify(course)) } catch { /* Keep session progress. */ }
 }
 
-export const targetMs = 9000
 
 export function assess(attempts: Attempt[]) {
   const map = stages.map((_, i) => {
     const pair = attempts.slice(i * 2, i * 2 + 2)
     if (pair.some(a => !a.correct)) return '理解不足'
-    return pair.some(a => a.ms > targetMs) ? '自動化不足' : '自動化済み'
+    return pair.reduce((sum, a) => sum + a.ms, 0) > secondsPerQuestion[i] * 1000 * pair.length ? '自動化不足' : '自動化済み'
   })
   const first = map.findIndex(status => status !== '自動化済み')
   return { map, recommended: first < 0 ? stages.length - 1 : first }

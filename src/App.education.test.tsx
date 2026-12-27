@@ -65,7 +65,7 @@ test('診断は3分以内で終了し、結果を保存して再実施できる'
 })
 
 test('正誤と時間を区別し、最初の穴を推奨する', () => {
-  const attempts = Array.from({ length: 12 }, () => ({ correct: true, ms: 9000 }))
+  const attempts = Array.from({ length: 12 }, () => ({ correct: true, ms: 4000 }))
   attempts[3].ms++
   attempts[5].correct = false
   const { map, recommended } = assess(attempts)
@@ -133,4 +133,24 @@ test('完了済みステージの最初のレッスンを再プレイ・再挑�
     expect(readCourse().steps[0]).toBe(3)
     expect(readCourse().stage).toBe(0)
   }
+})
+
+test('日付と範囲を保存し、対策と記録から直接開始できる', () => {
+  vi.useFakeTimers()
+  vi.setSystemTime(new Date(2026, 10, 30, 12))
+  launch()
+  fireEvent.click(button('あとで'))
+  fireEvent.click(button('10分'))
+  fireEvent.click(screen.getByText('定期テスト'))
+  fireEvent.change(screen.getByLabelText('テスト日'), { target: { value: '2026-12-02' } })
+  fireEvent.change(screen.getByLabelText('範囲'), { target: { value: '4' } })
+  expect(readCourse().study).toMatchObject({ goal: 10, exam: '2026-12-02', focus: 4 })
+  screen.getByText(/テストまで 2日 · 1日2レッスン/)
+  fireEvent.click(button('対策 · 割合の入口'))
+  screen.getByText(/%/)
+  fireEvent.click(button('ホームに戻る'))
+  fireEvent.click(button('記録'))
+  screen.getByText('学習記録')
+  fireEvent.click(button('再診断'))
+  screen.getByText('1/12')
 })

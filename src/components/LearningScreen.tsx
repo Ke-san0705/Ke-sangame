@@ -1,19 +1,18 @@
 import { courseLabel, curriculum, dailyGoal, dailyProgress, nextLesson } from '../lib/curriculum'
-import { useEffect, useState } from 'react'
+import { useToday } from '../lib/useToday'
+import { readCourse } from '../lib/education'
+import { localDay, summary } from '../lib/study'
+import { useState } from 'react'
 import { mastery, readLearning, resolveMistake, subjects } from '../lib/learning'
 import { isCorrectAnswer } from '../lib/question-generator'
 import { GeometryFigure } from './GeometryFigure'
 import { QuestionExpression } from './QuestionExpression'
 
-export function LearningScreen({ onBack }: { onBack: () => void }) {
+export function LearningScreen({ onBack, diagnose }: { onBack: () => void; diagnose?: () => void }) {
   const [records] = useState(readLearning)
-  const [today, setToday] = useState(() => new Date())
-  useEffect(() => {
-    const midnight = new Date(today)
-    midnight.setHours(24, 0, 0, 0)
-    const timer = window.setTimeout(() => setToday(new Date()), midnight.getTime() - Date.now())
-    return () => window.clearTimeout(timer)
-  }, [today])
+  const today = useToday()
+  const [{ study }] = useState(readCourse)
+  const stats = summary(study, localDay(today))
   const [remaining, setRemaining] = useState(records.mistakes)
   const [review, setReview] = useState(false)
   const [answer, setAnswer] = useState('')
@@ -59,11 +58,23 @@ export function LearningScreen({ onBack }: { onBack: () => void }) {
   return (
     <main className="learning">
       <header><h1>記録</h1><button onClick={onBack}>トップに戻る</button></header>
-      <article>
+      {diagnose && <>
+        <h2>学習記録</h2>
+        <article>
+          <strong>連続{stats.streak}日 · {stats.xp} XP</strong>
+          <p>今日 {Math.floor(stats.ms / 60000)} / {study.goal}分 {stats.remaining === 0 && '達成！'}</p>
+          <button onClick={diagnose}>再診断</button>
+        </article>
+        {study.days.slice(0, 7).map(day => <article key={day.date}>
+          <time>{day.date}</time> {day.achieved && '✓'}
+          <div>{day.count}レッスン · {Math.floor(day.ms / 60000)}分{Math.floor(day.ms / 1000) % 60}秒 · +{day.xp} XP</div>
+        </article>)}
+      </>}
+      {!diagnose && <article>
         <strong>今日の目標</strong> · 連続{streak}日
         <p>正解 {correct} / {dailyGoal}問 {correct >= dailyGoal && <strong>達成！</strong>}</p>
         <progress aria-label="今日の正解数" value={Math.min(correct, dailyGoal)} max={dailyGoal} />
-      </article>
+      </article>}
       <h2>次はこれ</h2>
       <p>道場 · {lesson.subject} Lv.{lesson.level}（{lesson.grade}）</p>
       <details>
