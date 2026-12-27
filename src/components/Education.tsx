@@ -1,3 +1,5 @@
+import { changeGoal, complete, daysUntil, goals, localDay, secondsPerQuestion, summary, type Study } from '../lib/study'
+import { useToday } from '../lib/useToday'
 import { assess, lessons, readCourse, saveCourse, stages, type Attempt } from '../lib/education'
 import { Lesson } from './Lesson'
 import { useState } from 'react'
@@ -43,19 +45,26 @@ export function EducationNav({ active, select }: {
   )
 }
 
-// 教育モード3で端末内の進捗に接続するまでの仮値
-const stats = [['連続日数', '3日'], ['XP', '120'], ['今日の目標', '10 / 20']]
-
 const positions = [50, 72, 64, 36, 28, 50]
 const route = positions.map((x, i) => i === 0 ? 'M50 0'
   : `C${positions[i - 1]} ${i - 0.5} ${x} ${i - 0.5} ${x} ${i}`).join(' ')
 
-export function EducationHome({ onRanking }: { onRanking: () => void }) {
+export function EducationHome({ onRanking, diagnose }: { diagnose?: boolean; onRanking: () => void }) {
   const [course, setCourse] = useState(readCourse)
+  const date = localDay(useToday())
+  const { study } = course
+  const stats = summary(study, date)
+  const days = daysUntil(date, study.exam)
+  const pace = Math.ceil((lessons.length - course.steps[study.focus]) / Math.max(days, 1))
+  function update(study: Study) {
+    const next = { ...course, study }
+    saveCourse(next)
+    setCourse(next)
+  }
   const [selected, setSelected] = useState(course.stage)
   const [view, setView] = useState<'intro' | 'home' | 'test' | 'map' | 'lesson' | 'retry' | 'result'>(
-    course.diagnosis.length || course.steps.some(Boolean) ? 'home' : 'intro')
-  const [result, setResult] = useState<{ answers: Attempt[]; step: number }>({ answers: [], step: 0 })
+    diagnose ? 'test' : study.exam || course.diagnosis.length || course.steps.some(Boolean) ? 'home' : 'intro')
+  const [result, setResult] = useState<{ answers: Attempt[]; step: number; xp: number; bonus: boolean }>({ answers: [], step: 0, xp: 0, bonus: false })
   const step = view === 'retry' ? result.step : course.steps[selected] % lessons.length
   const playing = view === 'test' || view === 'lesson' || view === 'retry'
   const home = () => setView('home')
@@ -64,7 +73,7 @@ export function EducationHome({ onRanking }: { onRanking: () => void }) {
   })
   const { map, recommended } = assess(course.diagnosis)
   function automated(i: number) {
-    return course.diagnosis.length > 0 && map[i] === '自動化済み'
+    return study.mastered.includes(i) || (course.diagnosis.length > 0 && map[i] === '自動化済み')
   }
 
   function finish(answers: Attempt[]) {
@@ -77,7 +86,9 @@ export function EducationHome({ onRanking }: { onRanking: () => void }) {
     } else {
       next.steps[selected] = Math.max(course.steps[selected], step + 1)
       next.stage = step === 2 ? Math.min(selected + 1, stages.length - 1) : selected
-      setResult({ answers, step })
+      const reward = complete(study, selected, answers, localDay(new Date()))
+      next.study = reward.study
+      setResult({ answers, step, xp: reward.xp, bonus: reward.bonus })
       setView('result')
     }
     setCourse(next)
@@ -108,13 +119,40 @@ export function EducationHome({ onRanking }: { onRanking: () => void }) {
       </section> : view === 'result' ? <section>
         <h1>{result.answers.filter(a => a.correct).length} / 20 正解</h1>
         <p>{(result.answers.reduce((sum, a) => sum + a.ms, 0) / 1000).toFixed(1)} 秒</p>
+        <strong>+{result.xp} XP {result.bonus && '· 自動化済み'}</strong>
+        <p>目安 正答率90%以上 · 平均{secondsPerQuestion[selected]}秒以内</p>
         <button className="education-start" onClick={() => setView('retry')}>再挑戦</button>
         <button onClick={() => { setSelected(course.stage); home() }}>ホームに戻る</button>
       </section> : <>
-        <dl>{stats.map(([label, value]) => (
-          <div key={label}><dt>{label}</dt><dd>{value}</dd></div>
-        ))}</dl>
-        <div>
+        <dl>
+          <div><dt>連続日数</dt><dd>{stats.streak}日</dd></div>
+          <div><dt>XP</dt><dd>{stats.xp}</dd></div>
+          <div><dt>今日の目標</dt><dd>{Math.floor(stats.ms / 60000)} / {study.goal}分</dd></div>
+        </dl>
+        <div className="study-goal">
+          <progress aria-label="今日の学習時間" value={Math.min(stats.ms, study.goal * 60000)} max={study.goal * 60000} />
+          <strong>{stats.remaining ? `あと約${stats.remaining}回` : '達成！'}</strong>
+        </div>
+        {stats.streak > 0 && !stats.achieved && <span>今日中に達成して連続{stats.streak + 1}日へ</span>}
+        <div className="study-options">
+          {goals.map(goal => <button key={goal} aria-pressed={study.goal === goal}
+            onClick={() => update(changeGoal(study, goal, date))}>{goal}分</button>)}
+          <details>
+            <summary>定期テスト</summary>
+            <label>テスト日 <input type="date" min={date} value={study.exam}
+              onChange={e => update({ ...study, exam: e.target.value })} /></label>
+            <label>範囲 <select value={study.focus}
+              onChange={e => update({ ...study, focus: Number(e.target.value) })}>
+              {stages.map((name, i) => <option key={name} value={i}>{name}</option>)}
+            </select></label>
+            {study.exam && <button onClick={() => update({ ...study, exam: '' })}>登録解除</button>}
+          </details>
+        </div>
+        {days >= 0 && <div className="study-exam">
+          {days ? `テストまで ${days}日` : 'テスト当日'} · {pace ? `1日${pace}レッスン` : '1日1回復習'}
+          <button onClick={() => { setSelected(study.focus); setView('lesson') }}>対策 · {stages[study.focus]}</button>
+        </div>}
+        <div className="study-actions">
           {course.diagnosis.length > 0 && <button onClick={() => setView('map')}>穴の地図</button>}
           <button onClick={() => setView('test')}>{course.diagnosis.length ? '再診断' : '診断テスト'}</button>
         </div>

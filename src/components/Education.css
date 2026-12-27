@@ -59,7 +59,7 @@
 
 .education-path {
   position: relative;
-  flex: 1 0 clamp(270px, calc(100dvh - 350px), 540px);
+  flex: 1 0 clamp(270px, calc(100dvh - 450px), 540px);
   min-height: 270px;
   max-height: 540px;
   margin: auto 0;
@@ -121,8 +121,8 @@
 
 .education-home section { width: 100%; }
 .education-home section button { margin-block: 3px; }
-.education-home dl + div { display: flex; gap: 8px; margin-top: 8px; }
-.education-home dl + div button { flex: 1; }
+.study-actions { display: flex; gap: 8px; margin-top: 8px; }
+.study-actions button { flex: 1; }
 .lesson-row { display: flex; justify-content: space-between; align-items: center; width: 100%; padding: 0 10px; }
 .lesson-row span { color: var(--color-dojo); font-size: 14px; }
 
@@ -184,3 +184,23 @@
   animation: lesson-time linear forwards;
 }
 @keyframes lesson-time { to { transform: scaleX(0); } }
+
+.study-goal, .study-options, .study-exam {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  font-size: 14px;
+}
+
+.study-goal progress { flex: 1; min-width: 0; accent-color: var(--color-dojo); }
+.study-goal strong, .study-exam { color: var(--color-dojo); }
+.study-options { flex-wrap: wrap; }
+.study-options > * { flex: 1; white-space: nowrap; }
+.study-options [aria-pressed="true"] { background: var(--color-dojo); color: var(--color-background); }
+.study-options details[open] { flex-basis: 100%; }
+.study-options label, .study-options summary { display: block; padding: 8px; cursor: pointer; }
+.study-options summary { display: list-item; }
+.study-options input, .study-options select { color-scheme: dark; font-size: 16px; max-width: 80%; }
+.study-exam { flex-direction: column; }
+.study-exam button { width: 100%; }
