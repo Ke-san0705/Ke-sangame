@@ -2,7 +2,8 @@ import { changeGoal, complete, daysUntil, goals, localDay, secondsPerQuestion, s
 import { useToday } from '../lib/useToday'
 import { assess, lessons, readCourse, saveCourse, stages, type Attempt } from '../lib/education'
 import { Lesson } from './Lesson'
-import { useState } from 'react'
+import { recordEducation } from '../lib/educationStats'
+import { useEffect, useRef, useState } from 'react'
 import { useMenuNavigation } from '../lib/useMenuNavigation'
 import './Education.css'
 
@@ -67,6 +68,18 @@ export function EducationHome({ onRanking, diagnose }: { diagnose?: boolean; onR
   const [result, setResult] = useState<{ answers: Attempt[]; step: number; xp: number; bonus: boolean }>({ answers: [], step: 0, xp: 0, bonus: false })
   const step = view === 'retry' ? result.step : course.steps[selected] % lessons.length
   const playing = view === 'test' || view === 'lesson' || view === 'retry'
+  const completed = study.days.reduce((total, day) => total + day.count, 0)
+  useEffect(() => {
+    void recordEducation({ lessons: completed, streak: stats.streak })
+  }, [completed, stats.streak])
+
+  // 再診断や記録画面からの直接開始も含め、診断に入るたび一度だけ。
+  const diagnosing = useRef(false)
+  useEffect(() => {
+    if (view === 'test' && !diagnosing.current) void recordEducation()
+    diagnosing.current = view === 'test'
+  }, [view])
+
   const home = () => setView('home')
   const menu = useMenuNavigation({
     initial: '.education-start', defaultEnter: true, onRanking, onBack: home, enabled: !playing,
@@ -172,6 +185,7 @@ export function EducationHome({ onRanking, diagnose }: { diagnose?: boolean; onR
           <button className="education-start" onClick={() => setView('lesson')}>{stages[selected]}</button>
         </footer>
       </>}
+      <span className="education-notice">利用日・診断開始を匿名集計。端末ID・累計レッスン完了数・連続日数のみ送信し、日付はサーバーで記録します。</span>
     </main>
   )
 }

@@ -9,6 +9,7 @@ afterEach(() => {
   cleanup()
   vi.useRealTimers()
   vi.unstubAllGlobals()
+  vi.unstubAllEnvs()
   localStorage.clear()
 })
 
@@ -153,4 +154,33 @@ test('日付と範囲を保存し、対策と記録から直接開始できる',
   screen.getByText('学習記録')
   fireEvent.click(button('再診断'))
   screen.getByText('1/12')
+})
+
+test('集計RPC未適用でも診断とレッスンが動き、送信項目は匿名の数値と端末IDのみ', () => {
+  vi.stubEnv('VITE_SUPABASE_URL', 'https://example.test')
+  vi.stubEnv('VITE_SUPABASE_ANON_KEY', 'test')
+  const request = vi.fn<typeof fetch>().mockResolvedValue(new Response(null, { status: 404 }))
+  vi.stubGlobal('fetch', request)
+  const id = crypto.randomUUID()
+  localStorage.setItem('ke-sangame:ranking-device', id)
+  launch()
+  screen.getByText(/端末ID・累計レッスン完了数・連続日数/)
+  fireEvent.click(button('診断を始める'))
+  fireEvent.keyDown(document.body, { key: 'Escape' })
+  fireEvent.click(button(stages[0]))
+  const zero = button('0')
+  const confirm = button('確定')
+  for (let i = 0; i < 20; i++) {
+    fireEvent.click(zero)
+    fireEvent.click(confirm)
+  }
+  expect(readCourse().study.days[0].count).toBe(1)
+  const bodies = (rpc: string) => request.mock.calls
+    .filter(([url]) => String(url).endsWith('/' + rpc))
+    .map(([, options]) => JSON.parse(String(options?.body)))
+  expect(bodies('record_diagnosis_start')).toEqual([{ p_device_id: id }])
+  expect(bodies('record_education_day')).toEqual([
+    { p_device_id: id, p_lessons: 0, p_streak: 0 },
+    { p_device_id: id, p_lessons: 1, p_streak: 0 },
+  ])
 })
