@@ -1,3 +1,5 @@
+import { GeometryFigure } from './GeometryFigure'
+import { QuestionExpression } from './QuestionExpression'
 import { secondsPerQuestion } from '../lib/study'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { matchesAnswerDigitCount, readAutoConfirm } from '../lib/autoConfirm'
@@ -7,13 +9,14 @@ import { isCorrectAnswer } from '../lib/question-generator'
 
 const keys = ['1','2','3','消す','4','5','6','7','8','9','−','0','.','確定']
 
-export function Lesson({ stage, step, close, finish }: {
+export function Lesson({ stage, step, topic, close, finish }: {
   stage: number | null
+  topic?: number
   step: number
   close: () => void
   finish: (answers: Attempt[]) => void
 }) {
-  const [tasks] = useState(() => questions(stage, step))
+  const [tasks] = useState(() => questions(stage, step, topic))
   const [auto] = useState(readAutoConfirm)
   const [answers, setAnswers] = useState<Attempt[]>([])
   const [input, setInput] = useState('')
@@ -87,7 +90,10 @@ export function Lesson({ stage, step, close, finish }: {
       {index + 1}/{tasks.length}
     </header>
     <div aria-live="polite">
-      <div>{task.expression}</div>
+      {task.figure && <GeometryFigure figure={task.figure} />}
+      <div className={stage !== null && stage > 0 ? 'lesson-expression' : undefined}>
+        <QuestionExpression expression={task.expression} />
+      </div>
       <output key={index} aria-label="答え">
         {(stage === null || step === 1) && <span className="lesson-clock"
           style={{ animationDuration: (stage === null ? 15000 : secondsPerQuestion[stage] * 1000) + 'ms' }} />}{input || ' '}</output>

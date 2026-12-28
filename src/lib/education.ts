@@ -1,14 +1,17 @@
+import type { Question } from './question'
+import { sectionGenerator } from './sectionQuestions'
 import { emptyStudy, secondsPerQuestion, validStudy, type Study } from './study'
-import { createQuestionGenerator, integerQuestion, type Question } from './question-generator'
+import { createQuestionGenerator, integerQuestion, type Question as ArithmeticQuestion } from './question-generator'
 import { readLearning } from './learning'
 
-export const stages = [
+export const stages = ['四則演算', '図形の面積', '角度と三角比', '文字式・方程式', '微分', '積分']
+export const diagnosticTopics = [
   '繰り上がり・繰り下がり', '九九の逆算', '2桁×1桁', '分数・小数の変換', '割合の入口', '混合',
 ]
 export const lessons = ['型を覚える', '速くする', '混ぜる']
-export type Task = Question & { educationStage: number; review?: boolean }
+export type Task = Question & { educationStage: number; section?: string; review?: boolean }
 export type Attempt = { correct: boolean; ms: number }
-export type Course = { study: Study; stage: number; steps: number[]; diagnosis: Attempt[] }
+export type Course = { study: Study; stage: number; steps: number[]; finished?: number[]; diagnosis: Attempt[] }
 const key = 'ke-sangame:education:v1'
 
 export function readCourse(): Course {
@@ -30,7 +33,7 @@ export function saveCourse(course: Course) {
 
 
 export function assess(attempts: Attempt[]) {
-  const map = stages.map((_, i) => {
+  const map = diagnosticTopics.map((_, i) => {
     const pair = attempts.slice(i * 2, i * 2 + 2)
     if (pair.some(a => !a.correct)) return '理解不足'
     return pair.reduce((sum, a) => sum + a.ms, 0) > secondsPerQuestion[i] * 1000 * pair.length ? '自動化不足' : '自動化済み'
@@ -43,9 +46,9 @@ function draw(min: number, max: number) {
   return min + Math.floor(Math.random() * (max - min + 1))
 }
 
-export function questions(stage: number | null, step = 0): Task[] {
+export function questions(stage: number | null, step = 0, topic?: number): Task[] {
   const generate = createQuestionGenerator()
-  function sample(kind: number, reverse: boolean): Question {
+  function sample(kind: number, reverse: boolean): ArithmeticQuestion {
     switch (kind) {
       case 0: {
         const a = draw(2, 9)
@@ -71,8 +74,10 @@ export function questions(stage: number | null, step = 0): Task[] {
     }
   }
 
-  const reviews = stage === null ? [] : readLearning().mistakes.filter((q): q is Task =>
-    'educationStage' in q && typeof q.educationStage === 'number' && !!stages[q.educationStage])
+  const section = stage !== null && topic === undefined ? stages[stage] : undefined
+  const lesson = section && stage !== null ? sectionGenerator(stage, step) : null
+  const reviews = !section ? [] : readLearning().mistakes.filter((q): q is Task =>
+    'section' in q && q.section === section)
   const result: Task[] = []
   const offset = draw(0, 4)
   for (let i = 0; i < (stage === null ? 12 : 20); i++) {
@@ -80,15 +85,22 @@ export function questions(stage: number | null, step = 0): Task[] {
       result.push({ ...reviews.shift()!, review: true })
       continue
     }
-    const target = stage ?? Math.floor(i / 2)
+    const target = topic ?? stage ?? Math.floor(i / 2)
     const mixed = target === 5 || (step === 2 && i % 3 === 2)
     const kind = mixed ? (offset + i) % 5 : target
     const reverse = stage === null || step !== 0 ? i % 2 === 1 : i >= 10
-    let q = sample(kind, reverse)
+    const next = () => lesson ? lesson(i) : sample(kind, reverse)
+    let q = next()
     for (let retry = 0; retry < 8 && result.slice(-5).some(r => r.expression === q.expression); retry++) {
-      q = sample(kind, reverse)
+      q = next()
     }
-    result.push({ ...q, educationStage: target })
+    result.push({ ...q, section, educationStage: target })
   }
   return result
+}
+
+// v1 saved only the number of consecutive lessons completed per stage.
+export function finishedLessons(course: Course) {
+  if (Array.isArray(course.finished)) return course.finished
+  return course.steps.flatMap((count, i) => lessons.slice(0, count).map((_, j) => i * lessons.length + j))
 }
