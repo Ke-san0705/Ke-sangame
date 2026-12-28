@@ -20,7 +20,7 @@ function launch() {
 
 const button = (name: string | RegExp) => screen.getByRole('button', { name })
 
-const pathHint = '数字を押して、下のボタンで開始'
+const pathHint = '星を押してレッスンを選択'
 const diagnosisHint = '速さと正確さを見ます'
 
 test('初回の診断案内と教育パスだけに各ヒントを表示する', () => {
@@ -30,25 +30,27 @@ test('初回の診断案内と教育パスだけに各ヒントを表示する',
   fireEvent.click(button('あとで'))
   screen.getByText(pathHint)
   expect(screen.queryByText(diagnosisHint)).toBeNull()
-  fireEvent.click(button(stages[0]))
+  fireEvent.click(button('四則演算 型を覚える'))
+  fireEvent.click(button('開始 +10 XP'))
   expect(screen.queryByText(pathHint)).toBeNull()
 })
 
 test('アプリのパスは全ステージを選択でき、開始後に戻れる', () => {
   launch()
-  const names = ['繰り上がり・繰り下がり', '九九の逆算', '2桁×1桁', '分数・小数の変換', '割合の入口', '混合']
+  const names = ['四則演算', '図形の面積', '角度と三角比', '文字式・方程式', '微分', '積分']
   expect(document.activeElement).toBe(button('診断を始める'))
   fireEvent.keyDown(document.body, { key: 'Enter' })
   screen.getByText('1/12')
   fireEvent.keyDown(document.body, { key: 'Escape' })
   names.forEach((name, i) => {
-    const node = button(new RegExp('^' + (i + 1) + ' '))
-    expect(node.textContent).toBe(String(i + 1))
+    const node = button(name + ' 型を覚える')
+    expect(node.querySelector('svg')).toBeTruthy()
     fireEvent.click(node)
-    expect(node.getAttribute('aria-pressed')).toBe('true')
+    expect(node.getAttribute('aria-expanded')).toBe('true')
     screen.getByText('型を覚える')
-    fireEvent.click(button(name))
+    fireEvent.click(button('開始 +10 XP'))
     screen.getByText('1/20')
+    if (i === 1) expect(document.querySelector('.geometry-figure')).toBeTruthy()
     fireEvent.click(button('ホームに戻る'))
   })
 })
@@ -91,7 +93,8 @@ test('正誤と時間を区別し、最初の穴を推奨する', () => {
 test('テンキーで手動確定し、20問後に次のレッスンと復習に進む', () => {
   launch()
   fireEvent.click(button('あとで'))
-  fireEvent.click(button(stages[0]))
+  fireEvent.click(button('四則演算 型を覚える'))
+  fireEvent.click(button('開始 +10 XP'))
   expect(document.querySelector('input')).toBeNull()
   const zero = button('0')
   const confirm = button('確定')
@@ -101,9 +104,9 @@ test('テンキーで手動確定し、20問後に次のレッスンと復習に
     fireEvent.click(confirm)
   }
   expect(readCourse().steps[0]).toBe(1)
-  expect(questions(1, 1)[6]).toMatchObject(readLearning().mistakes[0])
+  expect(questions(0, 1)[6]).toMatchObject(readLearning().mistakes[0])
   fireEvent.click(button('ホームに戻る'))
-  screen.getByText('速くする')
+  expect(button('四則演算 速くする').getAttribute('aria-current')).toBe('step')
   expect(screen.queryByText(pathHint)).toBeNull()
   cleanup()
   launch()
@@ -129,10 +132,9 @@ test('全18レッスンは20問で、診断には各ステージから2問ずつ
     for (const step of [0, 1, 2]) {
       const tasks = questions(stage, step)
       expect(tasks).toHaveLength(20)
-      expect(tasks.every(q => /^\d+(\.\d+)?$/.test(q.answer))).toBe(true)
-      if (stage === 2 && step < 2) {
-        expect(tasks.every(q => /^\d{2} × \d$/.test(q.expression))).toBe(true)
-      }
+      expect(tasks.every(q => /^-?\d+(\.\d+)?$/.test(q.answer))).toBe(true)
+      if (stage === 1) expect(tasks.every(q => q.figure && q.expression.includes('面積'))).toBe(true)
+      if (stage === 5) expect(tasks.every(q => q.expression.includes('\\int'))).toBe(true)
     }
   })
 })
@@ -143,7 +145,8 @@ test('完了済みステージの最初のレッスンを再プレイ・再挑�
   saveCourse(course)
   launch()
 
-  for (const action of [stages[0], '再挑戦']) {
+  fireEvent.click(button('四則演算 型を覚える 完了'))
+  for (const action of ['開始 +10 XP', '再挑戦']) {
     fireEvent.click(button(action))
     const zero = button('0')
     const confirm = button('確定')
@@ -167,8 +170,8 @@ test('日付と範囲を保存し、対策と記録から直接開始できる',
   fireEvent.change(screen.getByLabelText('範囲'), { target: { value: '4' } })
   expect(readCourse().study).toMatchObject({ goal: 10, exam: '2026-12-02', focus: 4 })
   screen.getByText(/テストまで 2日 · 1日2レッスン/)
-  fireEvent.click(button('対策 · 割合の入口'))
-  screen.getByText(/%/)
+  fireEvent.click(button('対策 · 微分'))
+  screen.getByText('1/20')
   fireEvent.click(button('ホームに戻る'))
   fireEvent.click(button('記録'))
   screen.getByText('学習記録')
@@ -187,7 +190,8 @@ test('集計RPC未適用でも診断とレッスンが動き、送信項目は�
   screen.getByText(/端末ID・累計レッスン完了数・連続日数/)
   fireEvent.click(button('診断を始める'))
   fireEvent.keyDown(document.body, { key: 'Escape' })
-  fireEvent.click(button(stages[0]))
+  fireEvent.click(button('四則演算 型を覚える'))
+  fireEvent.click(button('開始 +10 XP'))
   const zero = button('0')
   const confirm = button('確定')
   for (let i = 0; i < 20; i++) {
@@ -203,4 +207,24 @@ test('集計RPC未適用でも診断とレッスンが動き、送信項目は�
     { p_device_id: id, p_lessons: 0, p_streak: 0 },
     { p_device_id: id, p_lessons: 1, p_streak: 0 },
   ])
+})
+
+test('先のレッスンだけを完了しても、旧進捗を残し未着手分を完了にしない', () => {
+  const course = readCourse()
+  course.steps[0] = 1
+  saveCourse(course)
+  launch()
+  button('四則演算 型を覚える 完了')
+  fireEvent.click(button('積分 混ぜる'))
+  fireEvent.click(button('開始 +10 XP'))
+  for (let i = 0; i < 20; i++) {
+    fireEvent.keyDown(document.body, { key: '0' })
+    fireEvent.keyDown(document.body, { key: 'Enter' })
+  }
+  expect(readCourse().finished).toEqual([0, 17])
+  cleanup()
+  launch()
+  button('積分 混ぜる 完了')
+  expect(button('積分 型を覚える').getAttribute('aria-current')).toBe('step')
+  button('積分 速くする')
 })
