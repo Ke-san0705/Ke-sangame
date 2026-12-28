@@ -20,6 +20,20 @@ function launch() {
 
 const button = (name: string | RegExp) => screen.getByRole('button', { name })
 
+const pathHint = '数字を押して、下のボタンで開始'
+const diagnosisHint = '速さと正確さを見ます'
+
+test('初回の診断案内と教育パスだけに各ヒントを表示する', () => {
+  launch()
+  screen.getByText(diagnosisHint)
+  expect(screen.queryByText(pathHint)).toBeNull()
+  fireEvent.click(button('あとで'))
+  screen.getByText(pathHint)
+  expect(screen.queryByText(diagnosisHint)).toBeNull()
+  fireEvent.click(button(stages[0]))
+  expect(screen.queryByText(pathHint)).toBeNull()
+})
+
 test('アプリのパスは全ステージを選択でき、開始後に戻れる', () => {
   launch()
   const names = ['繰り上がり・繰り下がり', '九九の逆算', '2桁×1桁', '分数・小数の変換', '割合の入口', '混合']
@@ -90,6 +104,12 @@ test('テンキーで手動確定し、20問後に次のレッスンと復習に
   expect(questions(1, 1)[6]).toMatchObject(readLearning().mistakes[0])
   fireEvent.click(button('ホームに戻る'))
   screen.getByText('速くする')
+  expect(screen.queryByText(pathHint)).toBeNull()
+  cleanup()
+  launch()
+  screen.getByRole('main', { name: '教育パス' })
+  expect(screen.queryByText(pathHint)).toBeNull()
+  expect(screen.queryByText(diagnosisHint)).toBeNull()
 })
 
 test('自動確定時は桁数が合うと進む', () => {
