@@ -57,6 +57,12 @@
 .education-home dd { margin: 2px 0 0; font-weight: 700; }
 .education-home section { margin: auto; }
 
+.education-hint {
+  margin: 4px 0;
+  font-size: 14px;
+  color: var(--color-dojo);
+}
+
 .education-path {
   position: relative;
   flex: 1 0 clamp(270px, calc(100dvh - 450px), 540px);

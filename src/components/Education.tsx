@@ -63,12 +63,14 @@ export function EducationHome({ onRanking, diagnose }: { diagnose?: boolean; onR
     setCourse(next)
   }
   const [selected, setSelected] = useState(course.stage)
+  const hasProgress = course.steps.some(Boolean)
   const [view, setView] = useState<'intro' | 'home' | 'test' | 'map' | 'lesson' | 'retry' | 'result'>(
-    diagnose ? 'test' : study.exam || course.diagnosis.length || course.steps.some(Boolean) ? 'home' : 'intro')
+    diagnose ? 'test' : study.exam || course.diagnosis.length || hasProgress ? 'home' : 'intro')
   const [result, setResult] = useState<{ answers: Attempt[]; step: number; xp: number; bonus: boolean }>({ answers: [], step: 0, xp: 0, bonus: false })
   const step = view === 'retry' ? result.step : course.steps[selected] % lessons.length
   const playing = view === 'test' || view === 'lesson' || view === 'retry'
   const completed = study.days.reduce((total, day) => total + day.count, 0)
+  const showHints = !hasProgress && completed === 0
   useEffect(() => {
     void recordEducation({ lessons: completed, streak: stats.streak })
   }, [completed, stats.streak])
@@ -116,6 +118,7 @@ export function EducationHome({ onRanking, diagnose }: { diagnose?: boolean; onR
       {view === 'intro' ? <section>
         <h1>診断テスト</h1>
         <p>12問・各15秒以内</p>
+        {showHints && <p className="education-hint">速さと正確さを見ます</p>}
         <button className="education-start" onClick={() => setView('test')}>診断を始める</button>
         <button onClick={home}>あとで</button>
       </section> : view === 'map' ? <section>
@@ -169,6 +172,7 @@ export function EducationHome({ onRanking, diagnose }: { diagnose?: boolean; onR
           {course.diagnosis.length > 0 && <button onClick={() => setView('map')}>穴の地図</button>}
           <button onClick={() => setView('test')}>{course.diagnosis.length ? '再診断' : '診断テスト'}</button>
         </div>
+        {showHints && <p className="education-hint">数字を押して、下のボタンで開始</p>}
         <div className="education-path">
           <svg aria-hidden="true" viewBox="0 0 100 5" preserveAspectRatio="none">
             <path d={route} fill="none" stroke="var(--color-border)" strokeWidth="5" vectorEffect="non-scaling-stroke" />
