@@ -1,7 +1,7 @@
 import type { Question } from './question'
 import { sectionGenerator } from './sectionQuestions'
 import { emptyStudy, secondsPerQuestion, validStudy, type Study } from './study'
-import { createQuestionGenerator, integerQuestion } from './question-generator'
+import { createQuestionGenerator, integerQuestion, type Question as ArithmeticQuestion } from './question-generator'
 import { readLearning } from './learning'
 
 export const stages = ['四則演算', '図形の面積', '角度と三角比', '文字式・方程式', '微分', '積分']
@@ -48,7 +48,7 @@ function draw(min: number, max: number) {
 
 export function questions(stage: number | null, step = 0, topic?: number): Task[] {
   const generate = createQuestionGenerator()
-  function sample(kind: number, reverse: boolean): Question {
+  function sample(kind: number, reverse: boolean): ArithmeticQuestion {
     switch (kind) {
       case 0: {
         const a = draw(2, 9)
